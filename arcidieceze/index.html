@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="bingbot" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+<title>Arcibiskupství olomoucké v číslech</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap&subset=latin-ext">
+<style>
+/* Layout: one reading column (max 1080px), sticky section index, charts in cards, SWOT grid, interactive model */
+:root{
+  --bg:#f3f5f3; --surface:#ffffff; --ink:#18221e; --muted:#56635d; --line:#d8dfdb;
+  --forest:#2e6a4e; --ochre:#a8771f; --blue:#3b6788; --plum:#7a4a6b;
+  --good:#2f7d4f; --warn:#b07a12; --bad:#b03f35;
+  --good-bg:#e3f1e8; --warn-bg:#f6ecd5; --bad-bg:#f7e1de;
+  --f-display:"Spectral",Georgia,"Times New Roman",serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111614; --surface:#1a211e; --ink:#e3e9e5; --muted:#9aa8a1; --line:#2c3632;
+  --forest:#6db38f; --ochre:#d9a74a; --blue:#79a6c9; --plum:#c08cb0;
+  --good:#6cc08d; --warn:#e0ae4c; --bad:#e9786c;
+  --good-bg:#1d3327; --warn-bg:#3a2f17; --bad-bg:#3d1f1c; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111614; --surface:#1a211e; --ink:#e3e9e5; --muted:#9aa8a1; --line:#2c3632;
+  --forest:#6db38f; --ochre:#d9a74a; --blue:#79a6c9; --plum:#c08cb0;
+  --good:#6cc08d; --warn:#e0ae4c; --bad:#e9786c;
+  --good-bg:#1d3327; --warn-bg:#3a2f17; --bad-bg:#3d1f1c; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 4rem}
+.wrap{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(2rem,4.6vw,3.1rem);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(1.5rem,3vw,2rem);font-weight:600}
+h3{font-size:1.15rem;font-weight:600}
+p{margin:0;max-width:68ch}
+a{color:var(--blue)}
+.num,td,th,.kpi b{font-variant-numeric:tabular-nums}
+.eyebrow{font-family:var(--f-mono);font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+header.hero{padding-block:3rem 1.5rem;display:grid;gap:1rem;border-bottom:1px solid var(--line)}
+.lede{font-size:1.08rem;color:var(--muted)}
+nav.toc{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+  display:flex;gap:.25rem 1rem;flex-wrap:nowrap;overflow-x:auto;padding-block:.6rem;font-size:.86rem;scrollbar-width:thin}
+nav.toc a{white-space:nowrap;color:var(--muted);text-decoration:none;padding:.15rem 0}
+nav.toc a:hover,nav.toc a:focus-visible{color:var(--ink);text-decoration:underline}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+section{padding-block:2.6rem 0;display:grid;gap:1.1rem;scroll-margin-top:3.2rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.75rem;margin-top:.5rem}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.85rem 1rem;display:grid;gap:.15rem;align-content:start}
+.kpi b{font-family:var(--f-display);font-size:1.6rem;font-weight:600;line-height:1.1}
+.kpi span{font-size:.82rem;color:var(--muted);line-height:1.35}
+.kpi.bad b{color:var(--bad)} .kpi.good b{color:var(--good)} .kpi.warn b{color:var(--warn)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:1.1rem 1.1rem 1rem;display:grid;gap:.7rem;min-width:0}
+.chartbox{position:relative;height:320px;width:100%}
+.chartbox.tall{height:380px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:1rem}
+.note{font-size:.84rem;color:var(--muted)}
+.tablewrap{overflow-x:auto;min-width:0}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{padding:.42rem .55rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{font-family:var(--f-mono);font-weight:500;font-size:.74rem;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+td.pos{color:var(--good)} td.neg{color:var(--bad)}
+td.h-bad{background:var(--bad-bg)} td.h-good{background:var(--good-bg)}
+tr.total td{font-weight:600;border-top:2px solid var(--line)}
+.est{color:var(--muted);font-style:italic}
+/* org structure */
+.org{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.8rem}
+.org .col{display:grid;gap:.5rem;align-content:start}
+.org h3{font-size:1rem;padding-bottom:.3rem;border-bottom:2px solid var(--c,var(--forest))}
+.node{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--c,var(--forest));border-radius:6px;padding:.5rem .7rem;font-size:.86rem;line-height:1.4}
+.node b{display:block;font-size:.9rem}
+.node small{color:var(--muted)}
+.node.sub{margin-left:1rem}
+.top-node{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:.8rem 1rem;display:flex;flex-wrap:wrap;gap:.4rem 1.5rem;align-items:baseline}
+.top-node b{font-family:var(--f-display);font-size:1.2rem}
+/* coverage bar */
+.stackbar{display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.stackbar div{display:flex;align-items:center;justify-content:center;font-size:.78rem;font-weight:600;color:#fff;min-width:0;overflow:hidden;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.82rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:.35rem;vertical-align:-1px}
+/* swot */
+.swot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:.9rem}
+.swot .card h3{display:flex;align-items:center;gap:.5rem}
+.pill{font-family:var(--f-mono);font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;padding:.12rem .5rem;border-radius:99px;font-weight:500}
+.pill.good{background:var(--good-bg);color:var(--good)} .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.flat{background:var(--line);color:var(--muted)}
+.swot ul{margin:0;padding-left:1.1rem;display:grid;gap:.4rem;font-size:.9rem}
+/* model */
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.8rem 1.2rem}
+.ctl{display:grid;gap:.2rem;font-size:.86rem}
+.ctl label{display:flex;justify-content:space-between;gap:.5rem}
+.ctl output{font-family:var(--f-mono);color:var(--forest);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--forest)}
+input[type=range]:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:.5rem}
+button.sc{font:inherit;font-size:.84rem;padding:.4rem .8rem;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.sc[aria-pressed="true"]{border-color:var(--forest);background:var(--good-bg);color:var(--forest);font-weight:600}
+button.sc:focus-visible{outline:2px solid var(--forest);outline-offset:2px}
+.verdict{border-left:4px solid var(--ochre);background:var(--surface);padding:1rem 1.2rem;border-radius:0 8px 8px 0;display:grid;gap:.6rem}
+.verdict p{max-width:none}
+/* org tree */
+.forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:.4rem 1.2rem;font-size:.8rem;color:var(--muted);line-height:1.4}
+.forms i{font-style:normal;margin-right:.35rem}
+.lf{display:inline-block;font-family:var(--f-mono);font-size:.66rem;letter-spacing:.04em;text-transform:uppercase;padding:.1rem .45rem;border-radius:4px;white-space:nowrap;font-weight:500;vertical-align:1px}
+.lf.epo{background:color-mix(in srgb,var(--blue) 16%,transparent);color:var(--blue)}
+.lf.sro{background:color-mix(in srgb,var(--forest) 16%,transparent);color:var(--forest)}
+.lf.svf{background:color-mix(in srgb,var(--ochre) 18%,transparent);color:var(--ochre)}
+.lf.zu{background:color-mix(in srgb,var(--plum) 16%,transparent);color:var(--plum)}
+.lf.ext{background:var(--line);color:var(--muted)}
+.tree{display:grid;gap:.4rem}
+.lvl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:.7rem}
+.lvl1{grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.arrow{text-align:center;font-family:var(--f-mono);font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);position:relative;padding:.9rem 0 .5rem}
+.arrow::before{content:"";position:absolute;left:50%;top:0;height:.75rem;border-left:2px solid var(--line)}
+.arrow::after{content:"▼";display:block;color:var(--line);font-size:.8rem;line-height:1;margin-top:.15rem}
+.ent{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--c,var(--line));border-radius:7px;padding:.6rem .75rem;display:grid;gap:.35rem;font-size:.84rem;line-height:1.4;min-width:0}
+.ent.ext{border-left-color:var(--muted);background:var(--bg)}
+.ent.top{border:2px solid var(--blue);border-left-width:5px}
+.ent.council{border-left-color:var(--blue)}
+.ent-h{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
+.ent-h b{font-size:.92rem;font-family:var(--f-body);font-weight:600}
+.ent.top .ent-h b{font-family:var(--f-display);font-size:1.25rem}
+.ent small{color:var(--muted);font-size:.79rem}
+.ent dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:.15rem .6rem}
+.ent dt{color:var(--muted);font-size:.76rem;padding-top:.05rem}
+.ent dd{margin:0}
+.ent dd.pos{color:var(--good);font-weight:600} .ent dd.neg{color:var(--bad);font-weight:600}
+.branches{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:1rem;align-items:start}
+.branch{display:grid;gap:.5rem;align-content:start;min-width:0}
+.branch h3{font-size:1rem;padding-bottom:.3rem;border-bottom:3px solid var(--c)}
+.branch .ent{--c:inherit;border-left-color:var(--c)}
+.bnote{font-size:.78rem;color:var(--muted);margin-top:-.2rem}
+.ent.sub{margin-left:.9rem;position:relative}
+.ent.sub2{margin-left:1.8rem} .ent.sub3{margin-left:2.7rem}
+.ent.sub::before{content:"";position:absolute;left:-.8rem;top:-.55rem;height:1.4rem;width:.65rem;border-left:2px solid var(--line);border-bottom:2px solid var(--line);border-bottom-left-radius:4px}
+.card h3{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.card h3{position:relative}
+.help{position:static;flex:none;width:1.35rem;height:1.35rem;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--muted);
+  font:600 .78rem/1 var(--f-body);cursor:help;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.help:hover,.help:focus-visible{color:var(--forest);border-color:var(--forest);outline:none}
+.help::after{content:attr(data-tip);position:absolute;z-index:20;left:0;top:calc(100% + 8px);width:min(340px,100%);display:none;
+  background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.6rem .75rem;box-shadow:0 6px 24px rgba(0,0,0,.14);
+  font:400 .84rem/1.45 var(--f-body);text-align:left;white-space:normal;opacity:0;visibility:hidden;transition:opacity .15s}
+.help:hover::after,.help:focus::after{display:block;opacity:1;visibility:visible}
+.hint{font-size:.8rem;color:var(--muted)}
+.verdict.laik{border-left-color:var(--forest);font-size:1.05rem;line-height:1.7;gap:.9rem}
+.verdict.laik p{max-width:72ch}
+.small-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem}
+.prose{display:grid;gap:.8rem}
+.prose ul{margin:0;padding-left:1.2rem;display:grid;gap:.35rem;max-width:72ch}
+footer{margin-top:3rem;border-top:1px solid var(--line);padding-top:1rem}
+/* srovnání Olomouc × Praha */
+.cmp{display:grid;gap:.1rem;--ol:var(--forest);--pr:var(--blue)}
+.cmp-head,.cmp-row{display:grid;grid-template-columns:1fr minmax(9rem,13rem) 1fr;align-items:center;gap:.6rem}
+.cmp-head{font-weight:600;font-size:.9rem;padding-bottom:.3rem;border-bottom:1px solid var(--line)}
+.cmp-head i{display:inline-block;width:.7rem;height:.7rem;border-radius:2px;margin-right:.4rem;vertical-align:0}
+.cmp-ol{text-align:right}.cmp-ol i{background:var(--ol)}.cmp-pr i{background:var(--pr)}
+.cmp-group{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:.8rem 0 .2rem;text-align:center}
+.cmp-row{position:relative;padding:.3rem .35rem;border-radius:6px;cursor:help}
+.cmp-row:hover,.cmp-row:focus{background:var(--bg);outline:none}
+.cmp-row:focus-visible{box-shadow:0 0 0 2px var(--forest)}
+.cmp-l,.cmp-r{display:flex;align-items:center;gap:.45rem;min-width:0}
+.trk{flex:1;display:flex;height:14px;min-width:0}
+.cmp-l .trk{justify-content:flex-end}
+.bar{display:block;height:100%;border-radius:3px}
+.bar.ol{background:var(--ol)}.bar.pr{background:var(--pr)}
+.bar.nab{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line) 5px 7px);border:1px dashed var(--muted)}
+.cmp-v{flex:none;min-width:4.6rem;font-variant-numeric:tabular-nums;font-size:.86rem;font-weight:600}
+.cmp-l .cmp-v{text-align:right}
+.cmp-v.neg{color:var(--bad)} .cmp-v.na{color:var(--muted);font-weight:400;font-style:italic;font-size:.78rem}
+.cmp-lab{text-align:center;font-size:.84rem;line-height:1.25}
+.cmp-tip{display:none;position:absolute;z-index:15;left:.35rem;right:.35rem;top:calc(100% + 4px);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.55rem .7rem;font-size:.82rem;line-height:1.45;box-shadow:0 6px 24px rgba(0,0,0,.14)}
+.cmp-row:hover .cmp-tip,.cmp-row:focus .cmp-tip{display:block}
+@media (max-width:600px){
+  .cmp-head,.cmp-row{grid-template-columns:1fr 1fr;gap:.25rem .5rem}
+  .cmp-head span:nth-child(2){display:none}
+  .cmp-lab{grid-column:1/-1;grid-row:1;text-align:center;font-weight:600}
+  .cmp-v{min-width:3.6rem;font-size:.8rem}
+}
+/* tabulky: první sloupec zůstává při posouvání vidět */
+.tablewrap th:first-child,.tablewrap td:first-child{position:sticky;left:0;z-index:1;background:var(--surface);white-space:normal;min-width:9.5rem;max-width:15rem;box-shadow:1px 0 0 var(--line)}
+.swipe{display:none;font-size:.78rem;color:var(--muted);margin-bottom:.3rem}
+.tablewrap.scrolls>.swipe{display:block}
+nav.toc{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.ent-h{flex-wrap:wrap}
+@media (pointer:coarse){.help{width:1.9rem;height:1.9rem;font-size:.9rem}nav.toc a{padding:.35rem 0}button.sc{padding:.55rem .9rem}}
+@media (max-width:600px){
+  body{font-size:15px}
+  section{padding-block:2rem 0;gap:.9rem}
+  header.hero{padding-block:2rem 1.2rem}
+  .card{padding:.9rem .8rem}
+  .chartbox{height:340px}.chartbox.tall{height:420px}
+  .lf{font-size:.7rem}
+  .eyebrow{font-size:.76rem}
+  .kpi{padding:.7rem .75rem}.kpi b{font-size:1.35rem}
+  .tablewrap th:first-child,.tablewrap td:first-child{min-width:8.5rem;max-width:10rem}
+  table{font-size:.84rem}
+  th,td{padding:.38rem .45rem}
+  .ent.sub{margin-left:.7rem}.ent.sub2{margin-left:1.4rem}.ent.sub3{margin-left:2.1rem}
+  .verdict{padding:.9rem .9rem}
+  .verdict.laik{font-size:1rem}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <div class="eyebrow">Analýza výročních zpráv 2015–2025 · stav k listopadu 2026</div>
+  <h1>Arcibiskupství olomoucké v číslech</h1>
+  <p class="lede">Struktura, hospodaření, lidé a výhled po konci státního příspěvku. Postaveno na 11 výročních zprávách arcibiskupství, brožuře „Hospodaření olomoucké arcidiecéze“ (2026) a veřejných zdrojích. Kde čísla nejsou zveřejněna, jsou označena jako <span class="est">odhad</span>.</p>
+  <div class="kpis">
+    <div class="kpi bad"><b>−116,9</b><span>mil. Kč ztráta hlavní (duchovní) činnosti arcibiskupství 2025</span></div>
+    <div class="kpi good"><b>+206,8</b><span>mil. Kč zisk hospodářské činnosti 2025 (z toho ~62 mil. jednorázové prodeje majetku)</span></div>
+    <div class="kpi warn"><b>82 → 0</b><span>mil. Kč státní příspěvek: 2025 → od roku 2030</span></div>
+    <div class="kpi warn"><b>223 → 113</b><span>diecézních kněží 2025 → výhled 2035</span></div>
+    <div class="kpi"><b>491</b><span>zaměstnanců arcibiskupství 2025 (415 na plný úvazek)</span></div>
+    <div class="kpi"><b>~29 tis.</b><span>Kč hrubého měsíčně, průměrná mzda kněze 2025 (<span class="est">odhad</span>)</span></div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Obsah">
+  <a href="#struktura">Struktura</a><a href="#vyvoj">2015–2020</a><a href="#hospodareni">2021–2025</a><a href="#firmy">Firmy</a><a href="#lide">Lidé a mzdy</a><a href="#verici">Věřící</a><a href="#swot">Silné a slabé stránky</a><a href="#predikce">Predikce</a><a href="#po2029">Po roce 2029</a><a href="#praha">Srovnání s Prahou</a><a href="#zaver">Závěr</a><a href="#metodika">Metodika a zdroje</a><a href="#laik">Shrnutí pro každého</a>
+</nav>
+
+<!-- STRUKTURA -->
+<section id="struktura">
+  <div class="eyebrow">1 · Struktura</div>
+  <h2>Jak je arcibiskupství poskládané</h2>
+  <p>Arcibiskupství olomoucké (IČ 00445151) je právnická osoba, která zaměstnává kněze a kurii a vlastní většinu restituovaného majetku. Farnosti jsou samostatné právnické osoby s vlastním účetnictvím. Majetek se spravuje přes síť obchodních společností a od roku 2023 také přes veřejně prospěšný svěřenský fond.</p>
+  <div class="forms" aria-label="Vysvětlivky právních forem">
+    <span><i class="lf epo">církevní PO</i> evidovaná církevní právnická osoba (zákon 3/2002 Sb.), zapsaná u Ministerstva kultury; vede ji statutár jmenovaný církví</span>
+    <span><i class="lf sro">s.r.o.</i> společnost s ručením omezeným; řídí ji jednatel, vlastník rozhoduje jako valná hromada, kontroluje dozorčí rada (pokud je zřízena)</span>
+    <span><i class="lf svf">svěřenský fond</i> majetek vyčleněný zakladatelem, který nemá vlastníka; spravují ho svěřenští správci podle statutu, dohlížejí určené osoby</span>
+    <span><i class="lf zu">z.ú. / nadace</i> zapsaný ústav nebo nadace: řídí ředitel či správní rada, účel určil zakladatel</span>
+    <span><i class="lf ext">mimo</i> instituce mimo arcidiecézi</span>
+  </div>
+  <p class="note">Akciovou společnost (a.s.) arcibiskupství nevlastní. Údaje o vedení a vlastnících jsou z obchodního rejstříku a evidence svěřenských fondů (stav listopad 2026), výsledky firem z brožury o hospodaření 2025.</p>
+
+  <div class="tree">
+    <div class="lvl">
+      <div class="ent ext"><div class="ent-h"><b>Svatý stolec (papež)</b><span class="lf ext">mimo</span></div><small>Jmenuje a odvolává arcibiskupa. Arcibiskup se mu zodpovídá a pravidelně podává zprávu o stavu diecéze.</small></div>
+      <div class="ent ext"><div class="ent-h"><b>Česká biskupská konference</b><span class="lf ext">mimo</span></div><small>Koordinuje diecéze, dělí finanční náhradu mezi ně, vybírá solidární fond (2025: 14 mil. Kč od arcibiskupství).</small></div>
+      <div class="ent ext"><div class="ent-h"><b>Stát (Ministerstvo kultury)</b><span class="lf ext">mimo</span></div><small>Eviduje církevní právnické osoby, platí příspěvek na provoz (do 2029) a splátky finanční náhrady (do 2042).</small></div>
+    </div>
+    <div class="arrow">jmenuje arcibiskupa · platí příspěvek a náhradu</div>
+    <div class="lvl lvl1">
+      <div class="ent top"><div class="ent-h"><b>Arcibiskupství olomoucké</b><span class="lf epo">církevní PO · IČ 00445151</span></div>
+        <dl><dt>Statutár</dt><dd>arcibiskup <b>Mons. Josef Nuzík</b> (od 4/2024), metropolita moravský</dd>
+        <dt>Zástupci</dt><dd>generální vikář Mons. Ladislav Švirák · pomocný biskup a kancléř Mons. Antonín Basler</dd>
+        <dt>Ekonom</dt><dd>Ing. Martin Pirkl, vede ekonomicko-správní úsek</dd>
+        <dt>Majetek</dt><dd>42 tis. ha lesa (přes ALSOL), 3,1 tis. ha půdy, nemovitosti, investice, ~491 zaměstnanců</dd></dl></div>
+      <div class="ent council"><div class="ent-h"><b>Kontrolní a poradní orgány</b><span class="lf epo">kanonické právo</span></div>
+        <dl><dt>Ekonomická rada</dt><dd>5 laiků (L. Denk, T. Hrbáček, J. Matula, P. Menšík, R. Staněk). Schvaluje rozpočet a závěrku; bez jejího souhlasu nelze dělat velké majetkové úkony.</dd>
+        <dt>Investiční výbor</dt><dd>T. Derner, R. Jasek, O. Klečka. Schvaluje, kam se investuje.</dd>
+        <dt>Další</dt><dd>Sbor poradců, Kněžská rada, Pastorační rada, Etická komise</dd></dl></div>
+    </div>
+    <div class="arrow">zřizuje · vlastní · jmenuje vedení</div>
+    <div class="branches">
+      <div class="branch" style="--c:var(--blue)">
+        <h3>Církevní právnické osoby</h3>
+        <p class="bnote">Vedení jmenuje arcibiskup a jemu se zodpovídá.</p>
+        <div class="ent"><div class="ent-h"><b>418 farností v 21 děkanátech</b><span class="lf epo">církevní PO</span></div><dl><dt>Vede</dt><dd>farář nebo administrátor (jmenuje arcibiskup)</dd><dt>Kontrola</dt><dd>ekonomická rada farnosti, schvalování kurií</dd><dt>Výsledek 2025</dt><dd class="pos">+29,8 mil. Kč (všechny dohromady)</dd></dl><small>Každá je samostatná právnická osoba s vlastním účetnictvím. Odvádí do mzdových fondů a do Donátora.</small></div>
+        <div class="ent"><div class="ent-h"><b>Arcidiecézní charita Olomouc</b><span class="lf epo">církevní PO</span></div><dl><dt>Vede</dt><dd>ředitel Robert Neugebauer, DiS.</dd><dt>Síť</dt><dd>+ 28 místních Charit, ~2 100 zaměstnanců</dd></dl><small>Samostatné rozpočty (hlavně sociální služby z veřejných zdrojů), nejsou součástí čísel arcibiskupství.</small></div>
+        <div class="ent"><div class="ent-h"><b>Metropolitní kapitula, kněžský seminář</b><span class="lf epo">církevní PO</span></div><small>Seminář: 13 bohoslovců, podpora 5,1 mil. Kč (2025).</small></div>
+        <div class="ent"><div class="ent-h"><b>Církevní školy</b><span class="lf epo">školské PO</span></div><small>Zřizovatel arcibiskupství; provoz z veřejných rozpočtů, příspěvek arcibiskupství 6,4 mil. Kč (2025).</small></div>
+      </div>
+
+      <div class="branch" style="--c:var(--forest)">
+        <h3>Firmy vlastněné přímo (100 %)</h3>
+        <p class="bnote">Jednatel se zodpovídá vlastníkovi, tj. arcibiskupství zastoupenému arcibiskupem.</p>
+        <div class="ent"><div class="ent-h"><b>Arcibiskupské lesy a statky Olomouc</b><span class="lf sro">s.r.o.</span></div><dl><dt>Vede</dt><dd>jednatel Ing. Arnošt Buček</dd><dt>Kontrola</dt><dd>dozorčí rada 5 členů (předseda V. Dorňák; mj. arcibiskup Nuzík, R. Jasek)</dd><dt>Výsledek 2025</dt><dd class="neg">−21,7 mil. Kč</dd></dl><small>Od 2013 · 42 tis. ha lesa, pila Vápenná, 150+ zaměstnanců</small></div>
+        <div class="ent"><div class="ent-h"><b>Farma Moravský Beroun · Farma Bílčice · Statek Chropyně</b><span class="lf sro">3× s.r.o.</span></div><dl><dt>Vede</dt><dd>jednatel Ing. Kristián Roik (všechny tři)</dd><dt>Kontrola</dt><dd>dozorčí rada: předseda arcibiskup Nuzík, M. Pirkl, N. Haarbeck</dd><dt>Výsledek 2025</dt><dd class="neg">−1,9 · −2,8 · −1,5 mil. Kč</dd></dl><small>3 100 ha půdy, BIO chov skotu, rostlinná výroba</small></div>
+        <div class="ent"><div class="ent-h"><b>Arcibiskupské zámecké víno Kroměříž</b><span class="lf sro">s.r.o.</span></div><dl><dt>Vede</dt><dd>jednatel Ing. Martin Pirkl</dd><dt>Výsledek 2025</dt><dd class="neg">−0,1 mil. Kč</dd></dl><small>Od 2001, 100 % od 2016 · 12,5 ha vinic</small></div>
+        <div class="ent"><div class="ent-h"><b>Kristýn služebník</b><span class="lf sro">s.r.o.</span></div><dl><dt>Vede</dt><dd>jednatel Ing. Martin Pirkl</dd><dt>Výsledek 2025</dt><dd class="pos">+2,4 mil. Kč</dd></dl><small>Nákup energií a služeb pro církev, restaurace U Kristýna</small></div>
+        <div class="ent"><div class="ent-h"><b>Nyanya</b><span class="lf sro">s.r.o.</span></div><dl><dt>Vede</dt><dd>jednatel Ing. Martin Pirkl (od 4/2025)</dd><dt>Výsledek</dt><dd>2023: −39,4 · 2025: +6,4 mil. Kč</dd></dl><small>Založena 2022; v rejstříku 1/2023–3/2025 vedena jako vlastněná dvěma fyzickými osobami, od 3/2025 opět 100 % arcibiskupství. Činnost firma veřejně nepopisuje.</small></div>
+      </div>
+
+      <div class="branch" style="--c:var(--ochre)">
+        <h3>Svěřenský fond a jeho firmy</h3>
+        <p class="bnote">Fond nemá vlastníka. Správci se řídí statutem; arcibiskupství jako zakladatel schvaluje, komu fond pomáhá.</p>
+        <div class="ent"><div class="ent-h"><b>Veřejně prospěšný svěřenský fond Arcidiecéze olomoucké</b><span class="lf svf">svěřenský fond</span></div><dl><dt>Správci</dt><dd>Ing. Martin Pirkl, Mons. Ladislav Švirák (nad 10 mil. Kč jednají společně)</dd><dt>Dohled</dt><dd>H. Klímová, R. Jasek, P. Menšík</dd></dl><small>Od 5/2023 · IČ 19387679</small></div>
+        <div class="ent sub"><div class="ent-h"><b>Arcibiskupský holding Olomouc</b><span class="lf sro">s.r.o.</span></div><dl><dt>Vlastník</dt><dd>100 % správci na účet fondu</dd><dt>Vedou</dt><dd>jednatelé M. Pirkl, L. Švirák (nad 40 mil. Kč společně)</dd></dl></div>
+        <div class="ent sub sub2"><div class="ent-h"><b>ArciMetoděj</b><span class="lf sro">s.r.o.</span></div><dl><dt>Vlastník</dt><dd>100 % holding</dd><dt>Vedou</dt><dd>jednatelé M. Pirkl, L. Švirák</dd></dl></div>
+        <div class="ent sub sub3"><div class="ent-h"><b>Byty Polská Olomouc</b><span class="lf sro">s.r.o.</span></div><small>jednatel L. Švirák · nájemní byty · 2025: +0,3 mil. Kč</small></div>
+        <div class="ent sub sub3"><div class="ent-h"><b>Kanceláře Lux</b><span class="lf sro">s.r.o.</span></div><small>jednatel M. Pirkl · koupena 2023 · kanceláře · 2025: +1,2 mil. Kč</small></div>
+        <div class="ent sub sub3"><div class="ent-h"><b>AGRO PV 34</b><span class="lf sro">s.r.o.</span></div><small>jednatel M. Pirkl · FVE Nedakonice · do fondu převedena 2026</small></div>
+        <div class="ent sub sub3"><div class="ent-h"><b>ArciSolace</b><span class="lf sro">s.r.o.</span></div><small>jednatel M. Pirkl · apartmány Dolní Morava · do fondu převedena 2026</small></div>
+      </div>
+
+      <div class="branch" style="--c:var(--plum)">
+        <h3>Ústav a nadace</h3>
+        <p class="bnote">Zakladatelem je arcibiskupství nebo arcibiskup; v orgánech sedí jeho představitelé.</p>
+        <div class="ent"><div class="ent-h"><b>Správa Arcibiskupského zámku a zahrad v Kroměříži</b><span class="lf zu">z.ú.</span></div><dl><dt>Vede</dt><dd>ředitel Ing. Aleš Taufar (od 10/2025)</dd><dt>Kontrola</dt><dd>správní rada: J. Týfa, N. Haarbeck, L. Švirák</dd><dt>Výsledek 2025</dt><dd>0 (2024: −8,4 mil. Kč)</dd></dl><small>Zámek a zahrady UNESCO · od 2020</small></div>
+        <div class="ent"><div class="ent-h"><b>Nadace Dr. Leopolda Prečana</b><span class="lf zu">nadace</span></div><dl><dt>Správní rada</dt><dd>J. Nuzík, L. Švirák, P. Macura</dd><dt>Dozorčí rada</dt><dd>M. Pirkl, J. Minařík, L. Jambor</dd><dt>Výsledek 2025</dt><dd class="neg">−1,2 mil. Kč</dd></dl><small>Jistina 87,2 mil. Kč · podporuje seminář, kryje ~4 % hlavní činnosti</small></div>
+        <div class="ent"><div class="ent-h"><b>Nadační fond Adiuvare</b><span class="lf zu">nadační fond</span></div><dl><dt>Správní rada</dt><dd>J. Graubner (předseda), J. Kořenek, J. Nuzík</dd></dl><small>Stipendia studentům, 98 podpořených (2025/26)</small></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card prose"><h3>Kdo komu odpovídá</h3><ul>
+      <li><b>Arcibiskup</b> je jediný statutár arcibiskupství. Odpovídá se Svatému stolci; u velkých majetkových rozhodnutí potřebuje souhlas Ekonomické rady a Sboru poradců.</li>
+      <li><b>Jednatelé firem</b> se zodpovídají vlastníkovi. U přímo vlastněných firem je to arcibiskupství (rozhoduje arcibiskup), u firem ve svěřenském fondu správci fondu.</li>
+      <li><b>Faráři</b> řídí farnosti jako statutáři a odpovídají se arcibiskupovi, který je jmenuje a odvolává.</li>
+      <li><b>Svěřenský fond</b> je oddělený od arcibiskupství: jeho majetek nepatří nikomu, správci se řídí statutem a dohlížejí na ně tři určené osoby.</li>
+    </ul></div>
+    <div class="card prose"><h3>Co ze struktury plyne</h3><ul>
+      <li><b>Řízení je soustředěné u několika lidí.</b> Ekonom Ing. Martin Pirkl je zároveň správcem svěřenského fondu, jednatelem 8 firem a členem dozorčích rad farem a nadace. Generální vikář Mons. Švirák je druhým správcem fondu, jednatelem 3 firem a členem správních rad.</li>
+      <li><b>Kontrola je zčásti „sama nad sebou“.</b> Dozorčí rady farem vede arcibiskup, který je zároveň zástupcem vlastníka; ekonom sedí v dozorčí radě firem, jejichž hospodaření sám řídí. Nezávislí odborníci jsou v Ekonomické radě, Investičním výboru, dozorčí radě ALSOL a v dohledu nad fondem.</li>
+      <li><b>Majetek se přesouvá do svěřenského fondu.</b> Od roku 2023 vznikla holdingová struktura a v roce 2026 do ní byly převedeny i FVE a apartmány. Fond chrání majetek pro veřejně prospěšný účel, ale jeho hospodaření se ve výroční zprávě arcibiskupství přímo neobjevuje.</li>
+      <li><b>Žádná firma není a.s.</b> Všechny podniky jsou malé s.r.o.; největší ekonomickou váhu mají ALSOL (lesy) a samo arcibiskupství (nájmy, investice).</li>
+    </ul></div>
+  </div>
+  <div class="card">
+    <h3>Odkud se v roce 2025 platila hlavní činnost (257 mil. Kč)</h3>
+    <div class="stackbar" role="img" aria-label="Státní příspěvek 32 %, hospodářská činnost 29 %, příspěvek farností 25 %, Donátor 10 %, Nadace L. Prečana 4 %">
+      <div style="flex:32;background:var(--ochre)">32 %</div><div style="flex:29;background:var(--forest)">29 %</div><div style="flex:25;background:var(--blue)">25 %</div><div style="flex:10;background:var(--plum)">10 %</div><div style="flex:4;background:var(--muted)"></div>
+    </div>
+    <div class="legend"><span><i style="background:var(--ochre)"></i>Státní příspěvek (končí 2029)</span><span><i style="background:var(--forest)"></i>Hospodářská činnost</span><span><i style="background:var(--blue)"></i>Příspěvek farností</span><span><i style="background:var(--plum)"></i>Donátor</span><span><i style="background:var(--muted)"></i>Nadace L. Prečana 4 %</span></div>
+    <p class="note">Náklady hlavní činnosti 2025: mzdy 202 mil., energie a služby 27, solidární fond ČBK 14, dary farnostem a školám 10, odpisy 2, ostatní 2. Třetina krytí zmizí do pěti let.</p>
+  </div>
+</section>
+
+<!-- 2015-2020 -->
+<section id="vyvoj">
+  <div class="eyebrow">2 · Peněžní příjmy a výdaje 2015–2020 (arcibiskupství + farnosti)</div>
+  <h2>Rozpočet narostl o 60 %, tahounem byla restituce lesů</h2>
+  <p>Do roku 2020 vykazovaly zprávy hotovostní příjmy a výdaje arcibiskupství a farností dohromady. Hospodářská činnost se mezi lety 2015 a 2020 zčtyřnásobila, jak se postupně vracel majetek a ALSOL převzal lesy. Výdaje rostly téměř stejně rychle, hlavně provoz a opravy.</p>
+  <div class="card">
+    <div class="chartbox tall"><canvas id="cCash" aria-label="Graf příjmů podle zdrojů a výdajů 2015–2020"></canvas></div>
+    <p class="note">Tis. Kč. Položka „dotace“ zahrnuje státní příspěvek podle zákona 428/2012 Sb. i dotace obcí, krajů a EU.</p>
+  </div>
+  <div class="card tablewrap">
+    <table>
+      <thead><tr><th>tis. Kč</th><th>2015</th><th>2016</th><th>2017</th><th>2018</th><th>2019</th><th>2020</th></tr></thead>
+      <tbody id="tCash"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 2021-2025 -->
+<section id="hospodareni">
+  <div class="eyebrow">3 · Účetní výsledky 2021–2025</div>
+  <h2>Hlavní činnost prohlubuje ztrátu, podnikání ji zatím vyrovnává</h2>
+  <p>Od roku 2021 zprávy uvádějí náklady a výnosy zvlášť pro hlavní (duchovní) a hospodářskou činnost. Ztráta hlavní činnosti arcibiskupství se za pět let zvýšila z 67 na 117 mil. Kč: osobní náklady vzrostly o 21 %, státní příspěvek klesl o 29 %. Zisk z podnikání je kolísavý a v letech 2024 a 2025 ho výrazně ovlivnily prodeje cenných papírů a majetku.</p>
+  <div class="grid2">
+    <div class="card"><h3>Arcibiskupství: výsledek podle činností</h3><div class="chartbox"><canvas id="cArc"></canvas></div><p class="note">Mil. Kč, po zdanění. Čára = celkový výsledek arcibiskupství.</p></div>
+    <div class="card"><h3>Mzdy hlavní činnosti vs. státní příspěvek</h3><div class="chartbox"><canvas id="cWage"></canvas></div><p class="note">Mil. Kč. Příspěvek 2015–2020 dopočten z pravidla −5 % základu ročně, 2026–2029 podle zákona.</p></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Farnosti a kapituly</h3><div class="chartbox"><canvas id="cFar"></canvas></div><p class="note">Mil. Kč. Sbírky a ostatní výnosy farností rostou (167 → 206 mil.), hlavní činnost je přesto stabilně ve ztrátě.</p></div>
+    <div class="card"><h3>Z čeho je zisk hospodářské činnosti</h3><div class="chartbox"><canvas id="cHosp"></canvas></div><p class="note">Mil. Kč, arcibiskupství. „Opakovatelný zisk“ = výsledek po zdanění bez čistého zisku z prodeje majetku a cenných papírů.</p></div>
+  </div>
+  <div class="card tablewrap">
+    <table>
+      <thead><tr><th>tis. Kč</th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th></tr></thead>
+      <tbody id="tAcc"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- FIRMY -->
+<section id="firmy">
+  <div class="eyebrow">4 · Firmy</div>
+  <h2>Lesy přestaly vydělávat, nové projekty jsou zatím malé</h2>
+  <p>ALSOL v roce 2022 vydělal 199 mil. Kč na vysokých cenách kůrovcového dříví. Pak se ceny vrátily, v září 2024 povodně v Jeseníkách zničily lesní cesty a mosty a firma skončila ve ztrátě 81 mil. a v roce 2025 22 mil. Kč. Farmy a správa zámku jsou dlouhodobě ztrátové. Nové realitní firmy zatím vydělávají jednotky milionů.</p>
+  <div class="card tablewrap">
+    <table>
+      <thead><tr><th>Hospodářský výsledek, tis. Kč</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th></tr></thead>
+      <tbody id="tFirm"></tbody>
+    </table>
+    <p class="note">Zdroj: brožura Hospodaření olomoucké arcidiecéze (2026), s. 25. „Celkem“ = arcibiskupství + nadace + společnosti.</p>
+  </div>
+</section>
+
+<!-- LIDE -->
+<section id="lide">
+  <div class="eyebrow">5 · Lidé a mzdy</div>
+  <h2>Kněží je pořád stejně, ale stárnou a farnosti bez faráře přibývají</h2>
+  <p>Počet diecézních kněží se deset let drží kolem 223–231. Ubývá ale farností s vlastním farářem (195 → 177) a seminaristů (19 → 13). Průměrný věk diecézního kněze je 54,7 roku. Podle diecézního projektu PROPOJENI do roku 2035 odejde do důchodu velká část silných ročníků svěcených kolem roku 2000 a pro farnosti zbude asi 100 kněží.</p>
+  <div class="grid2">
+    <div class="card"><h3>Kněží a farnosti</h3><div class="chartbox"><canvas id="cPriests"></canvas></div><p class="note">2030 a 2035 = výhled arcidiecéze (projekt PROPOJENI).</p></div>
+    <div class="card"><h3>Zaměstnanci arcibiskupství</h3><div class="chartbox"><canvas id="cStaff"></canvas></div><p class="note">2021–2025 podle výročních zpráv. 2015–2020 odhad z mzdových nákladů (zprávy počet neuvádějí), 2026–2035 odhad.</p></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Průměrná hrubá mzda kněze</h3><div class="chartbox"><canvas id="cSal"></canvas></div><p class="note">Kč měsíčně. Do 2025 odhad, od 2026 tři scénáře: inflační (+2,5 %/rok), základní (+4,5 %), dorovnání k průměrné mzdě v ČR (+6 %).</p></div>
+    <div class="card prose">
+      <h3>Jak jsem mzdu kněze odhadl</h3>
+      <ul>
+        <li>Arcidiecéze plat kněží nezveřejňuje. Pražské arcibiskupství uvedlo 24 630 Kč hrubého v roce 2023 a „necelých 30 tisíc“ v roce 2025. Starší celostátní údaj je kolem 22 tis. Kč (cca 2021). Mzdové stupnice jsou v ČR podobné.</li>
+        <li>Kontrola na olomouckých číslech: osobní náklady hlavní činnosti 201,5 mil. Kč (2025). Při ~226 placených kněžích a mzdě 29 tis. Kč vychází na kněze ~105 mil. Kč včetně odvodů (33,8 %) a ~96 mil. na laické pastorační pracovníky a centra.</li>
+        <li>Fond Donátor podle arcidiecéze pokrývá přes 25 % mzdových nákladů kněží; 25–29 mil. Kč ročně tomu odpovídá.</li>
+        <li>K mzdě patří bydlení na faře zdarma. Kněz tak v hotovosti bere zhruba 55–60 % průměrné mzdy v ČR (Q1/2026 přes 50 tis. Kč).</li>
+      </ul>
+      <div class="tablewrap"><table><thead><tr><th>Mzda kněze, Kč</th><th>2026</th><th>2027</th><th>2028</th><th>2029</th><th>2030</th><th>2035</th></tr></thead><tbody id="tSal"></tbody></table></div>
+    </div>
+  </div>
+  <div class="card tablewrap">
+    <table>
+      <thead><tr><th></th><th>2015</th><th>2016</th><th>2017</th><th>2018</th><th>2019</th><th>2020</th><th>2021</th><th>2022</th><th>2023</th><th>2024</th><th>2025</th></tr></thead>
+      <tbody id="tPeople"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- VERICI -->
+<section id="verici">
+  <div class="eyebrow">6 · Věřící</div>
+  <h2>Věřících ubývá stále rychleji, protože stojí hlavně na seniorech</h2>
+  <p>Nedělní bohoslužby v arcidiecézi navštěvovalo v roce 1997 přes 117 tisíc lidí, v roce 2024 už jen 60 tisíc. Úbytek se zrychluje v každém pětiletém období: z −1,4 % ročně (1997–2004) na −2,4 % (2014–2019) a −5,1 % (2019–2024). Covid část odchodů urychlil, zrychlování je ale vidět už před ním. Výroční zprávy dál uvádějí, že se ke katolické církvi hlásí 568 tisíc obyvatel (41 %), jde ale o starý údaj ze sčítání 2001; podle sčítání 2021 se v celé ČR k římskokatolické církvi přihlásilo jen 741 tisíc lidí.</p>
+  <div class="kpis">
+    <div class="kpi bad"><b>−49 %</b><span>nedělní účast 1997–2024 (117 400 → 60 000)</span></div>
+    <div class="kpi bad"><b>−5,1 %</b><span>ročně 2019–2024; v letech 1997–2004 jen −1,4 % ročně</span></div>
+    <div class="kpi warn"><b>140</b><span>farností má v neděli méně než 50 lidí, 255 méně než 100</span></div>
+    <div class="kpi good"><b>~3 700</b><span>Kč ročně sbírek a darů farností na jednoho účastníka 2024 (2019: ~2 500)</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Nedělní účast a výhled podle věkových skupin</h3><div class="chartbox"><canvas id="cAtt"></canvas></div><p class="note">Tis. lidí. 1997–2024 sčítání arcidiecéze (projekt PROPOJENI). Výhled 2025–2045 = kohortový model (tři scénáře), šedě pro srovnání prosté pokračování trendu −3,8 %/rok.</p></div>
+    <div class="card prose"><h3>Co úbytek věřících dělá s penězi</h3><ul>
+      <li><b>Zatím ho kryje štědrost.</b> Sbírky a dary farností rostou, i když lidí ubývá: méně lidí dává víc. Na jednoho účastníka to je asi 3 700 Kč ročně (hrubý ukazatel), proti ~2 500 Kč v roce 2019.</li>
+      <li><b>Tento efekt má strop.</b> Nejvíc dávají senioři s pravidelným důchodem, a právě ti budou ubývat nejrychleji. Peníze od věřících proto klesají o něco rychleji než jejich počet: v základním scénáři je „dárcovská základna“ v roce 2035 na 62 % dnešní, počet lidí na 64 %.</li>
+      <li><b>Náklady na věřícího rostou.</b> Hlavní činnost arcibiskupství stojí dnes ~4 500 Kč na jednoho nedělního účastníka ročně, v roce 2035 to bude ~8 800 Kč. Věřící sami církev neuživí; nese ji majetek.</li>
+      <li><b>Farnostem přestanou růst sbírky.</b> V základním scénáři se sbírky a dary farností drží nominálně kolem 205 mil. Kč, reálně tedy klesají o ~2,5 % ročně. V pesimistickém spadnou do roku 2035 na ~170 mil. Kč, a to v době, kdy kostely potřebují stále víc oprav.</li>
+      <li><b>Kostely zůstávají.</b> Počet budov se s počtem věřících nemění. Farnosti dnes dávají na opravy kolem 130 mil. Kč ročně; s menší obcí bude víc oprav záviset na dotacích a na arcibiskupství.</li>
+      <li><b>Bludný kruh povolání.</b> Méně věřících znamená méně kněžských povolání (seminaristé 19 → 13) a menší základnu pro Donátor (dnes přispívá asi každý osmý účastník mší).</li>
+    </ul></div>
+  </div>
+  <div class="grid2">
+    <div class="card prose"><h3>Proč úbytek zrychluje: kohortový pohled</h3>
+      <p>Nedělní obec netvoří průřez společností. Podle ČSÚ se k církvi hlásí hlavně starší lidé (zlom kolem 60 let) a na mších je ve venkovské Moravě seniorů ještě víc. Takové složení má tři důsledky:</p>
+      <ul>
+        <li><b>Úmrtí jsou dnes hlavní příčinou úbytku.</b> Při ~25 % účastníků nad 75 let a úmrtnosti této skupiny ~9 % ročně odchází jen úmrtím přes 2 % obce ročně, víc než kolik doplní děti a konvertité.</li>
+        <li><b>Do roku 2035 projde nejsilnější generace nejvyššími věky.</b> Silné poválečné ročníky (1946–1955) jsou dnes 70–80leté; právě v letech 2025–2040 bude jejich úmrtnost nejvyšší.</li>
+        <li><b>Náhrada chybí.</b> Ročníky pod 45 let jsou na mších slabé, takže úbytek seniorů nemá kdo vyrovnat. Po roce 2035 se tempo mírně zpomalí, protože seniorů bude ubývat z menšího základu, ke starému −2 % ročně se už ale nevrátí.</li>
+      </ul>
+    </div>
+    <div class="card tablewrap">
+      <table>
+        <thead><tr><th>Kohortový výhled, tis. lidí</th><th>2030</th><th>2035</th><th>2042</th><th>Tempo 2024–30</th><th>Tempo 2035–42</th></tr></thead>
+        <tbody id="tCoh"></tbody>
+      </table>
+      <p class="note">Předpoklady: podíl účastníků nad 60 let 50 / 58 / 65 % (mírný / základní / pesimistický; základní scénář je nastaven tak, aby odpovídal pozorovanému tempu po odečtení jednorázového vlivu covidu), úmrtnost podle věku z českých úmrtnostních tabulek, odchody z církve 2–4,5 % ročně u mladých a 1 % u středního věku, děti narozené praktikujícím rodinám a malý počet konvertitů. Věkové složení účastníků mší arcidiecéze není zveřejněno; jakmile bude, model je třeba přepočítat.</p>
+      <p class="note">2024 připadalo na diecézního kněze ~270 účastníků, v roce 2035 to bude ~290–360. Kněží ubývá ještě rychleji (−49 % do 2035), proto arcidiecéze slučuje farnosti (PROPOJENI).</p>
+    </div>
+  </div>
+</section>
+
+<!-- SWOT -->
+<section id="swot">
+  <div class="eyebrow">7 · Hodnocení</div>
+  <h2>Kde se posouvá, kde stagnuje a kde je problém</h2>
+  <div class="swot">
+    <div class="card"><h3><span class="pill good">Roste</span> Posun dopředu</h3><ul>
+      <li>Výnosy hospodářské činnosti arcibiskupství 292 → 600 mil. Kč (2021–2025); tržby z vlastních výkonů a nájmů 185 → 246 mil.</li>
+      <li>Sbírky a výnosy farností 167 → 206 mil. Kč i přes úbytek věřících.</li>
+      <li>Donátor: nový zdroj ~20–29 mil. Kč ročně, téměř 7 000 dárců za 1,5 roku.</li>
+      <li>Diverzifikace: byty, FVE, apartmány, větrný park 105 MW, nájmy 73 mil. Kč (2025).</li>
+      <li>Trvalých jáhnů 33 → 50: laici a jáhni přebírají část služby.</li>
+    </ul></div>
+    <div class="card"><h3><span class="pill flat">Stagnuje</span> Beze změny</h3><ul>
+      <li>Počet kněží (~223) a zaměstnanců (~490) se léta nemění.</li>
+      <li>Síť 418 farností se nezměnila od roku 2015, přitom 140 farností má v neděli méně než 50 lidí.</li>
+      <li>Ztráta hlavní činnosti farností se drží kolem −26 až −36 mil. Kč ročně.</li>
+      <li>Mzdový fond z farností (dříve desátek) 6,3 mil. Kč ročně bez růstu až do nástupu Donátora.</li>
+      <li>Mzda kněze roste pomaleji než průměrná mzda v ČR (osobní náklady arcibiskupství +51 % za 10 let, průměrná mzda ČR +85 %).</li>
+    </ul></div>
+    <div class="card"><h3><span class="pill bad">Problém</span> Slabé stránky a rizika</h3><ul>
+      <li>Ztráta hlavní činnosti arcibiskupství −67 → −117 mil. Kč a dále poroste s koncem státního příspěvku.</li>
+      <li>ALSOL: z +199 mil. (2022) na −81 mil. (2024) a −22 mil. (2025). Nejvýnosnější aktivum je závislé na cenách dříví, kůrovci a počasí.</li>
+      <li>Zisk podnikání stojí z velké části na jednorázových prodejích majetku a cenných papírů (2025: ~62 mil. z prodeje majetku).</li>
+      <li>Farmy, správa zámku a NYANYA (−39 mil. v 2023) jsou ztrátové.</li>
+      <li>Demografie: seminaristů ubylo o třetinu, do 2035 polovina kněží; nedělní účast za 27 let poloviční a úbytek zrychluje na 4–5 % ročně, protože obec stojí na seniorech.</li>
+      <li>Investiční riziko: 100 mil. Kč u Arca Capital (2019) ukázalo slabší kontrolu investic v minulosti.</li>
+    </ul></div>
+    <div class="card"><h3><span class="pill good">Silné</span> Na čem lze stavět</h3><ul>
+      <li>Největší nestátní vlastník lesa v ČR (~42 000 ha) a 3 100 ha zemědělské půdy.</li>
+      <li>Finanční náhrada z restitucí běží do roku 2042, valorizovaná inflací (≈200–230 mil. Kč ročně v letech 2016–2019).</li>
+      <li>Schopnost čerpat dotace: zámek Kroměříž 246 mil. Kč, z toho 220 mil. z IROP.</li>
+      <li>Profesionalizace: svěřenský fond, investiční výbor, diverzifikované portfolio, otevřené zveřejňování čísel.</li>
+      <li>Řízená reforma: PROPOJENI připravuje novou síť farností na rok 2029, souběžně s koncem příspěvku.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- PREDIKCE -->
+<section id="predikce">
+  <div class="eyebrow">8 · Predikce 2026–2045</div>
+  <h2>Model hlavní činnosti arcibiskupství</h2>
+  <p>Model navazuje na skutečnost roku 2025 a počítá, kolik bude stát hlavní činnost (mzdy kněží a laiků, ostatní náklady) a čím se zaplatí. Ukazuje dva výsledky: <b>účetní</b> (bez finanční náhrady, jak by ho ukázala výroční zpráva) a <b>hotovostní</b> (včetně čisté splátky finanční náhrady, která chodí do roku 2042). Čistou výši splátky arcibiskupství nezveřejňuje; výchozí hodnota 150 mil. Kč ročně je střed mezi odhady 100 a 200 mil. Kč a dá se změnit posuvníkem. Přebytky v hotovosti model počítá jako investovaný kapitál s výnosem 4 % ročně, aby bylo vidět, co zbude po roce 2042.</p>
+  <div class="card">
+    <div class="btns" role="group" aria-label="Scénář">
+      <button class="sc" id="scP" type="button" aria-pressed="false">Pesimistický</button>
+      <button class="sc" id="scB" type="button" aria-pressed="true">Základní</button>
+      <button class="sc" id="scO" type="button" aria-pressed="false">Optimistický</button>
+    </div>
+    <div class="controls">
+      <div class="ctl"><label for="iW">Růst mzdy kněze <output id="oW"></output></label><input id="iW" type="range" min="1.5" max="8" step="0.5"></div>
+      <div class="ctl"><label for="iL">Růst ostatních osobních nákladů <output id="oL"></output></label><input id="iL" type="range" min="1" max="8" step="0.5"></div>
+      <div class="ctl"><label for="iS">Podíl účastníků mší nad 60 let <output id="oS"></output></label><input id="iS" type="range" min="40" max="70" step="1"></div>
+      <div class="ctl"><label for="iLm">Odchody z církve (mimo úmrtí) <output id="oLm"></output></label><input id="iLm" type="range" min="0.5" max="1.6" step="0.05"></div>
+      <div class="ctl"><label for="iPg">Růst daru na jednoho věřícího <output id="oPg"></output></label><input id="iPg" type="range" min="0" max="9" step="0.5"></div>
+      <div class="ctl"><label for="iH">Opakovatelný zisk podnikání 2025 <output id="oH"></output></label><input id="iH" type="range" min="60" max="180" step="5"></div>
+      <div class="ctl"><label for="iG">Roční růst zisku podnikání <output id="oG"></output></label><input id="iG" type="range" min="-4" max="6" step="0.5"></div>
+      <div class="ctl"><label for="iV">Větrný park a nové projekty od 2030 <output id="oV"></output></label><input id="iV" type="range" min="0" max="80" step="5"></div>
+      <div class="ctl"><label for="iN">Čistá splátka finanční náhrady (2026–2042) <output id="oN"></output></label><input id="iN" type="range" min="0" max="300" step="10"></div>
+    </div>
+  </div>
+  <div class="card"><h3>Náklady hlavní činnosti a jejich krytí</h3><div class="chartbox tall"><canvas id="cModel"></canvas></div><p class="note">Mil. Kč v běžných cenách, 2025 skutečnost, 2026–2045 výhled. Šedé sloupce = finanční náhrada; po roce 2042 zmizí a zelená čára (výsledek v hotovosti) spadne na červenou (účetní výsledek).</p></div>
+  <div class="small-kpis" id="modelKpis"></div>
+  <div class="card tablewrap">
+    <table><thead id="hModel"></thead><tbody id="tModel"></tbody></table>
+  </div>
+</section>
+
+<!-- PO 2029 -->
+<section id="po2029">
+  <div class="eyebrow">9 · Po roce 2029</div>
+  <h2>Co se stane, až stát přestane platit</h2>
+  <div class="verdict">
+    <h3>Můj výhled</h3>
+    <p><b>Rok 2030 nebude krach, ale přechod do trvalého schodku hlavní činnosti, který se bude krýt z restitučních peněz.</b> V základním scénáři (věřících ubývá ~4,5 % ročně, protože nedělní obec tvoří z většiny senioři) chybí arcibiskupství po roce 2030 kolem 105 mil. Kč ročně, v pesimistickém 170–215 mil. Samotný výpadek příspěvku v roce 2030 je jen 49 mil. Kč, protože příspěvek klesá postupně už od roku 2016; za 2021–2030 ale zmizí 115 mil. Kč ročně.</p>
+    <p><b>Do roku 2042 schodek kryjí hlavně splátky finanční náhrady od státu.</b> Ty nejsou ve výnosech, ale každý rok přinášejí do pokladny peníze (podrobné vysvětlení níže). Pokud arcibiskupství ze splátek zůstává čistě kolem 200 mil. Kč ročně, pokryjí celý schodek a ještě zbude na investice. Pokud jen kolem 100 mil. Kč, stačí zhruba do roku 2037 a pak musí sahat do dřívějších investic.</p>
+    <p><b>Po roce 2042 je situace těžší.</b> Splátky skončí a bez úspor naroste schodek na ~200 mil. Kč ročně. Pro schodek let 2030–2035 (~105 mil.) by stačil kapitál ~2,6 mld. Kč, pro ~200 mil. po roce 2042 by bylo potřeba ~5 mld. Kč. To ze splátek nevznikne, takže do té doby musí přijít úspory nebo nové výnosy.</p>
+    <p><b>Model se splátkami náhrady (základní scénář, čistě 150 mil. Kč ročně):</b> do roku 2042 má arcibiskupství v hotovosti přebytek 40–140 mil. Kč ročně a nastřádá z něj kolem 2 mld. Kč (nad investice, které už má). Výnos z této částky ale po roce 2042 pokryje jen asi 40 % schodku. Při splátce 200 mil. Kč a optimistických předpokladech by to stačilo celé, při 100 mil. Kč a pesimistických předpokladech by arcibiskupství začalo ukrajovat z kapitálu už kolem roku 2030.</p>
+    <p><b>Úspory přijdou z demografie.</b> Kolem roku 2032–2035 začne klesat počet placených kněží (223 → ~113) a mzdové náklady na kněze se zastaví, i když mzda jednoho kněze poroste. Peníze se přesunou k laickým pastoračním pracovníkům a ke správě budov v menší síti farností.</p>
+    <p><b>Úbytek věřících je pomalá, ale jistá ztráta.</b> Za 1997–2024 ubyla polovina nedělních účastníků a tempo se zrychluje. Protože obec tvoří z většiny senioři, bude v roce 2035 chodit na mši kolem 37 tisíc lidí a v roce 2042 kolem 27 tisíc (pesimisticky 33 a 23 tisíc). Vyšší dary na hlavu to vyrovnávají jen do doby, než odejde nejštědřejší starší generace, a to bude právě v letech 2025–2040. Církev se tak mění z instituce placené věřícími na instituci placenou z vlastního majetku.</p>
+    <p><b>Hlavní rizika:</b> další ztráty ALSOL (lesy dnes nesou nejvíc příjmů z pronájmu), tlak na zvýšení mezd kněží, aby povolání nebylo nevýhodné, únava dárců Donátora a projídání restitučního kapitálu na opravy kostelů. Druhý útes přijde po roce 2042, kdy skončí i finanční náhrada.</p>
+  </div>
+  <div class="card prose" id="nahrada">
+    <h3>Co znamená „do roku 2042 je schodek krytý“</h3>
+    <p>Stát dnes církvi posílá dva různé druhy peněz a je potřeba je rozlišovat:</p>
+    <ul>
+      <li><b>Státní příspěvek na provoz</b> (82 mil. Kč v roce 2025). Ten klesá a v roce 2030 skončí. Je ve výnosech a model s ním počítá.</li>
+      <li><b>Finanční náhrada za nevrácený majetek.</b> Při restitucích nešlo vrátit všechno, za zbytek stát platí náhradu ve 30 ročních splátkách v letech 2013–2042, každý rok zvýšených o inflaci. Tato náhrada s koncem příspěvku nekončí, běží ještě 13 let po něm.</li>
+    </ul>
+    <p><b>Proč ji nevidíte ve výsledcích:</b> celý nárok na náhradu byl zaúčtován najednou v roce 2013 jako pohledávka za státem. Roční splátky už proto ve výnosech nejsou, jen do pokladny reálně přicházejí peníze a pohledávka se zmenšuje. To je vidět jen v rozvaze a v peněžních tocích, které výroční zprávy nezveřejňují. Výroční zprávy 2015–2025 ani brožura o hospodaření finanční náhradu vůbec nezmiňují. Ve výsledcích se objeví jen nepřímo: když se peníze z náhrady použijí na provoz (řádek „zúčtování fondů“, 55 mil. Kč v roce 2025) nebo když vynášejí jako investice. Účetně tak arcibiskupství po roce 2030 vykazuje ztrátu kolem 105 mil. Kč, ale v hotovosti ji ze splátek může zaplatit.</p>
+    <p><b>Nejde o příjem navíc.</b> Náhrada je splácení majetku, který církev v restituci nedostala zpět, rozložené na 30 let. Ekonomicky je to kapitál, ne provozní příjem: co se z ní utratí na provoz, chybí po roce 2042 jako majetek, který by vydělával.</p>
+    <p><b>Kolik ze splátek arcibiskupství zůstane:</b> v roce 2019 činila splátka pro olomoucké arcibiskupství asi 230 mil. Kč, po valorizaci dnes zhruba 300 mil. Kč. Část ale odchází do společných fondů České biskupské konference a do solidárního fondu pro chudší diecéze. Čistou částku arcibiskupství nezveřejňuje; podle Českého rozhlasu (2024) dostalo za 11 let celkem kolem 1 mld. Kč. Počítám proto se dvěma odhady čisté splátky: <b>200 mil. Kč</b> (vyšší) a <b>100 mil. Kč</b> (nižší) ročně v cenách 2025, valorizováno o 2,5 % ročně.</p>
+    <p><b>Co z toho plyne (základní scénář):</b></p>
+    <ul>
+      <li><b>Vyšší odhad (200 mil. Kč čistě):</b> splátky pokryjí celý schodek a každý rok zbude 120–190 mil. Kč na investice. Do roku 2042 se tak dá odložit zhruba 2,4 mld. Kč, s výnosy kolem 3 mld. Kč.</li>
+      <li><b>Nižší odhad (100 mil. Kč čistě):</b> splátky stačí zhruba do roku 2037. Pak chybí 15–35 mil. Kč ročně a arcibiskupství je musí brát z dřívějších investic; nový kapitál téměř nevznikne.</li>
+      <li><b>Po roce 2042</b> splátky skončí a zůstane jen výnos z toho, co se nashromáždilo. Bez úspor ale schodek mezitím naroste na ~200 mil. Kč ročně, protože náklady (hlavně mzdy) rostou o 4–5 % ročně a příjmy jen o 1–2 %. Pokrýt 200 mil. Kč ročně by vyžadovalo kapitál kolem 5 mld. Kč.</li>
+    </ul>
+    <p><b>Shrnuto:</b> „krytý do roku 2042“ znamená, že do té doby arcibiskupství nezkrachuje ani v horším případě, protože má každý rok příjem ze splátek. Neznamená to, že je problém vyřešený. Splátky dávají čas, během kterého musí arcibiskupství buď snížit náklady (menší síť farností, méně budov), nebo zvýšit výnosy z podnikání (větrný park, byty), jinak po roce 2042 začne ukrajovat z kapitálu.</p>
+    <div class="chartbox"><canvas id="cCover" aria-label="Schodek arcibiskupství a čistá splátka finanční náhrady 2026–2045"></canvas></div>
+    <div class="tablewrap"><table><thead><tr><th>mil. Kč, základní scénář</th><th>2026</th><th>2029</th><th>2030</th><th>2035</th><th>2040</th><th>2042</th><th>2043</th><th>2045</th></tr></thead><tbody id="tCover"></tbody></table></div>
+    <p class="note">Schodek se mění s posuvníky v sekci Predikce. Výše čisté splátky je odhad z tisku (Olomoucký deník 2016 a 2019, Český rozhlas 2024), nejde o údaj arcibiskupství.</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Státní příspěvek arcibiskupství</h3><div class="chartbox"><canvas id="cState"></canvas></div><p class="note">Mil. Kč. Skutečnost 2021–2025 a zákonný průběh do posledních 49,3 mil. Kč v roce 2029.</p></div>
+    <div class="card prose"><h3>Doporučení, která z čísel vyplývají</h3><ul>
+      <li>Oddělit restituční kapitál od provozu: pravidlo, že se z něj čerpá jen výnos (např. 3,5–4 % hodnoty).</li>
+      <li>Snížit závislost na ALSOL: lesy jako dlouhodobé aktivum, ne roční zdroj hotovosti; ostatní příjmy (byty, energie) stavět s cílem ≥ 100 mil. Kč čistého ročně do 2035.</li>
+      <li>Donátor dostat na 40+ mil. Kč ročně i při menší obci: v roce 2030 to při ~45 tis. účastníků znamená ~900 Kč na každého. Cílit proto i mimo nedělní obec (rodáci, absolventi církevních škol, firmy) a na mladší dárce s trvalým příkazem.</li>
+      <li>Nová síť farností z PROPOJENI promítnout i do budov: méně far k údržbě, prodej nebo pronájem nevyužitých.</li>
+      <li>Zveřejňovat konsolidovaný přehled (arcibiskupství + firmy + fond) a výši finanční náhrady, ať je vidět skutečná kapitálová pozice.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- PRAHA -->
+<section id="praha">
+  <div class="eyebrow">10 · Srovnání s Prahou</div>
+  <h2>Olomouc má dvakrát víc věřících za méně peněz na každého z nich</h2>
+  <p>Pražská a olomoucká arcidiecéze jsou dvě největší v Česku a obě se připravují na konec státního příspěvku. Srovnání je za rok 2024, poslední, za který jsou výroční zprávy obou. Délka pruhů je v každém řádku poměrná k většímu z obou čísel, takže se dají porovnat i ukazatele s různými jednotkami.</p>
+  <div class="card">
+    <h3>Olomouc vs. Praha 2024 <button type="button" class="help" data-tip="Každý řádek je jeden ukazatel. Vlevo Olomouc, vpravo Praha; delší pruh = vyšší hodnota. Najetím myší nebo klepnutím na řádek se ukáže vysvětlení a zdroj. Červené číslo = ztráta." aria-label="Nápověda ke srovnání">?</button></h3>
+    <div class="cmp" id="cmp"></div>
+    <p class="note">Praha: údaje „Skupiny AP“ (arcibiskupství + jeho nadace, svěřenský fond a firmy), Olomouc: samotné arcibiskupství bez firem. Výsledky proto nejsou úplně stejně ohraničené. Zdroje: výroční zprávy Arcibiskupství pražského 2024 a olomouckého 2024, prezentace PROPOJENI, tisk.</p>
+  </div>
+  <div class="grid2">
+    <div class="card prose"><h3>Co srovnání ukazuje</h3><ul>
+      <li><b>Olomouc je „živější“ diecéze.</b> Na mši chodí dvakrát víc lidí (60 tis. proti ~30 tis.), tedy 4,4 % obyvatel proti 1,2 % v Praze. Na jednoho kněze připadá 185 účastníků mše, v Praze 117.</li>
+      <li><b>Olomouc je levnější na věřícího.</b> Duchovní činnost stojí 4 200 Kč ročně na jednoho účastníka mše, v Praze přes 11 000 Kč.</li>
+      <li><b>Olomouc víc závisí na státu.</b> Státní příspěvek pokrývá 36 % nákladů duchovní činnosti, v Praze 20 %. Konec příspěvku v roce 2030 proto Olomouc zasáhne víc.</li>
+      <li><b>Účetně jsou na tom podobně.</b> Obě mají ztrátovou duchovní činnost a obě ji vyrovnávají podnikáním, celkový výsledek je těsně nad nulou (Olomouc +3, Praha +10 mil. Kč).</li>
+    </ul></div>
+    <div class="card prose"><h3>Kde je která napřed</h3><ul>
+      <li><b>Praha:</b> zveřejňuje finanční náhradu (227,5 mil. Kč v 2024) i průměrnou mzdu kněze (25 081 Kč). Výrazněji vsadila na nájemní bydlení: přes 3,5 mld. Kč a 396 bytů (2025). V roce 2026 ale prověřují forenzní audit a policie transakce předchozího vedení, čísla se mohou měnit.</li>
+      <li><b>Olomouc:</b> má víc lesa (42 tis. proti 26 tis. ha ve správě) a mnohem úspěšnější Donátor: 19,6 mil. Kč v prvním roce proti 3,75 mil. Kč v Praze. Kněz v Olomouci bere odhadem o něco víc (~27 500 Kč).</li>
+      <li><b>Společné riziko:</b> kněží ubývá v obou, Praha neměla v roce 2024 ani jedno kněžské svěcení diecézního kněze.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ZAVER -->
+<section id="zaver">
+  <div class="eyebrow">11 · Závěr</div>
+  <h2>Shrnutí: bohatá na majetek, chudá na provozní příjmy</h2>
+  <p>Arcibiskupství olomoucké je po restitucích nejbohatší diecézí v ČR. Jeho majetek ale zatím nevydělává tolik, aby uživil duchovní službu bez státu. Následujících deset let rozhodne, jestli se z restitučních peněz stane trvalý kapitál, nebo se postupně spotřebují.</p>
+  <div class="card tablewrap">
+    <table>
+      <thead><tr><th>Klíčová čísla</th><th>2015</th><th>2021</th><th>2025</th><th>2030 (výhled)</th><th>2035 (výhled)</th></tr></thead>
+      <tbody>
+        <tr><td>Státní příspěvek, mil. Kč</td><td class="est">164,3</td><td>115,0</td><td>82,1</td><td>0</td><td>0</td></tr>
+        <tr><td>Náklady hlavní činnosti arcibiskupství, mil. Kč</td><td>–</td><td>203,2</td><td>257,4</td><td class="est">~301</td><td class="est">~322</td></tr>
+        <tr><td>Výsledek hlavní činnosti, mil. Kč</td><td>–</td><td class="neg">−66,7</td><td class="neg">−116,9</td><td class="est">~−244</td><td class="est">~−264</td></tr>
+        <tr><td>Výsledek arcibiskupství celkem, mil. Kč</td><td>–</td><td class="neg">−37,0</td><td class="pos">+89,8</td><td class="est">~−102</td><td class="est">~−109</td></tr>
+        <tr><td>Nedělní účast, tis. lidí</td><td class="est">~86</td><td class="est">~70</td><td class="est">~57</td><td class="est">~46</td><td class="est">~37</td></tr>
+        <tr><td>Diecézní kněží</td><td>230</td><td>223</td><td>223</td><td>193</td><td>113</td></tr>
+        <tr><td>Farnosti s farářem na místě (z 418)</td><td>195</td><td>190</td><td>177</td><td>–</td><td>–</td></tr>
+        <tr><td>Seminaristé</td><td>19</td><td>11</td><td>13</td><td>–</td><td>–</td></tr>
+        <tr><td>Zaměstnanci arcibiskupství</td><td class="est">~555</td><td>520</td><td>491</td><td class="est">~480</td><td class="est">~435</td></tr>
+        <tr><td>Hrubá mzda kněze, Kč měsíčně</td><td class="est">~19 500</td><td class="est">~23 500</td><td class="est">~29 000</td><td class="est">~36 100</td><td class="est">~45 000</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Kurzívou odhady. Výhled 2030 a 2035 = základní scénář modelu, výsledek bez finanční náhrady z restitucí.</p>
+  </div>
+  <div class="swot">
+    <div class="card prose"><h3>Kde arcibiskupství stojí</h3><ul>
+      <li>Hospodaří se dvěma oddělenými světy: duchovní činnost ztrácí kolem 117 mil. Kč ročně, podnikání ji zatím vyrovnává (2025 celkem +90 mil. Kč).</li>
+      <li>Zisk podnikání je nestálý a v roce 2025 z části jednorázový (~62 mil. Kč z prodeje majetku). Bez jednorázových položek je opakovatelný zisk zhruba 80–140 mil. Kč ročně.</li>
+      <li>Rozpočet se po restitucích (2015–2020) zvětšil o 60 %, od roku 2021 ale náklady duchovní činnosti rostou rychleji než příjmy na ni.</li>
+    </ul></div>
+    <div class="card prose"><h3>Co funguje</h3><ul>
+      <li>Rozsáhlý majetek: 42 000 ha lesa, 3 100 ha půdy, nemovitosti s nájmy 73 mil. Kč ročně.</li>
+      <li>Diverzifikace do bytů, fotovoltaiky a větrného parku a profesionální správa přes svěřenský fond.</li>
+      <li>Věřící přispívají víc: sbírky farností +23 % od 2021 a nový fond Donátor s téměř 7 000 dárci.</li>
+      <li>Otevřené zveřejňování čísel a řízená reforma farností (PROPOJENI) načasovaná na rok 2029.</li>
+    </ul></div>
+    <div class="card prose"><h3>Co nefunguje</h3><ul>
+      <li>Lesy, hlavní zdroj, jsou rizikové: ALSOL spadl z +199 mil. (2022) na ztrátu −81 mil. (2024) a −22 mil. (2025).</li>
+      <li>Farmy a správa zámku jsou ztrátové, nové firmy zatím vydělávají jen jednotky milionů.</li>
+      <li>Síť 418 farností se nezměnila, ač 140 z nich má v neděli méně než 50 lidí a 241 nemá vlastního faráře.</li>
+      <li>Ubývá věřících (nedělní účast za 27 let poloviční, úbytek se zrychluje, obec tvoří hlavně senioři) i povolání (seminaristé −30 %).</li>
+    </ul></div>
+    <div class="card prose"><h3>Lidé a mzdy</h3><ul>
+      <li>Kněží je zatím stále kolem 223, do roku 2035 jich ubude asi na polovinu; průměrný věk 54,7 roku.</li>
+      <li>Arcibiskupství zaměstnává kolem 490 lidí, počet je od roku 2022 stabilní.</li>
+      <li>Kněz bere odhadem 29 tis. Kč hrubého (2025) plus bydlení, tedy asi 58 % průměrné mzdy v ČR. Mzdy kněží rostou pomaleji než mzdy v ekonomice.</li>
+      <li>V základním scénáři vyroste mzda kněze na ~36 tis. Kč v roce 2030 a ~45 tis. Kč v roce 2035.</li>
+    </ul></div>
+  </div>
+  <div class="verdict">
+    <h3>Celkové hodnocení</h3>
+    <p><b>Krátkodobě (do 2029) je arcibiskupství stabilní.</b> Úbytek státního příspěvku (−8 mil. Kč ročně) zatím pokrývá podnikání a Donátor, výsledek se ale postupně posune z plusu k nule.</p>
+    <p><b>Od roku 2030 bude mít trvalý schodek kolem 105 mil. Kč ročně.</b> Do roku 2042 ho kryjí roční splátky finanční náhrady od státu za nevrácený majetek: podle toho, kolik ze splátek arcibiskupství zůstane, buď celý (a zbývá na investice), nebo do ~2037 a pak jen zčásti. Splátky jsou ale jen odklad. Po roce 2042 skončí a bez úspor naroste schodek na ~200 mil. Kč ročně, což by vyžadovalo kapitál kolem 5 mld. Kč. Do té doby proto musí arcibiskupství snížit náklady (menší síť farností a budov) a zvýšit výnosy z podnikání. V základním scénáři se splátkami náhrady nastřádá do roku 2042 kolem 2 mld. Kč, jejichž výnos pokryje jen ~40 % schodku po roce 2042.</p>
+    <p><b>Úbytek věřících je dlouhodobě nejtěžší problém a bude rychlejší, než ukazuje prostý trend.</b> Nedělní účast klesla za 27 let na polovinu (117 → 60 tisíc) a tempo se v každém pětiletí zrychlovalo. Většinu obce tvoří senioři a nejsilnější poválečné ročníky procházejí právě teď nejvyššími věky, takže v letech 2025–2040 bude ubývat 4–5 % lidí ročně. Dárců ubývá ještě o něco rychleji, protože nejvíc dávají právě starší. Přenést mzdy kněží na věřící (Donátor) proto půjde jen částečně; hlavní tíhu ponese majetek.</p>
+    <p><b>Rozhodují čtyři věci:</b> výkonnost lesů (ALSOL), disciplína v tom, aby se restituční peníze neprojedly na opravách a provozu, tempo úbytku věřících a zda se podaří vytvořit menší, efektivnější síť farností. Úbytek kněží po roce 2030 sníží mzdové náklady, ale je zároveň největším pastoračním problémem.</p>
+  </div>
+</section>
+
+<!-- METODIKA -->
+<section id="metodika">
+  <div class="eyebrow">12 · Metodika a zdroje</div>
+  <h2>Na co si dát pozor při čtení čísel</h2>
+  <div class="prose">
+    <ul>
+      <li><b>Změna metodiky v roce 2021.</b> 2015–2020 jsou hotovostní příjmy a výdaje arcibiskupství + farností, od 2021 účetní náklady a výnosy rozdělené na hlavní a hospodářskou činnost. Řady nejsou přímo srovnatelné.</li>
+      <li><b>Chyby v podkladech.</b> Výdaje na mzdy arcibiskupství 2020 (189 680 tis. Kč) jsou totožné s rokem 2019, zřejmě převzatá hodnota. Text zprávy 2024 uvádí mzdy hlavní činnosti 108 575 tis. Kč, tabulka 199 864 tis. Kč; použita tabulka. Rozdělení výdajů 2016–2017 mezi arcibiskupství a farnosti je nekonzistentní s ostatními roky.</li>
+      <li><b>Hospodářská činnost</b> obsahuje odpisy ~100 mil. Kč ročně (nepeněžní) a prodeje cenných papírů v objemu 50–245 mil. Kč, které výsledek zkreslují oběma směry.</li>
+      <li><b>Finanční náhrada</b> není ve výnosech: pohledávka byla zaúčtována při vzniku nároku, roční splátky jsou jen peněžní tok. Údaje o výši pro Olomouc pocházejí z tisku (2016, 2019, 2024).</li>
+      <li><b>Odhady:</b> mzda kněze, počet zaměstnanců 2015–2020 a celý model 2026–2035. Model: placení kněží 226 (2025) → 196 (2030) → 125 (2035) lineárně, odvody 33,8 %, ostatní náklady +3 %/rok, laické mzdy 96 mil. Kč v 2025. Příjmy od věřících (fondy, Donátor, sbírky na služné) počítá kohortový model nedělní účasti: 6 věkových skupin, úmrtnost podle věku, odchody z církve, děti praktikujících rodin a konvertité. Každá skupina má váhu podle toho, kolik dává (senioři nejvíc), a dar na hlavu roste o 5 % ročně. Věkové složení účastníků je předpoklad (50–65 % nad 60 let), arcidiecéze ho nezveřejňuje.</li>
+      <li><b>Nedělní účast</b> 1997–2024 podle sčítání arcidiecéze; hodnoty 2015, 2021 a 2025 v závěru jsou dopočtené. Údaj „568 tisíc katolíků (41 %)“ ve výročních zprávách pochází ze sčítání 2001 a je zastaralý.</li>
+      <li><b>Farnosti, Charita a školy</b> mají vlastní rozpočty; model se týká jen arcibiskupství jako zaměstnavatele kněží.</li>
+    </ul>
+    <h3>Zdroje</h3>
+    <ul class="note">
+      <li>Výroční zprávy Arcibiskupství olomouckého 2015–2025 a brožura „Hospodaření olomoucké arcidiecéze“ (2026), <a href="https://www.ado.cz" target="_blank" rel="noopener">ado.cz</a></li>
+      <li>Praha: <a href="https://apha.cz/wp-content/uploads/2026/01/vr-2024-bez-spadu.pdf" target="_blank" rel="noopener">Výroční zpráva Arcibiskupství pražského 2024</a>, <a href="https://apha.cz/wp-content/uploads/2025/10/ekonomickaspoluprace2025.pdf" target="_blank" rel="noopener">Ekonomická spolupráce 2025</a>, <a href="https://www.forum24.cz/prazsky-arcibiskup-stanislav-pribyl-vsem-nam-jde-o-mir-ale-nesmi-to-byt-mir-nespravedlivy" target="_blank" rel="noopener">rozhovor s arcibiskupem Přibylem (Forum24, 11/2026)</a>, <a href="https://prazsky.denik.cz/krimi/arcibiskupstvi-posiluje-dohled-nad-financemi-policie-resi-zavazna-svedectvi/" target="_blank" rel="noopener">Pražský deník 7/2026</a></li>
+      <li>Struktura firem, vedení a vlastníci: <a href="https://or.justice.cz/ias/ui/rejstrik" target="_blank" rel="noopener">obchodní rejstřík</a>, <a href="https://ares.gov.cz" target="_blank" rel="noopener">ARES</a>, <a href="https://esf.justice.cz" target="_blank" rel="noopener">evidence svěřenských fondů</a> a <a href="https://www.ado.cz/katalog/www/poradniorgany/" target="_blank" rel="noopener">poradní orgány na ado.cz</a> (stav listopad 2026)</li>
+      <li>Prezentace projektu PROPOJENI (2026): počty a věk kněží, výhled 2035, <a href="https://www.propojeni.ado.cz" target="_blank" rel="noopener">propojeni.ado.cz</a></li>
+      <li><a href="https://cc.cz/pozehnany-byznys-nejak-si-vydelat-musime-stavime-ted-i-vlastni-byty-rika-spravce-cirkevnich-majetku/" target="_blank" rel="noopener">CzechCrunch, 5/2025: plat kněze v pražské arcidiecézi</a></li>
+      <li><a href="https://olomouc.rozhlas.cz/statni-prispevky-cirkvim-se-postupne-snizuji-v-roce-2030-klesnou-na-nulu-jak-se-9230362" target="_blank" rel="noopener">Český rozhlas Olomouc, 5/2024: příprava na odluku</a></li>
+      <li><a href="https://olomoucky.denik.cz/zpravy_region/z-nahrad-opravuji-skoly-a-investuji-aby-pomahali-i-v-budoucnu-20161111.html" target="_blank" rel="noopener">Olomoucký deník 2016</a> a <a href="https://olomoucky.denik.cz/zpravy_region/barokni-letohradek-v-nakle-pomahaji-zachranit-cirkevni-restituce-20191108.html" target="_blank" rel="noopener">2019</a>: výše finanční náhrady</li>
+      <li><a href="https://www.novinky.cz/clanek/domaci-restituce-deli-katoliky-na-chudsi-a-bohatsi-40019863" target="_blank" rel="noopener">Novinky 2017: rozsah restituovaných lesů</a> · <a href="https://www.seznamzpravy.cz/clanek/arcibiskupstvi-se-strachuje-o-100-milionu-ktere-sverilo-arca-capital-134407" target="_blank" rel="noopener">Seznam Zprávy: Arca Capital</a></li>
+      <li><a href="https://www.ewtnnews.com/world/europe/how-czech-catholics-are-crowdfunding-their-priests-salaries" target="_blank" rel="noopener">EWTN News 2026: fond Donátor</a> · <a href="https://www.cnb.cz/cs/menova-politika/prognoza/" target="_blank" rel="noopener">Prognóza ČNB 2026</a></li>
+    </ul>
+  </div>
+</section>
+<!-- LAIK -->
+<section id="laik">
+  <div class="eyebrow">13 · Shrnutí pro každého</div>
+  <h2>Celé v kostce, bez odborných slov</h2>
+  <div class="verdict laik">
+    <p>Olomoucké arcibiskupství zaměstnává kolem 490 lidí, hlavně kněze, a po restitucích vlastní velký majetek: 42 tisíc hektarů lesů, farmy, vinařství, domy a byty. Samotná duchovní služba (kněží, mše, péče o farnosti) peníze nevydělává, stojí kolem 257 milionů korun ročně. Dnes ji zhruba ze třetiny platí stát, ze třetiny zisky z lesů, nájmů a investic a zbytek věřící přes sbírky a dary. Kněz bere odhadem asi 29 tisíc korun hrubého měsíčně, zhruba polovinu průměrné mzdy v Česku, a bydlí zdarma na faře.</p>
+    <p>Potíže přicházejí ze tří stran najednou. Stát svůj příspěvek každý rok snižuje a v roce 2030 ho úplně zastaví. Lesy, které měly být hlavním zdrojem peněz, po konci kůrovcové kalamity a po povodních v roce 2024 prodělávají. A věřících rychle ubývá: na nedělní mši dnes chodí 60 tisíc lidí, polovina proti roku 1997. Protože jde hlavně o seniory, do roku 2035 jich zbude kolem 37 tisíc. Ubývá i kněží: z dnešních 223 jich za deset let bude zhruba polovina.</p>
+    <p>Arcibiskupství přesto nezkrachuje. Od roku 2030 mu bude každý rok chybět kolem 100 milionů korun, ale až do roku 2042 mu stát vyplácí náhradu za majetek, který při restitucích nevrátil, a z ní tuto díru zaplatí. Je to ale jen odklad: po roce 2042 náhrada skončí a bez změn by chybělo už kolem 200 milionů ročně. V příštích patnácti letech proto musí arcibiskupství peníze z náhrady rozumně investovat místo utrácení, zmenšit počet farností a budov, o které se stará, a víc vydělávat (větrné elektrárny, byty). Zkráceně: církev v Olomouci je bohatá na majetek, ale chudá na pravidelné příjmy. Z instituce, kterou platil stát a věřící, se mění na instituci, která se musí uživit sama ze svého majetku.</p>
+  </div>
+</section>
+
+<footer class="note">Analýza veřejných dokumentů, nejde o oficiální výstup arcibiskupství. Částky v Kč, běžné ceny.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function(){
+const fmt=new Intl.NumberFormat('cs-CZ');
+const f1=new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:1,minimumFractionDigits:1});
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const M=a=>a.map(v=>v==null?null:Math.round(v/100)/10);
+
+/* ---------- DATA ---------- */
+const Y1=[2015,2016,2017,2018,2019,2020];
+const cash={dot:[260025,242692,215821,245943,270136,276232],sbi:[135267,161898,181977,171020,225141,170910],
+ hosp:[102020,122762,211626,398415,382229,420270],ost:[66002,144446,141328,79976,52400,40670],
+ exp:[554010,655536,697145,824717,891138,889949],
+ mzdy:[194838,177215,173950,200509,211279,201596],opr:[162511,141934,138396,217851,231318,202856],
+ prov:[68032,232027,246345,302560,347604,310291],eost:[128629,104360,138454,103797,100937,175206],
+ aI:[223000,349940,403581,415317,433269,500621],aE:[217171,339811,371649,397523,450616,526471],
+ fI:[340314,321858,347171,480037,496637,407461],fE:[336839,315725,325496,427194,440522,363478]};
+const Y2=[2021,2022,2023,2024,2025];
+const acc={amN:[203223,211516,216958,254561,257414],amV:[136545,197178,175939,142331,140477],amVH:[-66678,-14338,-41019,-112230,-116937],
+ ahV:[291929,528163,485944,548665,600146],ahVH:[29712,41792,144901,115165,206765],
+ fmVH:[-12191,-30335,-31473,-35797,-26044],fhVH:[36453,108128,48702,67166,55885],
+ osob:[166633,175174,180262,199864,201513],osobH:[22530,18070,21524,28089,35194],
+ stat:[115007,107278,98578,90363,82149],fSb:[166706,188873,208213,206143,205752],
+ trz:[185421,217600,233235,232461,245927],pmV:[26027,13485,40734,15884,155916],pmN:[17076,9626,33003,5770,94107],
+ cpV:[44838,206971,110214,208627,50001],cpN:[41562,243694,86664,183908,47776],
+ fondH:[5806,13658,10570,16039,15203],fondM:[6343,6388,6311,6260,19630]};
+const firms=[["Arcibiskupství",25670,105847,2935,89828],["Nadace L. Prečana",8441,8853,919,-1177],["ALSOL (lesy a statky)",199149,24100,-81320,-21712],
+ ["Arcibiskupské zámecké víno",-1161,-252,-1960,-78],["Kristýn služebník",977,1491,1670,2363],["Farma Moravský Beroun",-254,-5084,258,-1912],
+ ["Farma Bílčice",398,-2581,-3446,-2847],["Statek Chropyně",6475,224,281,-1544],["Agro PV 34",-12,-3,-7,-10],["Správa Arcib. zámku a zahrad",-2289,-1763,-8385,0],
+ ["NYANYA",-1,-39366,-392,6431],["Arcibiskupský holding",null,-12,-9,30],["ArciMetoděj",null,36,547,322],["Byty Polská",null,108,265,296],
+ ["Kanceláře Lux",null,-525,1290,1174],["ArciSolace",null,null,null,-51]];
+const firmTot=[["Celkem společnosti",203282,-23627,-91208,-17538],["Celkem",237393,91073,-87354,71113]];
+const YP=[2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025];
+const pr={tot:[230,231,226,226,223,224,223,224,222,224,223],act:[204,210,206,205,205,205,209,211,209,211,206],
+ res:[195,201,200,197,195,191,190,189,191,187,177],exc:[223,217,218,221,223,227,228,229,227,231,241],
+ sem:[19,19,14,12,11,13,11,8,12,14,13],kon:[2,4,3,3,3,1,4,4,5,3,3],jah:[33,37,37,37,37,38,39,44,42,43,50],
+ rel:[97,94,95,92,91,92,85,83,81,79,78],oth:[31,34,34,31,26,22,21,19,20,22,20]};
+const staff={rep:[null,null,null,null,null,null,520,495,488,489,491],ft:[null,null,null,null,null,null,410,398,398,390,415],
+ est:[555,560,540,560,560,545,null,null,null,null,null]};
+const staffF={y:[2025,2026,2027,2028,2029,2030,2035],v:[491,490,488,485,482,480,435]};
+const salHist=[19500,20000,20500,21500,22500,23000,23500,24500,25500,27500,29000];
+const BASE=164297; // 100 % základ státního příspěvku arcibiskupství
+const statFull=y=>y<=2015?BASE:y>=2030?0:BASE*(1-0.05*(y-2015));
+
+/* ---------- KOHORTOVÝ MODEL VĚŘÍCÍCH ----------
+   skupiny: 0–14, 15–29, 30–44, 45–59, 60–74, 75+ ; start 2024 = 60 tis. účastníků */
+const MORT=[.0002,.0005,.0012,.0045,.018,.095], LAPSE=[.03,.045,.015,.01,.008,.03], GIVE=[0,.3,.9,1.2,1.4,1.1];
+function cohort(s60,lm,to=2045){
+ const y=[.10,.08,.11,.16], k=(1-s60)/0.45;
+ let n=[...y.map(v=>60*v*k),60*s60*.545,60*s60*.455];
+ const w=a=>a.reduce((s,v,i)=>s+v*GIVE[i],0), w0=w(n), out={2024:{n:60,idx:1,s60}};
+ for(let yr=2025;yr<=to;yr++){
+  const tot=n.reduce((a,b)=>a+b,0), nw=[0,0,0,0,0,0];
+  for(let i=0;i<6;i++){const stay=n[i]*(1-MORT[i]-LAPSE[i]*lm), up=i<5?stay/15:0; nw[i]+=stay-up; if(i<5)nw[i+1]+=up;}
+  nw[0]+=0.045*n[2]; nw[1]+=0.0015*tot; nw[2]+=0.0015*tot;
+  n=nw; const s=n.reduce((a,b)=>a+b,0); out[yr]={n:s,idx:w(n)/w0,s60:(n[4]+n[5])/s};
+ }
+ return out;
+}
+const COH={O:[0.50,0.9,'Mírný (50 % nad 60 let)'],B:[0.58,1.1,'Základní (58 % nad 60 let)'],P:[0.65,1.35,'Pesimistický (65 % nad 60 let)']};
+(function(){
+ const rate=(a,b,ya,yb)=>(Math.pow(b/a,1/(yb-ya))-1)*100;
+ document.getElementById('tCoh').innerHTML=['O','B','P'].map(k=>{const c=cohort(COH[k][0],COH[k][1]);
+  return `<tr><td>${COH[k][2]}</td><td>${f1.format(c[2030].n)}</td><td>${f1.format(c[2035].n)}</td><td>${f1.format(c[2042].n)}</td><td class="neg">${f1.format(rate(60,c[2030].n,2024,2030))} %</td><td class="neg">${f1.format(rate(c[2035].n,c[2042].n,2035,2042))} %</td></tr>`}).join('')+
+  `<tr><td class="est">Pro srovnání: konstantní −3,8 %/rok</td><td class="est">47,6</td><td class="est">39,2</td><td class="est">29,9</td><td class="est">−3,8 %</td><td class="est">−3,8 %</td></tr>`;
+})();
+
+/* ---------- TABLES ---------- */
+const td=(v,cls='')=>`<td class="${cls}">${v==null?'–':fmt.format(v)}</td>`;
+const row=(lab,arr,o={})=>`<tr class="${o.tr||''}"><td>${lab}</td>${arr.map(v=>td(v,o.sign?(v<0?'neg':v>0?'pos':''):'')).join('')}</tr>`;
+document.getElementById('tCash').innerHTML=
+ row('Dotace a státní příspěvek',cash.dot)+row('Sbírky a dary',cash.sbi)+row('Hospodářská činnost',cash.hosp)+row('Ostatní příjmy',cash.ost)+
+ row('Příjmy celkem',cash.dot.map((v,i)=>cash.dot[i]+cash.sbi[i]+cash.hosp[i]+cash.ost[i]),{tr:'total'})+
+ row('Mzdy',cash.mzdy)+row('Opravy',cash.opr)+row('Provoz',cash.prov)+row('Ostatní výdaje',cash.eost)+row('Výdaje celkem',cash.exp,{tr:'total'})+
+ row('Saldo',cash.exp.map((v,i)=>cash.dot[i]+cash.sbi[i]+cash.hosp[i]+cash.ost[i]-v),{sign:1})+
+ row('z toho saldo arcibiskupství',cash.aI.map((v,i)=>v-cash.aE[i]),{sign:1})+row('z toho saldo farností',cash.fI.map((v,i)=>v-cash.fE[i]),{sign:1});
+document.getElementById('tAcc').innerHTML=
+ row('Arcib. hlavní činnost: náklady',acc.amN)+row('Arcib. hlavní činnost: výnosy',acc.amV)+row('Arcib. hlavní činnost: výsledek',acc.amVH,{sign:1})+
+ row('Arcib. hospodářská činnost: výnosy',acc.ahV)+row('Arcib. hospodářská činnost: výsledek po zdanění',acc.ahVH,{sign:1})+
+ row('Arcibiskupství celkem',acc.amVH.map((v,i)=>v+acc.ahVH[i]),{sign:1,tr:'total'})+
+ row('Farnosti: hlavní činnost',acc.fmVH,{sign:1})+row('Farnosti: hospodářská činnost',acc.fhVH,{sign:1})+
+ row('Farnosti celkem',acc.fmVH.map((v,i)=>v+acc.fhVH[i]),{sign:1,tr:'total'})+
+ row('Osobní náklady hlavní činnosti arcib.',acc.osob)+row('Státní příspěvek',acc.stat)+row('Mzdový fond z hosp. činnosti farností',acc.fondH)+row('Desátek / od 2025 Donátor',acc.fondM);
+(function(){
+ const heat=v=>v==null?'':v<=-5000?'neg h-bad':v<0?'neg':v>=20000?'pos h-good':v>0?'pos':'';
+ const r=(x,tr='')=>`<tr class="${tr}"><td>${x[0]}</td>${x.slice(1).map(v=>`<td class="${heat(v)}">${v==null?'–':fmt.format(v)}</td>`).join('')}</tr>`;
+ document.getElementById('tFirm').innerHTML=firms.map(x=>r(x)).join('')+firmTot.map(x=>r(x,'total')).join('');
+})();
+document.getElementById('tPeople').innerHTML=
+ row('Diecézní kněží',pr.tot)+row('z toho v aktivní službě',pr.act)+row('Řeholní kněží v pastoraci',pr.rel)+row('Kněží z jiných diecézí',pr.oth)+
+ row('Trvalí jáhni',pr.jah)+row('Seminaristé (+ konvikt)',pr.sem.map((v,i)=>v+pr.kon[i]))+
+ row('Farnosti s knězem na místě',pr.res)+row('Farnosti excurrendo',pr.exc)+
+ `<tr><td>Zaměstnanci arcibiskupství</td>${YP.map((y,i)=>staff.rep[i]!=null?td(staff.rep[i]):`<td class="est">~${staff.est[i]}</td>`).join('')}</tr>`+
+ `<tr><td>Mzda kněze, Kč hrubého (odhad)</td>${salHist.map(v=>`<td class="est">${fmt.format(v)}</td>`).join('')}</tr>`;
+const salSc=[['Inflační (+2,5 %)',2.5],['Základní (+4,5 %)',4.5],['Dorovnání (+6 %)',6]];
+const salFut=g=>[2026,2027,2028,2029,2030,2035].map(y=>Math.round(29000*Math.pow(1+g/100,y-2025)/100)*100);
+document.getElementById('tSal').innerHTML=salSc.map(s=>`<tr><td>${s[0]}</td>${salFut(s[1]).map(v=>`<td>${fmt.format(v)}</td>`).join('')}</tr>`).join('');
+
+/* ---------- MODEL ---------- */
+const YM=[];for(let y=2025;y<=2045;y++)YM.push(y);
+const YT=[2025,2026,2028,2030,2032,2035,2038,2040,2042,2043,2045];
+const LAST_COMP=2042, RET=0.04;
+const priestsPaid=y=>y<=2025?226:y<=2030?226-(y-2025)*6:y<=2035?196-(y-2030)*14.2:Math.max(105,125-(y-2035)*2);
+const SC={P:{w:6,l:6,s:65,lm:1.35,pg:4,h:100,g:-1,v:0,n:100},B:{w:4.5,l:5,s:58,lm:1.1,pg:5,h:115,g:2,v:15,n:150},O:{w:3.5,l:4,s:50,lm:0.9,pg:6,h:140,g:4,v:40,n:200}};
+function model(p,to=2045){
+ const co=cohort(p.s/100,p.lm,Math.max(to,2045)), years=[];
+ for(let y=2025;y<=to;y++)years.push(y);
+ return years.map(y=>{
+  const t=y-2025, w=29000*Math.pow(1+p.w/100,t);
+  const priests=priestsPaid(y)*w*12*1.338/1e6;
+  const lay=96.3*Math.pow(1+p.l/100,t), other=55.9*Math.pow(1.03,t);
+  const cost=priests+lay+other;
+  const state=y===2025?82.1:statFull(y)/1000;
+  const att=co[y].n, gi=co[y].idx/co[2025].idx*Math.pow(1+p.pg/100,t);
+  const funds=54.6*gi+3.3, parish=205.8*gi;
+  const hosp=y===2025?206.8:p.h*Math.pow(1+p.g/100,t);
+  const extra=y>=2030?p.v:0;
+  const main=state+funds-cost;
+  const comp=(y>=2026&&y<=LAST_COMP)?(p.n||0)*Math.pow(1.025,t):0;
+  const total=main+hosp+extra;
+  return {y,w,att,parish,s60:co[y].s60,priests,lay,other,cost,state,funds,hosp,extra,main,total,comp,cash:total+comp};
+ }).map((d,i,a)=>{ // kapitál nashromážděný z hotovostních přebytků od 2026 (výnos 4 %)
+  const prev=i>0?a[i-1].cap:0; d.cap=d.y<2026?0:prev*(1+RET)+d.cash; return d;});
+}
+const ids={w:'iW',l:'iL',s:'iS',lm:'iLm',pg:'iPg',h:'iH',g:'iG',v:'iV',n:'iN'};
+const outs={w:['oW',v=>`${f1.format(v)} %/rok`],l:['oL',v=>`${f1.format(v)} %/rok`],s:['oS',v=>`${v} %`],lm:['oLm',v=>v<0.9?`nízké (×${f1.format(v)})`:v>1.1?`vysoké (×${f1.format(v)})`:`střední (×${f1.format(v)})`],pg:['oPg',v=>`+${f1.format(v)} %/rok`],h:['oH',v=>`${v} mil. Kč`],g:['oG',v=>`${f1.format(v)} %/rok`],v:['oV',v=>`${v} mil. Kč/rok`],n:['oN',v=>`${v} mil. Kč/rok`]};
+function setScenario(k){for(const key in ids){document.getElementById(ids[key]).value=SC[k][key];}
+ [['P','scP'],['B','scB'],['O','scO']].forEach(([s,id])=>document.getElementById(id).setAttribute('aria-pressed',String(s===k)));update();}
+function params(){const p={};for(const key in ids){p[key]=parseFloat(document.getElementById(ids[key]).value);document.getElementById(outs[key][0]).textContent=outs[key][1](p[key]);}return p;}
+
+/* ---------- CHARTS ---------- */
+let charts={};
+function base(){Chart.defaults.font.family=css('--f-body');Chart.defaults.color=css('--muted');Chart.defaults.borderColor=css('--line');
+ Chart.defaults.plugins.legend.labels.boxWidth=12;Chart.defaults.plugins.legend.labels.boxHeight=12;Chart.defaults.maintainAspectRatio=false;
+ const narrow=innerWidth<600;
+ Chart.defaults.font.size=narrow?11:12;
+ Object.assign(Chart.defaults.plugins.legend,{position:narrow?'bottom':'top'});
+ Object.assign(Chart.defaults.plugins.legend.labels,{padding:narrow?8:10,font:{size:narrow?11:12}});
+ Chart.defaults.scale.ticks.maxRotation=narrow?0:50; Chart.defaults.scale.ticks.autoSkipPadding=narrow?10:4;
+ Chart.defaults.interaction={mode:'index',intersect:false};
+ const tt=Chart.defaults.plugins.tooltip;
+ Object.assign(tt,{backgroundColor:css('--surface'),titleColor:css('--ink'),bodyColor:css('--ink'),footerColor:css('--muted'),
+  borderColor:css('--line'),borderWidth:1,padding:10,boxPadding:4,cornerRadius:6,usePointStyle:true,caretSize:6,
+  titleFont:{weight:'600',size:13},bodyFont:{size:12.5},footerFont:{size:12,weight:'400'},
+  filter:i=>{const v=i.parsed&&i.parsed.y;return v!=null&&!Number.isNaN(v);}});
+ tt.callbacks.label=c=>{const v=c.parsed.y, u=c.dataset.unit??' mil. Kč';
+  return ` ${c.dataset.label}: ${Number.isInteger(v)?fmt.format(v):f1.format(v)}${u}`;};
+}
+const U=(arr,unit)=>arr.map(d=>Object.assign(d,{unit:d.unit??unit}));
+const C=n=>css(n);
+function mk(id,cfg){if(charts[id])charts[id].destroy();charts[id]=new Chart(document.getElementById(id),cfg);}
+function draw(){
+ base();
+ const grid={color:C('--line')};
+ mk('cCash',{type:'bar',data:{labels:Y1,datasets:[
+  {label:'Dotace a stát',data:M(cash.dot),backgroundColor:C('--ochre'),stack:'s'},
+  {label:'Sbírky a dary',data:M(cash.sbi),backgroundColor:C('--blue'),stack:'s'},
+  {label:'Hospodářská činnost',data:M(cash.hosp),backgroundColor:C('--forest'),stack:'s'},
+  {label:'Ostatní',data:M(cash.ost),backgroundColor:C('--muted'),stack:'s'},
+  {label:'Výdaje celkem',type:'line',data:M(cash.exp),borderColor:C('--bad'),backgroundColor:C('--bad'),borderWidth:2.5,pointRadius:4}]},
+  options:{scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid,title:{display:true,text:'mil. Kč'}}},
+   plugins:{tooltip:{callbacks:{footer:i=>{const j=i[0].dataIndex,inc=cash.dot[j]+cash.sbi[j]+cash.hosp[j]+cash.ost[j];
+    return [`Příjmy celkem: ${f1.format(inc/1000)} mil. Kč`,`Saldo příjmů a výdajů: ${f1.format((inc-cash.exp[j])/1000)} mil. Kč`];}}}}}});
+ mk('cArc',{type:'bar',data:{labels:Y2,datasets:[
+  {label:'Hlavní činnost',data:M(acc.amVH),backgroundColor:C('--bad')},
+  {label:'Hospodářská činnost',data:M(acc.ahVH),backgroundColor:C('--forest')},
+  {label:'Celkem',type:'line',data:M(acc.amVH.map((v,i)=>v+acc.ahVH[i])),borderColor:C('--ink'),backgroundColor:C('--ink'),borderWidth:2,pointRadius:4}]},
+  options:{scales:{x:{grid:{display:false}},y:{grid}},plugins:{tooltip:{callbacks:{
+   afterBody:i=>{const j=i[0].dataIndex;return ['',`Státní příspěvek v tom: ${f1.format(acc.stat[j]/1000)} mil. Kč`,'Finanční náhrada z restitucí není ve výsledku','(odhad čisté splátky 100–200 mil. Kč ročně)'];}}}}}});
+ const YW=[2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025,2026,2027,2028,2029,2030];
+ const wageLine=[156.8,165.5,163.6,181.5,189.7,null,...M(acc.osob),null,null,null,null,null];
+ mk('cWage',{type:'bar',data:{labels:YW,datasets:[
+  {label:'Státní příspěvek',data:YW.map(y=>{const i=Y2.indexOf(y);return i>=0?acc.stat[i]/1000:Math.round(statFull(y)/100)/10;}),
+   backgroundColor:YW.map(y=>y>2025||y<2021?C('--ochre')+'88':C('--ochre'))},
+  {label:'Mzdy arcibiskupství (do 2020 všechny, od 2021 hlavní činnost)',type:'line',data:wageLine,borderColor:C('--plum'),backgroundColor:C('--plum'),borderWidth:2.5,pointRadius:3,spanGaps:true}]},
+  options:{scales:{x:{grid:{display:false}},y:{grid,beginAtZero:true}}},plugins:{tooltip:{callbacks:{
+   afterTitle:i=>{const y=+i[0].label;return y>2025?'příspěvek: výhled podle zákona 428/2012 Sb.':y<2021?'příspěvek dopočten (−5 % základu ročně)':'skutečnost z výroční zprávy';}}}}});
+ mk('cFar',{type:'bar',data:{labels:Y2,datasets:[
+  {label:'Hlavní činnost',data:M(acc.fmVH),backgroundColor:C('--bad')},
+  {label:'Hospodářská činnost',data:M(acc.fhVH),backgroundColor:C('--forest')},
+  {label:'Sbírky a ostatní výnosy',type:'line',data:M(acc.fSb),borderColor:C('--blue'),backgroundColor:C('--blue'),borderWidth:2,pointRadius:3,yAxisID:'y2'}]},
+  options:{scales:{x:{grid:{display:false}},y:{grid},y2:{position:'right',grid:{display:false},beginAtZero:true}}}});
+ const oneOff=acc.pmV.map((v,i)=>(v-acc.pmN[i])+(acc.cpV[i]-acc.cpN[i]));
+ mk('cHosp',{type:'bar',data:{labels:Y2,datasets:[
+  {label:'Opakovatelný zisk',data:M(acc.ahVH.map((v,i)=>v-oneOff[i])),backgroundColor:C('--forest'),stack:'h'},
+  {label:'Prodeje majetku a CP (netto)',data:M(oneOff),backgroundColor:C('--ochre'),stack:'h'},
+  {label:'Tržby z výkonů a nájmů',type:'line',data:M(acc.trz),borderColor:C('--blue'),backgroundColor:C('--blue'),borderWidth:2,pointRadius:3}]},
+  options:{scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid}}}});
+ const YPx=[...YP,2030,2035];
+ mk('cPriests',{type:'bar',data:{labels:YPx,datasets:[
+  {label:'Diecézní kněží',type:'line',data:[...pr.tot,193,113],borderColor:C('--ink'),backgroundColor:C('--ink'),borderWidth:2.5,pointRadius:3,unit:' kněží',
+   segment:{borderDash:c=>c.p1DataIndex>=11?[6,4]:undefined}},
+  {label:'Farnosti s knězem na místě',data:[...pr.res,null,null],backgroundColor:C('--forest'),stack:'f',unit:' farností'},
+  {label:'Farnosti spravované dojíždějícím knězem',data:[...pr.exc,null,null],backgroundColor:C('--warn'),stack:'f',unit:' farností'}]},
+  options:{scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid,beginAtZero:true}},plugins:{tooltip:{callbacks:{
+   afterTitle:i=>{const j=i[0].dataIndex;return j>=11?'výhled arcidiecéze (PROPOJENI)':`seminaristé: ${pr.sem[j]} · trvalí jáhni: ${pr.jah[j]}`;}}}}}});
+ const YS=[...YP,2026,2027,2028,2029,2030,2035];
+ mk('cStaff',{type:'bar',data:{labels:YS,datasets:[
+  {label:'Zaměstnanci (výroční zprávy)',data:[...staff.rep,null,null,null,null,null,null],backgroundColor:C('--blue'),unit:' osob'},
+  {label:'Odhad',data:[...staff.est,490,488,485,482,480,435],backgroundColor:C('--blue')+'55',borderColor:C('--blue'),borderWidth:1,unit:' osob'},
+  {label:'Plné úvazky',type:'line',data:[...staff.ft,null,null,null,null,null,null],borderColor:C('--ink'),backgroundColor:C('--ink'),pointRadius:3,borderWidth:2,unit:' osob'}]},
+  options:{scales:{x:{stacked:true,grid:{display:false}},y:{stacked:false,grid,beginAtZero:true}}}});
+ const YSal=[...YP,2026,2027,2028,2029,2030,2031,2032,2033,2034,2035];
+ const fut=g=>[...Array(10).fill(null).map((_,i)=>Math.round(29000*Math.pow(1+g/100,i+1)))];
+ const pad=Array(10).fill(null), hpad=Array(11).fill(null);
+ hpad[10]=29000;
+ mk('cSal',{type:'line',data:{labels:YSal,datasets:U([
+  {label:'Odhad 2015–2025',data:[...salHist,...pad],borderColor:C('--ink'),backgroundColor:C('--ink'),borderWidth:2.5,pointRadius:3},
+  {label:'Inflační',data:[...hpad,...fut(2.5)],borderColor:C('--muted'),borderDash:[5,4],pointRadius:0,borderWidth:2},
+  {label:'Základní',data:[...hpad,...fut(4.5)],borderColor:C('--forest'),borderDash:[5,4],pointRadius:0,borderWidth:2.5},
+  {label:'Dorovnání',data:[...hpad,...fut(6)],borderColor:C('--ochre'),borderDash:[5,4],pointRadius:0,borderWidth:2}],' Kč hrubého')},
+  options:{scales:{x:{grid:{display:false}},y:{grid,ticks:{callback:v=>fmt.format(v)}}},plugins:{tooltip:{callbacks:{
+   afterTitle:i=>+i[0].label<=2025?'odhad (arcidiecéze plat nezveřejňuje)':'výhled podle scénáře růstu',
+   footer:i=>{const v=i.find(x=>x.parsed.y!=null);return v?`Náklad zaměstnavatele vč. odvodů: ~${fmt.format(Math.round(v.parsed.y*1.338/100)*100)} Kč`:'';}}}}}});
+ const attH=[[1997,117.4],[2004,106],[2009,97],[2014,88],[2019,78],[2024,60]];
+ const cohF=k=>{const c=cohort(COH[k][0],COH[k][1]);return [2024,2026,2028,2030,2032,2034,2036,2038,2040,2042,2045].map(y=>({x:y,y:Math.round(c[y].n*10)/10}));};
+ const linF=[2024,2030,2035,2040,2045].map(y=>({x:y,y:Math.round(60*Math.pow(0.962,y-2024)*10)/10}));
+ mk('cAtt',{type:'line',data:{datasets:[
+  {label:'Sčítání',data:attH.map(([x,y])=>({x,y})),borderColor:C('--ink'),backgroundColor:C('--ink'),borderWidth:2.5,pointRadius:4},
+  {label:'Mírný',data:cohF('O'),borderColor:C('--good'),borderDash:[5,4],pointRadius:0,borderWidth:2},
+  {label:'Základní',data:cohF('B'),borderColor:C('--warn'),borderDash:[5,4],pointRadius:0,borderWidth:2.5},
+  {label:'Pesimistický',data:cohF('P'),borderColor:C('--bad'),borderDash:[5,4],pointRadius:0,borderWidth:2},
+  {label:'Trend −3,8 %',data:linF,borderColor:C('--muted'),borderDash:[2,3],pointRadius:0,borderWidth:1.5}]},
+  options:{interaction:{mode:'nearest',axis:'x',intersect:false},scales:{x:{type:'linear',min:1997,max:2045,grid:{display:false},ticks:{stepSize:5,callback:v=>String(v)}},y:{grid,beginAtZero:true}},
+   plugins:{tooltip:{callbacks:{title:i=>String(i[0].raw.x),label:c=>`${c.dataset.label}: ${f1.format(c.raw.y)} tis.`}}}}});
+ const YSt=[2021,2022,2023,2024,2025,2026,2027,2028,2029,2030,2031];
+ mk('cState',{type:'bar',data:{labels:YSt,datasets:[{label:'Státní příspěvek (mil. Kč)',
+  data:YSt.map(y=>{const i=Y2.indexOf(y);return i>=0?acc.stat[i]/1000:Math.round(statFull(y)/100)/10;}),
+  backgroundColor:YSt.map(y=>y<=2025?C('--ochre'):C('--ochre')+'77')}]},
+  options:{plugins:{legend:{display:false}},scales:{x:{grid:{display:false}},y:{grid,beginAtZero:true}}}});
+ update(true);
+}
+function update(fromDraw){
+ const p=params(), r=model(p), r1=x=>Math.round(x*10)/10;
+ const grid={color:C('--line')};
+ const cfg={type:'bar',data:{labels:YM,datasets:U([
+  {label:'Státní příspěvek',data:r.map(d=>r1(d.state)),backgroundColor:C('--ochre'),stack:'s'},
+  {label:'Věřící: Donátor, fondy farností, sbírky',data:r.map(d=>r1(d.funds)),backgroundColor:C('--plum'),stack:'s'},
+  {label:'Zisk podnikání',data:r.map(d=>r1(d.hosp)),backgroundColor:C('--forest'),stack:'s'},
+  {label:'Větrný park a nové projekty',data:r.map(d=>r1(d.extra)),backgroundColor:C('--blue'),stack:'s'},
+  {label:'Finanční náhrada (čistá splátka)',data:r.map(d=>r1(d.comp)),backgroundColor:C('--muted'),stack:'s'},
+  {label:'Náklady hlavní činnosti',type:'line',data:r.map(d=>r1(d.cost)),borderColor:C('--ink'),backgroundColor:C('--ink'),borderWidth:2.5,pointRadius:2},
+  {label:'Výsledek vč. náhrady (hotovost)',type:'line',data:r.map(d=>r1(d.cash)),borderColor:C('--good'),backgroundColor:C('--good'),borderWidth:2.5,pointRadius:2},
+  {label:'Výsledek bez náhrady (účetně)',type:'line',data:r.map(d=>r1(d.total)),borderColor:C('--bad'),backgroundColor:C('--bad'),borderDash:[4,4],borderWidth:2,pointRadius:2}],' mil. Kč')},
+  options:{animation:fromDraw?undefined:false,scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid,title:{display:true,text:'mil. Kč'}}},
+   plugins:{tooltip:{callbacks:{afterTitle:i=>{const y=+i[0].label;return y<=2025?'skutečnost 2025':y<=LAST_COMP?'výhled; běží splátky finanční náhrady':'výhled; finanční náhrada už skončila';},
+    footer:i=>{const d=r[i[0].dataIndex];return [`Zdroje celkem: ${f1.format(d.state+d.funds+d.hosp+d.extra+d.comp)} mil. Kč`,`Kapitál z přebytků od 2026: ${f1.format(d.cap)} mil. Kč`];}}}}}};
+ if(window.Chart){if(charts.cModel&&!fromDraw){charts.cModel.data=cfg.data;charts.cModel.update('none');}else mk('cModel',cfg);}
+ const rt=r.filter(d=>YT.includes(d.y));
+ document.getElementById('hModel').innerHTML=`<tr><th>mil. Kč</th>${rt.map(d=>`<th>${d.y}</th>`).join('')}</tr>`;
+ const rowM=(lab,k,o={})=>`<tr class="${o.tr||''}"><td>${lab}</td>${rt.map(d=>{const v=d[k];return `<td class="${o.sign?(v<0?'neg':'pos'):''}">${f1.format(v)}</td>`}).join('')}</tr>`;
+ document.getElementById('tModel').innerHTML=rowM('Mzdy kněží (vč. odvodů)','priests')+rowM('Ostatní osobní náklady','lay')+rowM('Ostatní náklady','other')+
+  rowM('Náklady hlavní činnosti','cost',{tr:'total'})+rowM('Státní příspěvek','state')+rowM('Příjmy od věřících a fondy','funds')+
+  rowM('Výsledek hlavní činnosti','main',{sign:1})+rowM('Zisk podnikání (2025 skutečnost)','hosp')+rowM('Větrný park a nové projekty','extra')+
+  rowM('Výsledek bez náhrady (účetně)','total',{sign:1,tr:'total'})+rowM('Čistá splátka finanční náhrady','comp')+
+  rowM('Výsledek vč. náhrady (hotovost)','cash',{sign:1,tr:'total'})+rowM('Kapitál z přebytků od 2026 (s výnosem 4 %)','cap',{sign:1})+
+  `<tr><td>Mzda kněze, Kč hrubého</td>${rt.map(d=>`<td>${fmt.format(Math.round(d.w/100)*100)}</td>`).join('')}</tr>`+
+  `<tr><td>Nedělní účast, tis. lidí</td>${rt.map(d=>`<td>${f1.format(d.att)}</td>`).join('')}</tr>`+
+  `<tr><td>Podíl účastníků nad 60 let</td>${rt.map(d=>`<td>${Math.round(d.s60*100)} %</td>`).join('')}</tr>`+
+  `<tr><td>Sbírky a dary farností, mil. Kč (mimo výsledek)</td>${rt.map(d=>`<td>${f1.format(d.parish)}</td>`).join('')}</tr>`+
+  `<tr><td>Náklady hlavní činnosti na 1 účastníka, Kč/rok</td>${rt.map(d=>`<td>${fmt.format(Math.round(d.cost*1000/d.att/10)*10)}</td>`).join('')}</tr>`;
+ /* krytí schodku finanční náhradou: dva odhady */
+ const NET={hi:200,lo:100}, idx=y=>Math.pow(1.025,y-2025);
+ const cov=r.filter(d=>d.y>=2026).map(d=>{const on=d.y<=LAST_COMP;return {y:d.y,need:Math.max(0,-d.total),hi:on?NET.hi*idx(d.y):0,lo:on?NET.lo*idx(d.y):0,set:d.comp};});
+ if(window.Chart){
+  const cc={type:'bar',data:{labels:cov.map(d=>d.y),datasets:U([
+   {label:'Schodek arcibiskupství (bez náhrady)',data:cov.map(d=>r1(d.need)),backgroundColor:C('--bad')},
+   {label:'Čistá splátka – vyšší odhad (200)',type:'line',data:cov.map(d=>r1(d.hi)),borderColor:C('--good'),backgroundColor:C('--good'),stepped:true,pointRadius:0,borderWidth:2.5},
+   {label:'Čistá splátka – nižší odhad (100)',type:'line',data:cov.map(d=>r1(d.lo)),borderColor:C('--warn'),backgroundColor:C('--warn'),stepped:true,pointRadius:0,borderWidth:2.5,borderDash:[6,4]}],' mil. Kč')},
+   options:{animation:fromDraw?undefined:false,scales:{x:{grid:{display:false}},y:{grid,beginAtZero:true,title:{display:true,text:'mil. Kč'}}},
+    plugins:{tooltip:{callbacks:{footer:i=>{const d=cov[i[0].dataIndex];return [`Zbývá/chybí při 200: ${f1.format(d.hi-d.need)} mil. Kč`,`Zbývá/chybí při 100: ${f1.format(d.lo-d.need)} mil. Kč`];}}}}}};
+  if(charts.cCover&&!fromDraw){charts.cCover.data=cc.data;charts.cCover.update('none');}else mk('cCover',cc);
+ }
+ const cy=[2026,2029,2030,2035,2040,2042,2043,2045], cs=cov.filter(d=>cy.includes(d.y));
+ const diff=v=>`<td class="${v<0?'neg':'pos'}">${v>0?'+':''}${f1.format(v)}</td>`;
+ document.getElementById('tCover').innerHTML=
+  `<tr><td>Schodek arcibiskupství bez náhrady</td>${cs.map(d=>`<td>${f1.format(d.need)}</td>`).join('')}</tr>`+
+  `<tr><td>Čistá splátka, vyšší odhad</td>${cs.map(d=>`<td>${f1.format(d.hi)}</td>`).join('')}</tr>`+
+  `<tr><td>Čistá splátka, nižší odhad</td>${cs.map(d=>`<td>${f1.format(d.lo)}</td>`).join('')}</tr>`+
+  `<tr class="total"><td>Zbývá na investice / chybí (vyšší)</td>${cs.map(d=>diff(d.hi-d.need)).join('')}</tr>`+
+  `<tr class="total"><td>Zbývá na investice / chybí (nižší)</td>${cs.map(d=>diff(d.lo-d.need)).join('')}</tr>`;
+ const d30=r.find(d=>d.y===2030), d35=r.find(d=>d.y===2035), d42=r.find(d=>d.y===2042), d43=r.find(d=>d.y===2043);
+ const need43=Math.max(0,-d43.total), cover=need43>0?Math.max(0,d42.cap)*RET/need43:1;
+ const k=(v,l,c)=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`;
+ document.getElementById('modelKpis').innerHTML=
+  k(f1.format(d30.cash),'mil. Kč výsledek 2030 v hotovosti (vč. náhrady)',d30.cash<0?'bad':'good')+
+  k(f1.format(d30.total),'mil. Kč výsledek 2030 účetně (bez náhrady)',d30.total<0?'bad':'good')+
+  k(f1.format(d42.cap/1000)+' mld.','Kč kapitál nashromážděný z přebytků 2026–2042 (nad dnešní investice)',d42.cap<0?'bad':'good')+
+  k(f1.format(d43.total),'mil. Kč výsledek 2043, po konci náhrady (bez úspor)',d43.total<0?'bad':'good')+
+  k(Math.round(Math.min(cover,9.99)*100)+' %','schodku 2043 pokryje výnos (4 %) nashromážděného kapitálu',cover>=1?'good':cover>=0.5?'warn':'bad')+
+  k(fmt.format(Math.round(d35.w/100)*100),'Kč hrubá mzda kněze 2035','');
+}
+/* ---------- SROVNÁNÍ OLOMOUC × PRAHA (2024) ---------- */
+(function(){
+ const G=[
+  ['Velikost',[
+   ['Obyvatel na území',1.36,2.40,' mil.',2,'Olomouc: výroční zpráva 2024. Praha: VZ AP 2024 (2,404 mil.). Praha má víc obyvatel, ale méně věřících.'],
+   ['Farností',418,147,'',0,'Olomouc 418 farností ve 21 děkanátech; Praha 147 farností ve 14 vikariátech (po slučování).'],
+   ['Kněží v pastoraci celkem',325,252,'',0,'Diecézní + z jiných diecézí + řeholní. Olomouc 224 + 22 + 79, Praha 117 + 28 + 107 (výroční zprávy 2024).'],
+   ['Nedělní účast',60,29.5,' tis.',1,'Sčítání účastníků mší 2024. Olomouc ~60 tis. (PROPOJENI), Praha necelých 30 tis. (arcibiskup Přibyl, 11/2026).'],
+   ['Seminaristé vč. konviktu',17,12,'',0,'Bohoslovci připravující se na kněžství v roce 2024.'],
+   ['Zaměstnanci (plné úvazky)',390,374,'',0,'Olomouc 489 osob, z toho 390 na plný úvazek; Praha 373,6 přepočtených úvazků (z toho 204 kněží).'],
+   ['Lesy ve správě',42000,26000,' ha',0,'Olomouc: ALSOL spravuje ~42 tis. ha; Praha: ~26 tis. ha ve správě, 21 tis. ha vlastních (ČTK 2023).']]],
+  ['Peníze 2024 (mil. Kč)',[
+   ['Státní příspěvek',90.4,66.4,'',1,'Příspěvek na činnost podle zákona 428/2012 Sb.; v obou klesá a v roce 2029 končí.'],
+   ['Splátka finanční náhrady',null,227.5,'',1,'Praha ji uvádí ve výroční zprávě (227,5 mil. Kč). Olomouc ji nezveřejňuje; podle tisku hrubě ~230 mil. v roce 2019, dnes odhadem ~300 mil. před odvody ČBK.'],
+   ['Náklady duchovní činnosti',254.6,329.4,'',1,'Náklady hlavní činnosti arcibiskupství (Praha: Skupina AP).'],
+   ['Výsledek duchovní činnosti',-112.2,-164.1,'',1,'Hlavní činnost je v obou ztrátová; ztrátu kryje podnikání.'],
+   ['Výsledek podnikání',115.2,173.6,'',1,'Zisk hospodářské činnosti po zdanění. Praha: včetně 144,7 mil. Kč z prodeje cenných papírů.'],
+   ['Výsledek celkem',2.9,9.5,'',1,'Součet duchovní a hospodářské činnosti. Obě arcibiskupství skončila těsně nad nulou.'],
+   ['Donátor (první rok)',19.6,3.75,'',2,'Mzdový fond od věřících. Olomouc 2025 (první rok), Praha 2024 (první rok; z toho 2,1 mil. dary).'],
+   ['Hrubá mzda kněze',27500,25081,' Kč',0,'Praha: oficiální průměr na plný úvazek. Olomouc: odhad (nezveřejňuje). K mzdě patří bydlení na faře.']]],
+  ['Poměrové ukazatele',[
+   ['Účast na mši z obyvatel',4.4,1.2,' %',1,'Nedělní účast ÷ počet obyvatel území.'],
+   ['Účastníků mše na 1 kněze',185,117,'',0,'Nedělní účast ÷ kněží v pastoraci celkem.'],
+   ['Náklady na 1 účastníka mše',4240,11170,' Kč/rok',0,'Náklady duchovní činnosti ÷ nedělní účast. Kolik stojí „provoz“ církve na jednoho praktikujícího.'],
+   ['Státní příspěvek z nákladů',35.5,20.2,' %',1,'Jak velkou část duchovní činnosti dnes platí stát. Čím víc, tím tvrdší dopad konce příspěvku.']]]];
+ const nf=(v,d)=>v==null?'nezveřejňuje':new Intl.NumberFormat('cs-CZ',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v);
+ let h=`<div class="cmp-head"><span class="cmp-ol"><i></i>Olomouc</span><span></span><span class="cmp-pr"><i></i>Praha</span></div>`;
+ G.forEach(([g,rows])=>{h+=`<div class="cmp-group">${g}</div>`;
+  rows.forEach(([lab,o,p,u,d,tip])=>{const mx=Math.max(Math.abs(o||0),Math.abs(p||0))||1;
+   const w=v=>v==null?0:Math.max(2,Math.abs(v)/mx*100);
+   const val=(v)=>`<span class="cmp-v${v!=null&&v<0?' neg':''}${v==null?' na':''}">${nf(v,d)}${v==null?'':u}</span>`;
+   h+=`<div class="cmp-row" tabindex="0" aria-label="${lab}: Olomouc ${nf(o,d)}${o==null?'':u}, Praha ${nf(p,d)}${u}">
+    <div class="cmp-l">${val(o)}<span class="trk"><span class="bar ol${o==null?' nab':''}" style="width:${o==null?100:w(o)}%"></span></span></div>
+    <div class="cmp-lab">${lab}</div>
+    <div class="cmp-r"><span class="trk"><span class="bar pr" style="width:${w(p)}%"></span></span>${val(p)}</div>
+    <div class="cmp-tip"><b>${lab}</b><br>Olomouc: ${nf(o,d)}${o==null?'':u} · Praha: ${nf(p,d)}${u}<br>${tip}</div></div>`;});});
+ document.getElementById('cmp').innerHTML=h;
+})();
+
+/* ---------- NÁPOVĚDY KE GRAFŮM ---------- */
+const HELP={
+ cCash:['Příjmy a výdaje 2015–2020','Hotovostní příjmy a výdaje arcibiskupství a všech farností dohromady. Sloupce ukazují, odkud peníze přišly, červená čára kolik se utratilo. Najeďte myší nebo klepněte na rok a uvidíte čísla.'],
+ cArc:[null,'Účetní výsledek arcibiskupství. Červeně ztráta duchovní činnosti (mzdy kněží, pastorace), zeleně zisk z podnikání (lesy, nájmy, investice). Finanční náhrada z restitucí v něm není, protože ji arcibiskupství neúčtuje jako výnos.'],
+ cWage:[null,'Sloupce: státní příspěvek na provoz, který v roce 2029 končí. Čára: mzdové náklady arcibiskupství. Čím víc se rozevírají, tím víc musí arcibiskupství doplácet z vlastního.'],
+ cFar:[null,'Výsledky všech 418 farností dohromady. Duchovní činnost farností je ve ztrátě, kterou kryje jejich drobné podnikání (pronájem polí a budov). Modrá čára na pravé ose jsou sbírky a ostatní výnosy.'],
+ cHosp:[null,'Zisk z podnikání rozdělený na opakovatelnou část a jednorázové zisky z prodeje majetku a cenných papírů. S jednorázovými zisky se nedá dlouhodobě počítat.'],
+ cPriests:[null,'Čára: počet diecézních kněží, přerušovaně výhled arcidiecéze. Sloupce: kolik farností má kněze přímo na místě a kolik jich spravuje kněz dojíždějící odjinud.'],
+ cStaff:[null,'Zaměstnanci arcibiskupství (kněží, kurie, pastorační centra). Plné sloupce jsou z výročních zpráv, světlé jsou odhad.'],
+ cSal:[null,'Odhad průměrné hrubé mzdy kněze. Od roku 2026 tři scénáře růstu. K mzdě patří bydlení na faře zdarma.'],
+ cAtt:[null,'Počet lidí na nedělní mši. Body jsou sčítání arcidiecéze, přerušované čáry výhled podle věkového složení věřících (kohortový model).'],
+ cModel:[null,'Výhled duchovní činnosti arcibiskupství. Sloupce: z čeho se platí. Černá čára: kolik stojí. Zelená čára: výsledek včetně splátek finanční náhrady (do 2042). Červená přerušovaná: účetní výsledek bez nich. Předpoklady měníte posuvníky nad grafem.'],
+ cCover:[null,'Porovnává schodek arcibiskupství s čistou splátkou finanční náhrady při dvou odhadech (100 a 200 mil. Kč). Kde sloupec převyšuje čáru, splátka nestačí. Po roce 2042 splátky končí.'],
+ cState:[null,'Státní příspěvek arcibiskupství podle zákona 428/2012 Sb. Klesá o 5 % původní výše ročně, poslední splátka je v roce 2029.']};
+for(const id in HELP){const cv=document.getElementById(id); if(!cv)continue; const card=cv.closest('.card'); if(!card)continue;
+ let h=card.querySelector('h3'); if(!h){h=document.createElement('h3');h.textContent=HELP[id][0]||'';card.insertBefore(h,card.firstChild);}
+ const b=document.createElement('button');b.type='button';b.className='help';b.textContent='?';b.setAttribute('data-tip',HELP[id][1]);b.setAttribute('aria-label','Nápověda: '+HELP[id][1]);h.appendChild(b);
+ const hint=document.createElement('div');hint.className='hint';hint.textContent='Najeďte myší (nebo klepněte) na graf: u každého roku se ukáže přesné číslo.';
+ if(id==='cModel'||id==='cCash')cv.parentElement.after(hint);}
+for(const key in ids){document.getElementById(ids[key]).addEventListener('input',()=>{[['scP'],['scB'],['scO']].forEach(([id])=>document.getElementById(id).setAttribute('aria-pressed','false'));update();});}
+document.getElementById('scP').onclick=()=>setScenario('P');
+document.getElementById('scB').onclick=()=>setScenario('B');
+document.getElementById('scO').onclick=()=>setScenario('O');
+for(const key in ids)document.getElementById(ids[key]).value=SC.B[key];
+function start(){if(window.Chart)draw();else update(true); if(typeof markScroll==='function')markScroll();}
+if(document.readyState==='complete')start();else window.addEventListener('load',start);
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>window.Chart&&draw());}catch(e){}
+try{matchMedia('(max-width: 599px)').addEventListener('change',()=>window.Chart&&draw());}catch(e){}
+/* nápověda u tabulek, které se na úzké obrazovce posouvají */
+function markScroll(){document.querySelectorAll('.tablewrap').forEach(w=>{
+ if(!w.querySelector(':scope>.swipe')){const s=document.createElement('div');s.className='swipe';s.textContent='Tabulku lze posouvat do strany →';w.insertBefore(s,w.firstChild);}
+ const t=w.querySelector('table'); w.classList.toggle('scrolls',!!t&&t.scrollWidth>w.clientWidth+4);});}
+markScroll(); addEventListener('resize',()=>{clearTimeout(markScroll.t);markScroll.t=setTimeout(markScroll,200);});
+new MutationObserver(()=>window.Chart&&draw()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+</body>
+</html>
