@@ -1607,7 +1607,6 @@
         <div id="formContent">
           <form action="https://formsubmit.co/a8b3c5572fe49b9ee5df0466d1ce09d9" method="POST" onsubmit="handleSubmit(event)">
             <input type="hidden" name="_subject" value="Nová poptávka z webu – doučování matematiky" />
-            <input type="hidden" name="_captcha" value="false" />
             <input type="hidden" name="_template" value="table" />
             <input type="hidden" name="_next" value="" id="formNext" />
             <input type="text" name="_honey" style="display:none" />
@@ -1734,11 +1733,22 @@
   }
 
   // Form submit
+  // Formulář jde přes FormSubmit s ověřením „nejsem robot“; po ověření se vrátí na ?odeslano=1
   function handleSubmit(e) {
-    document.getElementById('formNext').value = window.location.href.split('#')[0];
+    if (!selectedFormat) {
+      e.preventDefault();
+      alert('Vyberte prosím formát výuky (online / osobně / obojí).');
+      return;
+    }
+    const base = window.location.href.split('#')[0].split('?')[0];
+    document.getElementById('formNext').value = base + '?odeslano=1#objednat';
+  }
+
+  // Návrat z FormSubmit po úspěšném odeslání → zobrazit poděkování
+  if (new URLSearchParams(window.location.search).get('odeslano') === '1') {
     document.getElementById('formContent').style.display = 'none';
     document.getElementById('formSuccess').classList.add('show');
-    setTimeout(() => { e.target.submit(); }, 800);
+    history.replaceState(null, '', window.location.pathname + '#objednat');
   }
 
   // Smooth scroll for anchor links
