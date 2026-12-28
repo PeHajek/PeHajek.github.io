@@ -14,7 +14,7 @@ const slot = (faction, team) => ({ type: 'ai', faction, team, difficulty: 'stred
 let win = 0;
 for (let s = 0; s < G; s++) {
   const flip = s % 2, p = flip ? [slot(c, 1), slot(a, 2)] : [slot(a, 1), slot(c, 2)];
-  const b = createBattle({ map: 'jezero', slots: [...p, { type: 'empty' }], empire: { on: false } }, { seed: s * 31 + 9 });
+  const b = createBattle({ map: 'jezero', slots: [...p, { type: 'empty' }], empire: { on: false } }, { seed: s * 31 + 9, tanks: 5, base: false });
   for (const k of b.bots.keys()) b.bots.set(k, new Bot(k, 'stredni', 1));
   for (let i = 0; i < 12000 && !b.world.over; i++) { for (const x of b.bots.values()) x.update(b.world); b.world.step(); }
   if (b.world.over?.team === (flip ? 2 : 1)) win++;

@@ -1,6 +1,9 @@
 // Testy herní logiky bez prohlížeče: node logika.mjs
 import assert from 'node:assert/strict';
-import { createBattle } from '../js/sim/setup.js';
+import { createBattle as create } from '../js/sim/setup.js';
+import { BUILDINGS } from '../js/sim/data.js';
+const createBattle = (r, o) => create(r, { tanks: 5, base: false, ...o }); // bitva bez základen
+
 import { applyCommand } from '../js/sim/commands.js';
 import { STEP } from '../js/sim/world.js';
 
@@ -93,5 +96,52 @@ test('krok simulace se 200 jednotkami je dost rychlý', () => {
   }
   console.log(`        průměr ${(sum / n).toFixed(2)} ms, nejhorší ${max.toFixed(1)} ms`);
   assert.ok(sum / n < 8);
+});
+
+// ---- Hospodářství ----
+const base = (r, o) => create(r, o), me = new Set([0]);
+const put = (w, b, x, z) => applyCommand(w, me, { k: 'build', o: 0, b, x, z });
+const find = (w, k, o = 0) => w.blds.find((b) => b.kind === k && b.owner === o);
+const solo = () => { const b = base(room([slot('human', 'unie', 1)], true)); b.bots.clear(); return b; };
+
+test('naleziště jsou dosažitelná z každé základny', () => {
+  const b = solo(), w = b.world;
+  assert.equal(w.deposits.length, 12);
+  for (const s of w.map.starts) for (const d of w.deposits) { const p = w.path.find(s.x, s.z + 12, d.x + 5, d.z + 5).at(-1); assert.ok(Math.hypot(p.x - d.x, p.z - d.z) < 9, 'naleziště ' + d.id); }
+});
+test('stavba: pravidla umístění, cena a ověření u hostitele', () => {
+  const b = solo(), w = b.world, h = find(w, 'velitelstvi'), p = w.player(0), m = p.money;
+  assert.equal(put(w, 'elektrarna', h.x, h.z), false, 'na jiné budově'); assert.equal(put(w, 'elektrarna', 0, 60), false, 'daleko'); assert.equal(put(w, 'elektrarna', 0, 0), false, 'v jezeře'); assert.equal(put(w, 'vyzkum', h.x + 16, h.z), false, 'chybí továrna');
+  assert.equal(applyCommand(w, me, { k: 'build', o: 3, b: 'vez', x: 80, z: 60 }), false, 'cizí účet'); assert.equal(applyCommand(w, me, { k: 'build', o: 0, b: 'toString', x: 80, z: 60 }), false);
+  assert.equal(p.money, m); assert.ok(put(w, 'elektrarna', h.x + 14, h.z)); assert.equal(p.money, m - BUILDINGS.elektrarna.cost);
+  const e = find(w, 'elektrarna'); assert.ok(e.prog < 1 && w.map.isBlocked(e.x, e.z)); run(b, 9); assert.equal(e.prog, 1); assert.equal(e.hp, e.def.hp); assert.equal(p.supply, 150);
+});
+test('sběrač sám těží a vydělává, naleziště ubývá', () => {
+  const b = solo(), w = b.world, h = find(w, 'velitelstvi'), p = w.player(0), d = w.deposits.reduce((a, q) => (Math.hypot(q.x - h.x, q.z - h.z) < Math.hypot(a.x - h.x, a.z - h.z) ? q : a)), l = d.left;
+  let ok = false; for (let r = 11; r < 24 && !ok; r += 2) for (let a = 0; a < 6.3 && !ok; a += 0.4) ok = put(w, 'zpracovna', d.x + Math.sin(a) * r, d.z + Math.cos(a) * r);
+  assert.ok(ok, 'zpracovna u naleziště'); run(b, 13); assert.equal(own(w, 0).filter((u) => u.def.cargo).length, 2, 'sběrač v ceně');
+  const m = p.earned; run(b, 60); const perMin = p.earned - m; console.log(`        2 sběrače vydělají ${Math.round(perMin)} za minutu`); assert.ok(perMin > 900 && perMin < 3200); assert.ok(d.left < l);
+  d.left = 100; run(b, 40); assert.equal(d.left, 0); assert.ok(own(w, 0).filter((u) => u.def.cargo).every((u) => u.order.d !== d.id), 'vyčerpané naleziště opustí');
+});
+test('výroba, fronta, zrušení, shromaždiště a energie', () => {
+  const b = solo(), w = b.world, h = find(w, 'velitelstvi'), p = w.player(0); p.money = 20000;
+  assert.ok(put(w, 'tovarna', h.x - 16, h.z)); const f = find(w, 'tovarna'), T = (u = 'strazce') => applyCommand(w, me, { k: 'train', id: f.id, u }); assert.equal(T(), false, 'nedostavěná'); run(b, 15);
+  assert.equal(T('buvol'), false, 'cizí typ'); for (let i = 0; i < 9; i++) T(); assert.equal(f.queue.length, 8); const m = p.money; assert.ok(applyCommand(w, me, { k: 'cancel', id: f.id, i: 7 })); assert.equal(p.money, m + 800);
+  assert.ok(applyCommand(w, me, { k: 'rally', id: f.id, x: h.x + 32, z: h.z + 12 })); const n = own(w, 0).length; run(b, 12.2); assert.equal(own(w, 0).length, n + 1); const u = own(w, 0).at(-1); run(b, 12); assert.ok(Math.hypot(u.x - h.x - 32, u.z - h.z - 12) < 8, 'jede na shromaždiště');
+  // Nedostatek energie: pomalejší výroba, věž nestřílí
+  for (const [x, z] of [[14, 0], [14, 8], [14, -8], [20, 0]]) put(w, 'vez', h.x + x, h.z + z); run(b, 9 / 0.35); assert.ok(p.demand > p.supply); assert.ok(p.ratio < 1);
+  const t = find(w, 'vez'), foe = w.spawn('kovadlina', 3, t.x - 12, t.z + 12); foe.order = { k: 'idle', hold: true }; foe.hp = 1e6; const s0 = f.queue[0].t; run(b, 2); assert.ok(f.queue[0] === undefined || f.queue[0].t - s0 < 2 * 0.99); assert.equal(t.target, 0, 'věž bez energie');
+  put(w, 'elektrarna', h.x, h.z - 16) || put(w, 'elektrarna', h.x + 2, h.z + 18); run(b, 10); assert.equal(p.ratio, 1); run(b, 2); assert.ok(t.target > 0 || !w.blds.includes(t), 'věž s energií střílí');
+});
+test('technologie, zbourání, posílání peněz', () => {
+  const b = base(room([slot('human', 'unie', 1), slot('human', 'duna', 1), slot('human', 'dynastie', 2)])), w = b.world, h = find(w, 'velitelstvi'), p = w.player(0); p.money = 9000;
+  put(w, 'tovarna', h.x + (h.x > 0 ? -16 : 16), h.z); run(b, 15); assert.ok(put(w, 'vyzkum', h.x, h.z + (h.z > 0 ? -16 : 16))); run(b, 40); const l = find(w, 'vyzkum'); assert.equal(l.prog, 1);
+  assert.ok(applyCommand(w, me, { k: 'tech', id: l.id, t: 'munice' })); assert.equal(applyCommand(w, me, { k: 'tech', id: l.id, t: 'pancir' }), false, 'jen jeden výzkum najednou'); run(b, 41 / 0.6); assert.deepEqual(p.tech, ['munice']);
+  const G = (c) => applyCommand(w, me, { k: 'give', o: 0, ...c }), q = w.player(1).money; assert.ok(G({ to: 1, n: 500 })); assert.equal(Math.round(w.player(1).money - q), 500);
+  for (const c of [{ to: 2, n: 100 }, { to: 1, n: -5 }, { to: 1, n: 1e9 }, { to: 1, n: 1.5 }, { to: 0, n: 5 }, { to: 9, n: 5 }]) assert.equal(G(c), false, JSON.stringify(c));
+  const m = p.money; assert.ok(applyCommand(w, me, { k: 'sell', id: l.id })); assert.ok(p.money > m); assert.ok(!w.map.isBlocked(l.x, l.z)); assert.equal(applyCommand(w, me, { k: 'sell', id: find(w, 'velitelstvi', 1).id }), false);
+});
+test('zničením všech budov tým prohrává', () => {
+  const b = solo(), w = b.world; const all = w.blds.filter((x) => x.owner === 3); for (const x of all) { assert.ok(!w.over); w.damage(x, 1e12, { owner: 0, from: 0 }); run(b, 0.1); } assert.equal(w.over?.team, 1); assert.equal(own(w, 3).length, 0); assert.equal(w.rubble.length, all.length);
 });
 console.log(`\nLogika: ${ok} testů v pořádku`);

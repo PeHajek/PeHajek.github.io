@@ -1,11 +1,11 @@
 // Balení stavu bitvy pro klienty. Každý klient má svůj kodér a dostává jen změny
 // a jen to, co jeho tým vidí.
-import { UNIT_KEYS } from '../sim/data.js';
+import { UNIT_KEYS, BUILDING_KEYS } from '../sim/data.js';
 
 const q = (v, k) => Math.round(v * k);
 
 export class DeltaEncoder {
-  constructor(team) { this.team = team; this.last = new Map(); this.full = true; this.events = []; }
+  constructor(team) { this.team = team; this.last = new Map(); this.full = true; this.events = []; this.blds = new Map(); this.ore = new Map(); this.me = ''; }
 
   // Události se sbírají v každém kroku, odesílají se až se snímkem.
   collect(world) {
@@ -16,11 +16,13 @@ export class DeltaEncoder {
         this.events.push(['s', e.id, q(e.x0, 10), q(e.z0, 10), q(e.x, 10), q(e.z, 10), q(e.tt, 1000)]);
       } else if (e.e === 'hit') this.events.push(['h', q(e.x, 10), q(e.z, 10), e.id]);
       else if (e.e === 'kill') this.events.push(['k', ...packWreck(e)]);
+      else if (e.e === 'raze') this.events.push(['r', e.id, BUILDING_KEYS.indexOf(e.kind), q(e.x, 10), q(e.z, 10), e.sold ? 1 : 0]);
     }
-    if (this.events.length > 600) this.events = this.events.filter((e) => e[0] === 'k');
+    if (this.events.length > 600) this.events = this.events.filter((e) => e[0] === 'k' || e[0] === 'r');
   }
 
-  encode(world) {
+  // owners = místa, za která klient velí; jen o nich dostane peníze a výrobu
+  encode(world, owners = new Set()) {
     const out = { k: 'snap', t: q(world.time, 1000) }, add = [], upd = [], del = [], seen = new Set();
     for (const u of world.list) {
       if (!world.visible(this.team, u)) continue;
@@ -36,10 +38,38 @@ export class DeltaEncoder {
     if (add.length) out.a = add;
     if (upd.length) out.u = upd;
     if (del.length) out.d = del;
-    if (this.full) { out.full = 1; out.w = world.wrecks.map(packWreck); this.full = false; this.events = []; }
+    this.base(world, owners, out);
+    if (this.full) { out.full = 1; out.rb = world.rubble.map((r) => [q(r.x, 10), q(r.z, 10), r.size]); out.w = world.wrecks.map(packWreck); this.full = false; this.events = []; }
     if (this.events.length) { out.e = this.events; this.events = []; }
     if (world.over) out.over = world.over;
     return out;
+  }
+
+  base(world, owners, out) {
+    const add = [], upd = [], del = [], seen = new Set(), ore = [];
+    for (const b of world.blds) {
+      if (!world.visible(this.team, b)) continue;
+      seen.add(b.id); const s = [b.id, Math.max(1, Math.round(b.hp)), Math.floor(b.prog * 100), q(b.th, 100)], p = this.blds.get(b.id);
+      if (!p) add.push([...s, b.owner, BUILDING_KEYS.indexOf(b.kind), q(b.x, 10), q(b.z, 10)]);
+      else if (p[1] !== s[1] || p[2] !== s[2] || p[3] !== s[3]) upd.push(s); else continue;
+      this.blds.set(b.id, s);
+    }
+    for (const id of this.blds.keys()) if (!seen.has(id)) { del.push(id); this.blds.delete(id); }
+    // Zásoba nalezišť po procentech
+    for (const d of world.deposits) { const v = Math.ceil((d.left / d.max) * 100); if (this.ore.get(d.id) !== v) { this.ore.set(d.id, v); ore.push([d.id, v]); } }
+    if (add.length) out.ba = add; if (upd.length) out.bu = upd; if (del.length) out.bd = del; if (ore.length) out.dp = ore;
+    const me = {};
+    for (const o of owners) {
+      const p = world.player(o); if (!p) continue; const blds = {};
+      for (const b of world.blds) {
+        if (b.owner !== o || !(b.queue.length || b.rally || b.tech)) continue;
+        const i = (blds[b.id] = {});
+        if (b.queue.length) { i.q = b.queue.map((x) => UNIT_KEYS.indexOf(x.type)); i.p = Math.floor(b.queue[0].t * 10); }
+        if (b.rally) i.r = [q(b.rally.x, 1), q(b.rally.z, 1)]; if (b.tech) { i.t = b.tech.key; i.tp = Math.floor(b.tech.t); }
+      }
+      me[o] = { m: Math.floor(p.money), s: p.supply, d: p.demand, t: p.tech, c: p.cap, b: blds };
+    }
+    const j = JSON.stringify(me); if (j !== this.me) { this.me = j; out.me = me; }
   }
 }
 

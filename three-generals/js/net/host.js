@@ -12,8 +12,8 @@ import { newRoom, setMode, editSlot, editEmpire, editMap, startProblem } from '.
 const cleanName = (n) => (typeof n === 'string' ? n.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) : '') || 'Velitel';
 
 export class Host {
-  constructor({ people = 1, tanks = 5, now = () => performance.now() } = {}) {
-    this.now = now; this.tanks = tanks;
+  constructor({ people = 1, tanks = 2, base = true, now = () => performance.now() } = {}) {
+    this.now = now; this.tanks = tanks; this.base = base;
     this.room = newRoom(people); this.state = 'lobby';
     this.clients = new Set(); this.tokens = [null, null, null];
     this.battle = null; this.acc = 0; this.lastTick = null; this.steps = 0;
@@ -39,6 +39,13 @@ export class Host {
       case 'cmd':
         if (this.state !== 'play' || this.isPaused() || c.budget <= 0) break;
         c.budget--; applyCommand(this.battle.world, this.owners(c.slot), m.c); break;
+      case 'mark': {
+        // Značka na mapě pro spojence
+        if (this.state !== 'play' || c.budget < 5 || !Number.isFinite(m.x) || !Number.isFinite(m.z)) break;
+        c.budget -= 5; const team = this.room.slots[c.slot].team;
+        for (const o of this.clients) if (o.slot >= 0 && this.room.slots[o.slot].team === team) o.link.send({ k: 'mark', x: Math.max(-120, Math.min(120, m.x)), z: Math.max(-120, Math.min(120, m.z)), slot: c.slot });
+        break;
+      }
       case 'pause':
         if (this.state !== 'play') break;
         this.userPause = m.on ? this.room.slots[c.slot].name : null; this.sendStatus(); break;
@@ -119,12 +126,12 @@ export class Host {
     for (const k in this.control) if (this.control[k] === slot) o.add(Number(k));
     return o;
   }
-  waiting() { return [0, 1, 2].filter((i) => this.control[i] === 'wait' && this.battle?.world.list.some((u) => u.owner === i)); }
+  waiting() { return [0, 1, 2].filter((i) => this.control[i] === 'wait' && (this.battle?.world.list.some((u) => u.owner === i) || this.battle?.world.blds.some((b) => b.owner === i))); }
   isPaused() { return this.userPause !== null || this.waiting().length > 0; }
 
   // ---- Bitva ----
   start() {
-    this.battle = createBattle(this.room, { tanks: this.tanks, seed: (Math.random() * 2 ** 32) >>> 0 });
+    this.battle = createBattle(this.room, { tanks: this.tanks, base: this.base, seed: (Math.random() * 2 ** 32) >>> 0 });
     this.state = 'play'; this.userPause = null; this.acc = 0; this.steps = 0; this.control = {};
     this.room.slots.forEach((s, i) => { if (s.type === 'human') this.control[i] = 'human'; if (s.type === 'ai') this.control[i] = 'ai'; });
     this.sendRoom();
@@ -134,7 +141,7 @@ export class Host {
   join(c) {
     c.enc = new DeltaEncoder(this.room.slots[c.slot].team);
     c.link.send({ k: 'battle', map: this.room.map, players: this.battle.players.map(({ slot, team, faction, color, name, type, start }) => ({ slot, team, faction, color, name: type === 'human' ? this.room.slots[slot].name : name, type, start })) });
-    c.link.send(c.enc.encode(this.battle.world));
+    c.link.send(c.enc.encode(this.battle.world, this.owners(c.slot)));
   }
   toLobby() {
     this.state = 'lobby'; this.battle = null; this.control = {};
@@ -162,7 +169,7 @@ export class Host {
         if (!c.enc) continue;
         c.enc.collect(world);
         if (!c.link.local && (this.steps % SNAP_EVERY || c.link.buffered() > 200000)) continue;
-        c.link.send(c.enc.encode(world));
+        c.link.send(c.enc.encode(world, this.owners(c.slot)));
       }
     }
     if (this.steps % 40 === 0) this.sendPings();

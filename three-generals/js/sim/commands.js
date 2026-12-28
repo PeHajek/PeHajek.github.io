@@ -1,16 +1,37 @@
 // Ověření příkazů od hráčů. Hostitel nikdy nevěří tomu, co přijde ze sítě.
 import { HALF } from './map.js';
+import { BUILDINGS, TECHS, UNITS } from './data.js';
+import { build, train, cancel, research, sell } from './economy.js';
 
 const POINT = new Set(['move', 'amove', 'patrol']);
+
+const inMap = (c) => Number.isFinite(c.x) && Number.isFinite(c.z) && Math.abs(c.x) <= HALF && Math.abs(c.z) <= HALF;
+const mine = (w, o, id) => { const b = Number.isInteger(id) ? w.units.get(id) : null; return b && b.b && o.has(b.owner) ? b : null; };
+// Příkazy pro základnu
+const BASE = {
+  build: (w, o, c) => o.has(c.o) && Object.hasOwn(BUILDINGS, c.b) && inMap(c) && !!build(w, c.o, c.b, c.x, c.z),
+  train: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Object.hasOwn(UNITS, c.u) && train(w, b, c.u); },
+  cancel: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Number.isInteger(c.i) && cancel(w, b, c.i); },
+  tech: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Object.hasOwn(TECHS, c.t) && research(w, b, c.t); },
+  sell: (w, o, c) => { const b = mine(w, o, c.id); return !!b && sell(w, b); },
+  rally: (w, o, c) => { const b = mine(w, o, c.id); if (!b || !inMap(c)) return false; b.rally = { x: c.x, z: c.z }; return true; },
+  give: (w, o, c) => {
+    if (!o.has(c.o) || c.o === c.to) return false;
+    const a = w.player(c.o), b = w.player(c.to);
+    if (!a || !b || a.team !== b.team || b.out || !Number.isInteger(c.n) || c.n < 1 || c.n > a.money) return false;
+    a.money -= c.n; b.money += c.n; return true;
+  },
+};
 
 // owners = Set míst, za která smí odesílatel velet. Vrací true, když byl příkaz proveden.
 export function applyCommand(world, owners, cmd) {
   if (!cmd || typeof cmd !== 'object' || world.over) return false;
+  if (BASE[cmd.k]) return BASE[cmd.k](world, owners, cmd) === true;
   if (!Array.isArray(cmd.ids) || !cmd.ids.length || cmd.ids.length > 400) return false;
   const units = [];
   for (const id of new Set(cmd.ids)) {
     const u = Number.isInteger(id) ? world.units.get(id) : null;
-    if (u && owners.has(u.owner)) units.push(u);
+    if (u && !u.b && owners.has(u.owner)) units.push(u);
   }
   if (!units.length) return false;
   if (POINT.has(cmd.k)) {
@@ -24,6 +45,11 @@ export function applyCommand(world, owners, cmd) {
     if (!t || t.team === units[0].team || !world.visible(units[0].team, t)) return false;
     world.order(units, { k: 'attack', t: t.id });
     return true;
+  }
+  if (cmd.k === 'mine') {
+    const d = world.deposits.find((q) => q.id === cmd.d && q.left > 0), h = units.filter((u) => u.def.cargo);
+    if (!d || !h.length) return false;
+    world.order(h, { k: 'mine', d: d.id }); return true;
   }
   if (cmd.k === 'stop') { world.order(units, { k: 'stop' }); return true; }
   return false;

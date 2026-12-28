@@ -38,6 +38,8 @@ const RIDGES = [
   { x: 108, z: 50, a: Math.PI / 2, l: 9, w: 5, h: 7 },
 ];
 const START = { x: 84, z: 84 };
+// Naleziště jedné čtvrtiny: u základny, sporné na kraji a sporné u jezera.
+const DEPOSITS = [{ x: 58, z: 98, left: 22000 }, { x: 0, z: 105, left: 26000 }, { x: 38, z: 12, left: 18000 }];
 
 function rot(p, q) {
   let { x, z } = p;
@@ -54,6 +56,8 @@ function buildHeights() {
     }
   }
   const starts = [0, 1, 2, 3].map((q) => rot(START, q));
+  const deposits = [];
+  for (let q = 0; q < 4; q++) for (const d of DEPOSITS) deposits.push({ id: deposits.length + 1, ...rot(d, q), left: d.left });
   const heights = new Float32Array(VN * VN);
   for (let j = 0; j < VN; j++) {
     for (let i = 0; i < VN; i++) {
@@ -69,6 +73,7 @@ function buildHeights() {
         const d = Math.hypot(x - s.x, z - s.z);
         h *= smooth(16, 34, d);
       }
+      for (const s of deposits) h *= smooth(5, 15, Math.hypot(x - s.x, z - s.z));
       let ridge = 0;
       for (const r of ridges) {
         const dx = x - r.x, dz = z - r.z;
@@ -88,7 +93,7 @@ function buildHeights() {
       heights[j * VN + i] = h;
     }
   }
-  return { heights, starts };
+  return { heights, starts, deposits };
 }
 
 const cache = new Map();
@@ -98,7 +103,7 @@ export function createMap(id = 'jezero') {
 }
 
 function buildMap(id) {
-  const { heights, starts } = buildHeights();
+  const { heights, starts, deposits } = buildHeights();
 
   const heightAt = (x, z) => {
     let fx = (x + EXT) / CELL, fz = (z + EXT) / CELL;
@@ -122,6 +127,9 @@ function buildMap(id) {
       if ((a + b + c + d) / 4 > 3.6) { high[k] = 1; blocked[k] = 1; }
     }
   }
+  for (const d of deposits) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    if (Math.hypot((i + 0.5) * CELL - HALF - d.x, (j + 0.5) * CELL - HALF - d.z) < 2.6) blocked[j * N + i] = 1;
+  }
   // Nedosažitelná místa (třeba vršky skal) označ také jako neprůjezdná.
   const seen = new Uint8Array(N * N);
   const toCell = (v) => Math.floor((v + HALF) / CELL);
@@ -137,7 +145,25 @@ function buildMap(id) {
 
   // Rozšířené překážky: střed tanku nesmí až ke skále.
   const nav = new Uint8Array(N * N);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  inflate(blocked, nav, 0, 0, N - 1, N - 1);
+  const cellOf = (x, z) => {
+    const i = toCell(x), j = toCell(z);
+    return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i;
+  };
+  // Letí střela z A do B, aniž by narazila do skály?
+  const shotClear = (x0, z0, x1, z1) => {
+    const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 1.5);
+    for (let i = 1; i < n; i++) {
+      const c = cellOf(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n);
+      if (c < 0 || high[c]) return false;
+    }
+    return true;
+  };
+  return withGrid({ id, heights, VN, heightAt, high, starts, deposits, cellOf, shotClear }, blocked, nav);
+}
+
+function inflate(blocked, nav, i0, j0, i1, j1) {
+  for (let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++) {
     let b = 0;
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
       const a = i + di, c = j + dj;
@@ -145,21 +171,17 @@ function buildMap(id) {
     }
     nav[j * N + i] = b;
   }
-  const cellOf = (x, z) => {
-    const i = toCell(x), j = toCell(z);
-    return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i;
-  };
+}
+
+// Mapa je společná, ale každá bitva má vlastní mřížku průchodnosti, protože se v ní staví.
+function withGrid(core, blocked, nav) {
   return {
-    id, heights, VN, heightAt, blocked, nav, high, starts, cellOf,
-    isBlocked: (x, z) => { const c = cellOf(x, z); return c < 0 || blocked[c] === 1; },
-    // Letí střela z A do B, aniž by narazila do skály?
-    shotClear(x0, z0, x1, z1) {
-      const d = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(d / 1.5);
-      for (let i = 1; i < n; i++) {
-        const c = cellOf(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n);
-        if (c < 0 || high[c]) return false;
-      }
-      return true;
+    ...core, blocked, nav, base: core.base || blocked,
+    isBlocked: (x, z) => { const c = core.cellOf(x, z); return c < 0 || blocked[c] === 1; },
+    fork: () => withGrid({ ...core, base: core.base || blocked }, blocked.slice(), nav.slice()),
+    setRect(i0, j0, size, value) {
+      for (let j = j0; j < j0 + size; j++) for (let i = i0; i < i0 + size; i++) blocked[j * N + i] = value;
+      inflate(blocked, nav, i0 - 1, j0 - 1, i0 + size, j0 + size);
     },
   };
 }

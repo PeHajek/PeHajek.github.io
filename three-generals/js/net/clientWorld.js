@@ -1,5 +1,5 @@
 // Obraz bitvy u klienta. Mezi snímky od hostitele pohyb plynule dopočítává.
-import { UNITS, UNIT_KEYS } from '../sim/data.js';
+import { UNITS, UNIT_KEYS, BUILDINGS, BUILDING_KEYS } from '../sim/data.js';
 import { wrap } from '../sim/world.js';
 import { unpackWreck } from './snapshot.js';
 
@@ -8,13 +8,13 @@ const lerpA = (a, b, k) => a + wrap(b - a) * k;
 export class ClientWorld {
   constructor(delay) {
     this.delay = delay;          // o kolik ms zobrazujeme pozadu (vyrovnává kolísání sítě)
-    this.units = new Map(); this.wrecks = []; this.queue = []; this.events = [];
+    this.units = new Map(); this.blds = new Map(); this.deposits = new Map(); this.rubble = []; this.me = {}; this.wrecks = []; this.queue = []; this.events = [];
     this.lastT = 0; this.prevT = 0; this.arrived = 0; this.renderT = null; this.over = null; this.paused = false; this.snaps = 0;
   }
 
   apply(s, now) {
     this.snaps++;
-    if (s.full) { this.units.clear(); this.wrecks = s.w.map((w) => unpackWreck(w)); this.renderT = null; this.queue = []; this.version = (this.version || 0) + 1; }
+    if (s.full) { this.units.clear(); this.blds.clear(); this.rubble = s.rb.map(([x, z, size]) => ({ x: x / 10, z: z / 10, size })); this.wrecks = s.w.map((w) => unpackWreck(w)); this.renderT = null; this.queue = []; this.version = (this.version || 0) + 1; }
     this.prevT = this.lastT; this.lastT = s.t; this.arrived = now;
     for (const a of s.a || []) {
       const u = { id: a[0], owner: a[6], type: UNIT_KEYS[a[7]], hist: [], hp: a[5], x: 0, z: 0, h: 0, th: 0, speed: 0, gone: 0 };
@@ -23,6 +23,14 @@ export class ClientWorld {
     }
     for (const a of s.u || []) { const u = this.units.get(a[0]); if (u) this.push(u, a, s.t); }
     for (const id of s.d || []) { const u = this.units.get(id); if (u) u.gone = s.t; }
+    for (const a of s.ba || []) {
+      const kind = BUILDING_KEYS[a[5]], def = BUILDINGS[kind];
+      this.blds.set(a[0], { id: a[0], b: true, kind, def, owner: a[4], x: a[6] / 10, z: a[7] / 10, hp: a[1], maxHp: def.hp, prog: a[2] / 100, th: a[3] / 100, tw: a[3] / 100, gone: 0 });
+    }
+    for (const a of s.bu || []) { const b = this.blds.get(a[0]); if (b) { b.hp = a[1]; b.prog = a[2] / 100; b.tw = a[3] / 100; } }
+    for (const id of s.bd || []) { const b = this.blds.get(id); if (b) b.gone = s.t; }
+    for (const [id, v] of s.dp || []) this.deposits.set(id, v);
+    if (s.me) this.me = s.me;
     for (const e of s.e || []) this.queue.push({ t: s.t, e });
     if (s.over && !this.overAt) this.overAt = { t: s.t, over: s.over };
   }
@@ -65,9 +73,11 @@ export class ClientWorld {
       const v = dt > 0 ? (Math.hypot(u.x - ox, u.z - oz) / dt) * 1000 : 0;
       u.speed += (v - u.speed) * 0.2;
     }
+    for (const b of this.blds.values()) { if (b.gone && t >= b.gone) this.blds.delete(b.id); else b.th += wrap(b.tw - b.th) * Math.min(1, dt / 90); }
     while (this.queue.length && this.queue[0].t <= t) {
       const { e } = this.queue.shift();
       if (e[0] === 'k') this.wrecks.push(unpackWreck(e, 1));
+      if (e[0] === 'r' && !e[5]) this.rubble.push({ x: e[3] / 10, z: e[4] / 10, size: BUILDINGS[BUILDING_KEYS[e[2]]].size });
       if (!skip) this.events.push(e);
     }
     if (this.overAt && t >= this.overAt.t) this.over = this.overAt.over;
