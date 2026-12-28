@@ -5,7 +5,7 @@ import { UNITS, BUILDINGS, BUILDING_KEYS, TECHS, TECH_KEYS, ROLES, UNIT_KEYS, EC
 import { Minimap } from './minimap.js';
 
 export const money = (n) => Math.floor(n).toLocaleString('cs-CZ');
-const CMDS = [['move', 'Přesun', 'M'], ['amove', 'Útok', 'A'], ['patrol', 'Hlídka', 'H'], ['stop', 'Stop', 'S'], ['all', 'Vše', 'Q']];
+const CMDS = [['move', 'Přesun', 'M'], ['amove', 'Útok', 'A'], ['patrol', 'Hlídka', 'W'], ['stop', 'Stop', 'S'], ['all', 'Vše', 'Q']];
 const MODE = { move: 'Klikni, kam se mají přesunout', amove: 'Klikni, kam mají postupovat a cestou útočit', patrol: 'Klikni, kam mají jezdit na hlídku', mark: 'Klikni na místo, které chceš spojencům ukázat' };
 const bar = (k, color) => el('span.bar', {}, el('i', { vars: { width: Math.round(k * 100) + '%', background: color } }));
 
@@ -21,9 +21,9 @@ export class Hud {
     this.sel = el('div.sel'); this.cmds = el('div.cmds'); this.note = el('div.note', { hidden: true }); this.mini = new Minimap(app);
     this.cash = el('b', { id: 'penize' }, '0'); this.power = el('span', { id: 'energie' }, ''); this.powerBar = el('div'); this.eco = el('div.ecob'); this.list = el('div.buildlist', { hidden: true });
     this.root = el('div', { id: 'hud', vars: { '--me': this.me.color } },
-      el('div.top', {}, el('div.armies', {}, chips), el('div.tools', {}, !c.isHost && this.ping, this.clock, this.pauseB, btn('Menu (Esc)', () => app.showMenu()))),
+      el('div.top', {}, el('div.armies', {}, chips), el('div.tools', {}, !c.isHost && this.ping, this.clock, btn('Základna (H)', () => app.input.goHome(), { id: 'domu' }), this.pauseB, btn('Menu (Esc)', () => app.showMenu()))),
       this.note, el('div.low', {}, this.mini.root, el('div.bottom', {}, this.sel, this.cmds),
-        el('div.eco', {}, this.list, el('div.purse', {}, el('span', {}, 'Peníze'), this.cash), el('div.purse', {}, el('span', {}, 'Energie'), this.power), this.powerBar, this.eco)));
+        this.ecoBox = el('div.eco', {}, this.list, el('div.purse', {}, el('span', {}, 'Peníze'), this.cash), el('div.purse', {}, el('span', {}, 'Energie'), this.power), this.powerBar, this.eco)));
     this.root.addEventListener('mousedown', (e) => { if (e.target.tagName !== 'CANVAS') e.preventDefault(); });
   }
   button(id, label, key, fn, { cost, disabled, on, title } = {}) { return el('button', { type: 'button', tabIndex: -1, id, on, disabled: !!disabled, title: title || '', onclick: fn }, el('span', {}, label), cost !== undefined && el('small', {}, money(cost)), key && el('span.key', {}, key)); }
@@ -57,15 +57,20 @@ export class Hud {
     if (S.tech !== undefined && me.t.length > S.tech) this.toast('Vyzkoumáno: ' + TECHS[me.t.at(-1)].name); S.tech = me.t.length;
   }
 
+  // Nabídka se musí vejít nad panel peněz: nejdřív dva sloupce, a když ani to nestačí, dá se rolovat.
+  fitList() {
+    const l = this.list; if (l.hidden) return; const room = Math.floor(this.ecoBox.getBoundingClientRect().top - 72); l.classList.remove('two'); l.style.maxHeight = 'none';
+    if (l.scrollHeight > room) l.classList.add('two'); l.style.maxHeight = Math.max(150, room) + 'px';
+  }
   drawEco(w) {
     const me = this.mine, { input } = this.app, own = [...w.blds.values()].filter((b) => b.owner === this.me.slot && !b.gone), low = me.d > me.s; this.cash.textContent = money(me.m);
     const q = (k) => own.filter((b) => b.kind === k && b.prog >= 1), queued = (type) => Object.values(me.b).reduce((n, b) => n + (b.q || []).filter((x) => UNIT_KEYS[x] === type).length, 0);
     const F = this.me.faction, ready = (role) => own.some((b) => b.prog >= 1 && makes(F, b.kind).includes(typeOf(F, role)));
-    const sig = [me.d, me.s, input.menu, input.placing, own.map((b) => b.kind + (b.prog >= 1)).join(), BUILDING_KEYS.map((k) => me.m >= BUILDINGS[k].cost), ROLES.map((r) => [ready(r), queued(typeOf(F, r)), me.m >= UNITS[typeOf(F, r)].cost])].join(); if (sig === this.ecoSig) return; this.ecoSig = sig;
+    const sig = [innerWidth, innerHeight, me.d, me.s, input.menu, input.placing, own.map((b) => b.kind + (b.prog >= 1)).join(), BUILDING_KEYS.map((k) => me.m >= BUILDINGS[k].cost), ROLES.map((r) => [ready(r), queued(typeOf(F, r)), me.m >= UNITS[typeOf(F, r)].cost])].join(); if (sig === this.ecoSig) return; this.ecoSig = sig;
     this.power.textContent = `${me.d} z ${me.s}`; this.power.className = low ? 'low' : ''; this.powerBar.replaceChildren(bar(Math.min(1, me.s ? me.d / me.s : 1), low ? '#ef6a52' : '#8fd16a'));
     this.eco.replaceChildren(this.button('stavet', 'Stavět budovy', 'E', () => input.toggleMenu('build'), { on: input.menu === 'build' || !!input.placing, disabled: !own.length }), this.button('vyrabet', 'Vyrábět jednotky', 'T', () => input.toggleMenu('units'), { on: input.menu === 'units', disabled: !own.length }),
       ...(this.allies.length ? [this.button('poslat', 'Poslat peníze', 'D', () => this.app.showGive()), this.button('znacka', 'Značka', 'G', () => input.command('mark'))] : []));
-    this.list.hidden = !input.menu; if (!input.menu) return;
+    const top = this.list.scrollTop; this.list.hidden = !input.menu; if (!input.menu) return; queueMicrotask(() => { this.fitList(); this.list.scrollTop = top; });
     const row = (i, data, why, name, desc, cost, fn, badge) => el('button', { type: 'button', tabIndex: -1, ...data, disabled: !!why, onclick: fn }, el('span.key', {}, String(i + 1)), el('span', {}, el('b', {}, name, badge ? el('i.badge', {}, String(badge)) : null), el('small', {}, why || desc)), el('span.num', {}, money(cost)));
     if (input.menu === 'units') {
       this.list.replaceChildren(...ROLES.map((r, i) => { const t = typeOf(F, r), U = UNITS[t], why = !ready(r) ? 'Nejdřív ' + BUILDINGS[U.from].name.toLowerCase() : me.m < U.cost ? 'Nedostatek peněz' : ''; return row(i, { 'data-unit': r }, why, U.name, U.desc, U.cost, () => input.train(r), queued(t)); }), el('p.tip', {}, 'Vícekrát stisknuté číslo přidá víc kusů. Zavřít: T'));

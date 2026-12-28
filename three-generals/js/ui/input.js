@@ -130,9 +130,9 @@ export class Input {
     if (e.code === 'Escape') { e.preventDefault(); if (app.modal) app.closeModal(); else if (this.mode || this.placing || this.menu) this.cancel(); else if (this.sel.size || this.bsel) { this.sel.clear(); this.selectBuilding(null); } else app.showMenu(); return; }
     if (e.metaKey || e.ctrlKey) return; if (e.code === 'KeyP') { if (!e.repeat && !app.locked) app.togglePause(); return; }
     if (e.code === 'KeyF') { if (!e.repeat) app.fullscreen(); return; } if (!this.active) return;
-    const map = { KeyA: 'amove', KeyM: 'move', KeyH: 'patrol', KeyS: 'stop', KeyQ: 'all' }; if (map[e.code]) { if (!e.repeat) this.command(map[e.code]); return; }
+    const map = { KeyA: 'amove', KeyM: 'move', KeyW: 'patrol', KeyS: 'stop', KeyQ: 'all' }; if (map[e.code]) { if (!e.repeat) this.command(map[e.code]); return; }
     if (!e.repeat) {
-      const base = { KeyE: () => this.toggleMenu('build'), KeyT: () => this.toggleMenu('units'), KeyR: () => this.train('sberac'), KeyO: () => this.repair(), KeyU: () => this.app.saveNow(), KeyC: () => this.cycle(['kasarna', 'tovarna', 'letiste']), KeyV: () => this.cycle(['vyzkum']), KeyD: () => this.app.showGive(), KeyG: () => this.command('mark'), Backspace: () => this.sell(), Delete: () => this.sell() }[e.code]; if (base) { e.preventDefault(); return base(); }
+      const base = { KeyH: () => this.goHome(), KeyE: () => this.toggleMenu('build'), KeyT: () => this.toggleMenu('units'), KeyR: () => this.train('sberac'), KeyO: () => this.repair(), KeyU: () => this.app.saveNow(), KeyC: () => this.cycle(['kasarna', 'tovarna', 'letiste']), KeyV: () => this.cycle(['vyzkum']), KeyD: () => this.app.showGive(), KeyG: () => this.command('mark'), Backspace: () => this.sell(), Delete: () => this.sell() }[e.code]; if (base) { e.preventDefault(); return base(); }
       const t = ['KeyJ', 'KeyK', 'KeyL'].indexOf(e.code), lab = this.building(); if (t >= 0) { if (lab?.kind === 'vyzkum') this.app.client.command({ k: 'tech', id: lab.id, t: TECH_KEYS[t] }); return; }
     }
     if (e.code.startsWith('Arrow')) { this.keys.add(e.code); e.preventDefault(); return; }
@@ -144,6 +144,11 @@ export class Input {
     if (e.shiftKey) { const ids = this.ids(); if (ids.length) this.groups[n] = ids; return; }
     const g = (this.groups[n] || []).filter((id) => this.cw.units.has(id)); if (!g.length) return; const same = g.length === this.sel.size && g.every((id) => this.sel.has(id));
     if (same && performance.now() - (this.gt || 0) < 450) this.center(this.selected()); this.gt = performance.now(); this.sel = new Set(g); this.bsel = 0;
+  }
+  // Pohled na vlastní základnu; opakovaně projde všechna velitelství.
+  goHome() {
+    if (!this.active) return; const s = this.app.client.slot, all = [...this.cw.blds.values()].filter((b) => b.owner === s && !b.gone), hq = all.filter((b) => b.kind === 'velitelstvi'), l = hq.length ? hq : all.slice(0, 1);
+    if (!l.length) return this.center([...this.cw.units.values()].filter((u) => u.owner === s)); this.homeI = ((this.homeI ?? -1) + 1) % l.length; this.view.look(l[this.homeI].x, l[this.homeI].z + 6);
   }
   center(us) { if (us.length) this.view.look(us.reduce((a, u) => a + u.x, 0) / us.length, us.reduce((a, u) => a + u.z, 0) / us.length); }
 
