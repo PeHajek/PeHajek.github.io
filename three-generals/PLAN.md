@@ -1,3 +1,7 @@
+---
+published: false
+---
+
 # Three Generals – plán a stav
 
 Aktualizováno 28. 12. 2026, verze hry 0.1.0, větev `three-generals`.
@@ -55,6 +59,7 @@ Celá hra [###-----------------]  15 %
 - **Ovládání** je laděné pro trackpad: dva prsty posouvají, roztažení přibližuje. Pro myš je přepínač v Nastavení.
 - **Vyvážení tanků:** 5 na 5 vychází každá dvojice frakcí mezi 25 a 75 % výher.
 - Knihovny jsou uložené v `lib/`. Hra nic nestahuje odjinud.
+- **Plán není na webu:** hlavička `published: false` na začátku tohoto souboru ho z webu vynechá. Neodstraňovat. V repozitáři na GitHubu čitelný je.
 
 ## Známé chyby a omezení
 
