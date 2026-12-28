@@ -4,10 +4,10 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 28. 12. 2026, verze hry 0.4.0 (na webu je zatím 0.3.0), větev `three-generals`.
+Aktualizováno 28. 12. 2026, verze hry 0.4.0 (nahrána na web 28. 12. 2026), větev `three-generals`.
 
 ```
-Etapa 4  [####################] 100 %   (čeká na test u hráčů a na svolení nahrát)
+Etapa 4  [####################] 100 %   (čeká na test u hráčů)
 Celá hra [#################---]  85 %
 ```
 
@@ -16,7 +16,7 @@ Celá hra [#################---]  85 %
 | 1. Místnost, 3D mapa, tanky, synchronizace | 15 % | hotovo, potvrzeno zadavatelem |
 | 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | hotovo, na webu |
 | 3. Plný boj, mlha války, Impérium, ukládání | 25 % | hotovo, na webu, čeká na test hráčů |
-| 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | hotovo ve větvi, zatím ne na webu |
+| 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | hotovo, na webu, čeká na test hráčů |
 | 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | nezačato, jen základní zvuky už hrají |
 
 ## Etapa 1: úkoly
