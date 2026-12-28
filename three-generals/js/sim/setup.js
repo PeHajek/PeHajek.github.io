@@ -53,11 +53,13 @@ function fortify(world, slot, s, towers, people) {
 export function createBattle(room, { tanks = 2, seed = 1, base = true, fog = base } = {}) {
   const list = participants(room), map = createMap(room.map), at = corners(list, seed), bots = new Map();
   const people = list.length - (room.empire.on ? 1 : 0); // hráči a počítačoví velitelé bez Impéria
+  // Kolik protivníků drží při sobě: proti rozhádaným soupeřům (příměří) stačí Impériu menší síla.
+  const foes = list.filter((p) => p.slot !== EMPIRE), united = Math.max(1, ...foes.map((p) => foes.filter((q) => q.team === p.team).length)), split = people > united;
   for (const p of list) {
     p.money = base ? ECONOMY.start : 0; p.income = p.type === 'ai' ? aiIncome(p.difficulty) : 1;
     if (base && !room.empire.on && list.length === 3 && new Set(list.map((q) => q.team)).size === 3 && at[p.slot] === 1) p.money += MIDDLE; // vyrovnání nevýhody uprostřed
     // Impérium sílí s počtem protivníků
-    if (p.slot === EMPIRE) { p.income *= [0.95, 1.4, 2.3][people - 1]; p.money *= [1, 1.7, 2.6][people - 1]; p.cap = 25 + 20 * people; }
+    if (p.slot === EMPIRE) { p.income *= [split ? 1.1 : 0.95, 1.4, 2.3][united - 1]; p.money *= [1, 1.7, 2.6][united - 1]; p.cap = 25 + 20 * united; }
   }
   const world = new World(map, list, seed, fog);
   // Víc hráčů = víc surovin
@@ -69,7 +71,7 @@ export function createBattle(room, { tanks = 2, seed = 1, base = true, fog = bas
     p.start = s;
     if (base) {
       world.addBuilding('velitelstvi', p.slot, snap('velitelstvi', s.x, s.z), true);
-      if (p.slot === EMPIRE) fortify(world, p.slot, s, [1, 2, 5][people - 1] + (p.difficulty === 'tezka' ? 2 : p.difficulty === 'lehka' ? 0 : 1), people);
+      if (p.slot === EMPIRE) fortify(world, p.slot, s, [1, 2, 5][united - 1] + (p.difficulty === 'tezka' ? 2 : p.difficulty === 'lehka' ? 0 : 1), united);
       const h = world.spawn(typeOf(p.faction, 'sberac'), p.slot, s.x, s.z + 11, 0); h.order = { k: 'idle', wait: 0 };
     }
     const cols = Math.min(n, Math.max(5, Math.ceil(Math.sqrt(n * 1.5)))), fwd = base ? 15 : 0;
@@ -78,7 +80,7 @@ export function createBattle(room, { tanks = 2, seed = 1, base = true, fog = bas
       const side = c * 5.5, back = fwd - r * 5.5;
       world.spawn(typeOf(p.faction, 'tank'), p.slot, s.x + Math.cos(a) * side + Math.sin(a) * back, s.z - Math.sin(a) * side + Math.cos(a) * back, a);
     }
-    if (p.type === 'ai') bots.set(p.slot, new Bot(p.slot, p.difficulty, undefined, p.slot === EMPIRE ? [0, 1, 2][people - 1] : 0));
+    if (p.type === 'ai') bots.set(p.slot, new Bot(p.slot, p.difficulty, undefined, p.slot === EMPIRE ? [0, 1, 2][united - 1] : 0));
   }
   world.updateFog();
   return { world, bots, players: list };

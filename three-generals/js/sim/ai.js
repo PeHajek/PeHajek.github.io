@@ -232,9 +232,13 @@ export class Bot {
       if (aim) world.order(fast, { k: 'amove', x: aim.x, z: aim.z }); world.order(ready.filter((u) => !fast.includes(u)), { k: 'amove', x: g.x, z: g.z }); return;
     }
     // Impérium: velká armáda se rozdělí na všechny známé soupeře a jde v řadě krok za krokem.
-    const parts = Math.max(1, Math.min(owners.length, Math.floor(ready.length / 7)));
+    // Soupeře si losuje rovnoměrně, i ty vzdálené, které ještě neviděla. Jinak by trpěli jen nejbližší sousedé.
+    const foe = world.players.filter((p) => p.team !== me.team && !p.out).map((p) => p.slot); for (let i = foe.length - 1; i > 0; i--) { const j = Math.floor(world.random() * (i + 1)); [foe[i], foe[j]] = [foe[j], foe[i]]; }
+    const seen = world.fog?.get(me.team).seen, dark = world.map.starts.filter((q) => seen && !seen[cellAt(q.x, q.z)]);
+    const aim = (o) => { const f = forts.filter((b) => b.owner === o); return !f.length && dark.length ? dark[Math.floor(world.random() * dark.length)] : this.goal(world, me, from, f.length ? f : forts, foes); };
+    const parts = Math.max(1, Math.min(foe.length, Math.floor(ready.length / 7)));
     for (let i = 0; i < parts; i++) {
-      const ids = ready.filter((_, k) => k % parts === i), g = this.goal(world, me, from, parts > 1 ? forts.filter((b) => b.owner === owners[i]) : forts.filter((b) => b.owner === pick), foes); if (!g) continue;
+      const ids = ready.filter((_, k) => k % parts === i), g = aim(foe[i % foe.length]); if (!g) continue;
       const c = middle(ids), pts = []; let p = c;
       for (const q of world.path.find(c.x, c.z, g.x, g.z)) { const d = D(p, q), n = Math.max(1, Math.round(d / 30)); for (let k = 1; k <= n; k++) pts.push({ x: p.x + ((q.x - p.x) * k) / n, z: p.z + ((q.z - p.z) * k) / n }); p = q; }
       const f = { ids: new Set(ids.map((u) => u.id)), pts, i: 0, t: world.time }; this.fronts.push(f); world.order(ids, { k: 'amove', ...pts[0], wide: true });

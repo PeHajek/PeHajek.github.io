@@ -4,11 +4,11 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 28. 12. 2026, verze hry 0.3.0 (nahrána na web 28. 12. 2026), větev `three-generals`.
+Aktualizováno 28. 12. 2026, verze hry 0.4.0 (na webu je zatím 0.3.0), větev `three-generals`.
 
 ```
-Etapa 3  [####################] 100 %   (čeká na test u hráčů)
-Celá hra [############--------]  60 %
+Etapa 4  [####################] 100 %   (čeká na test u hráčů a na svolení nahrát)
+Celá hra [#################---]  85 %
 ```
 
 | Etapa | Váha | Stav |
@@ -16,8 +16,8 @@ Celá hra [############--------]  60 %
 | 1. Místnost, 3D mapa, tanky, synchronizace | 15 % | hotovo, potvrzeno zadavatelem |
 | 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | hotovo, na webu |
 | 3. Plný boj, mlha války, Impérium, ukládání | 25 % | hotovo, na webu, čeká na test hráčů |
-| 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | nezačato |
-| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | nezačato |
+| 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | hotovo ve větvi, zatím ne na webu |
+| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | nezačato, jen základní zvuky už hrají |
 
 ## Etapa 1: úkoly
 
@@ -103,6 +103,35 @@ Celá hra [############--------]  60 %
 - [x] 24. Vyvážení a délka bitev
 - [x] 25. Výkon s 200 jednotkami všech druhů
 
+## Etapa 4: úkoly
+
+- [x] 1. Nabídky se vejdou na obrazovku i v malém okně
+- [x] 2. Klávesa H a tlačítko ukážou základnu (hlídka je nově W)
+- [x] 3. Zvláštní jednotka každé frakce (dron, samohybné dělo, bugina, obří tank)
+- [x] 4. Unie: rychlejší zkušenosti, opravy letadel u letiště
+- [x] 5. Dynastie: bonus za početnou skupinu, střelba přes skály
+- [x] 6. Duna: maskování, tunely, sběr vraků, silnější doma
+- [x] 7. Impérium: jednotky se samy opravují
+- [x] 8. Zkušenosti jednotek ve třech stupních
+- [x] 9. Body velitele a jejich odemykání
+- [x] 10. Osm schopností velitele (dvě společné, dvě vlastní pro frakci)
+- [x] 11. Čtyři ničivé zbraně, nabíjení a varování 9 s předem
+- [x] 12. Odpočet ničivých zbraní pro všechny
+- [x] 13. Počítač používá schopnosti, ničivé zbraně a tunely
+- [x] 14. Počítač ustupuje, útočí ze dvou stran a brání sběrače
+- [x] 15. Počítač po ztrátě příjmu šetří na novou rafinerii
+- [x] 16. Přenos nových věcí po síti a ukládání, staré uložené hry
+- [x] 17. Modely 4 zvláštních jednotek
+- [x] 18. Modely 4 ničivých zbraní a věže s tunelem
+- [x] 19. Efekty: paprsek, rakety, otřes, bouře, nálet
+- [x] 20. Hvězdy hodnosti a vzhled maskování
+- [x] 21. Nabídka velitele na klávese X, míření kruhem
+- [x] 22. Popis vlastností frakcí v místnosti
+- [x] 23. Základní zvuky, hlasitost a vypínač (klávesa I)
+- [x] 24. Zkoušky s 1, 2 a 3 okny
+- [x] 25. Vyvážení a délka bitev ve všech režimech
+- [x] 26. Výkon se 190 jednotkami všech druhů
+
 ## Rozhodnutí
 
 - **Rozdělení kódu:** `js/sim` je logika (bez obrazu a sítě), `js/net` síť, `js/render` obraz, `js/ui` ovládání. Hra jednoho hráče používá stejného hostitele jako síťová, jen s místním spojením.
@@ -112,7 +141,7 @@ Celá hra [############--------]  60 %
 - **Protitahy:** raketometčík ničí tanky, tank vozidla, džíp pěchotu, vrtulník vozidla. Na vrtulník střílí jen raketometčík, protiletadlový vůz a protiletadlová věž.
 - **Poslední budovy:** kdo má po 2 minutách nejvýš 2 budovy a méně než 5 bojových jednotek, je vidět všem, aby se nemusel hledat.
 - **Ukládání** dělá jen hostitel: samo každých 30 s, ručně klávesou U (5 míst) a do souboru. Spoluhráči se vrátí stejným kódem. Hra po načtení počká, až se připojí.
-- **Impérium** má na střední obtížnost trochu slabší příjem než jeden hráč (0,88) a s počtem hráčů sílí (1,08 a 1,38).
+- **Impérium** má na střední obtížnost trochu slabší příjem než jeden hráč (0,95) a proti spojeným hráčům sílí (1,4 a 2,3). Řídí se velikostí největšího týmu, protože v Příměří soupeři nespolupracují (1,1). Koho napadne, si losuje. Proti dvěma a třem má od začátku i výrobu a víc věží, jinak ho společný první útok smetl za 6 minut.
 - **Posádka:** počítač nechává při útoku část jednotek doma. Bez ní bitvy končily po 6 minutách.
 - **Skryté okno:** čas hry odměřuje samostatné vlákno (`js/net/tick-worker.js`), které prohlížeč nezpomaluje.
 - **TURN server** pro hru přes přísné sítě se doplní do `ICE_SERVERS` v `js/net/config.js`.
@@ -127,7 +156,11 @@ Celá hra [############--------]  60 %
 - **Velitelství** dává malý stálý příjem, aby nikdo neuvízl úplně bez peněz.
 - **Každý sám ve třech:** rohy se losují a prostřední hráč dostane o 1000 víc, protože má soupeře z obou stran.
 - **Peníze a výrobu** vidí po síti jen jejich majitel, budovy podle mlhy.
-- **Ceny tanků:** Unie dražší, Duna levnější. Jemné vyvážení patří do etapy 4.
+- **Ceny tanků:** Unie dražší, Duna levnější. 
+- **Zvuky** se skládají přímo v kódu (`js/ui/sound.js`), žádné nahrávky. Základ je přidaný už v etapě 4 na přání hráčů. Prohlížeč je pustí až po prvním kliknutí nebo klávese.
+- **Ničivá zbraň:** každý může mít jednu, nabíjí se 4 minuty a jen s dostatkem energie. Budovu i odpočet vidí všichni.
+- **Schopnosti** stojí body, které velitel sbírá za zničené nepřátele. Vlastnosti frakcí jsou v `js/sim/traits.js`.
+- **Uložené hry** z verze 0.3 jdou načíst, chybějící údaje se doplní.
 - Knihovny jsou uložené v `lib/`. Hra nic nestahuje odjinud.
 - **Plán není na webu:** hlavička `published: false` na začátku tohoto souboru ho z webu vynechá. Neodstraňovat. V repozitáři na GitHubu čitelný je.
 
@@ -137,12 +170,12 @@ Celá hra [############--------]  60 %
 - Vyzkoušeno jen v Chromu na jednom Macu (M1), Safari a tři skutečné Macy zatím ne.
 - Bez TURN serveru se počítače v některých sítích (hotel, škola, wifi pro hosty) nemusí spojit.
 - Po nahrání nové verze na web může prohlížeč až 10 minut používat starou. Hra rozdílné verze pozná a odmítne je spojit.
-- Počítač nekombinuje útoky z více stran a neumí ustupovat. Chytřejší bude v etapě 4.
-- Bitvy počítačů trvají většinou 16–28 minut (nejkratší 9, některé přes 40), cílem je 20–40. Skutečné hraní lidí změřeno nebylo.
-- V bitvách počítačů je Dynastie silnější než Duna (6:2) a Unie než Duna (7:2). Jemné vyvážení patří do etapy 4.
-- Frakce se zatím liší vzhledem, cenou, rychlostí a výdrží, ne zvláštními schopnostmi (etapa 4).
+- Bitvy počítačů trvají většinou 14–26 minut (nejkratší 6, některé přes 40), cílem je 20–40. Nejkratší jsou při přesile, například tři spojenci proti Impériu. Skutečné hraní lidí změřeno nebylo.
+- V bitvách počítačů vyšlo Unie : Duna 4:5, Unie : Dynastie 5:4, Duna : Dynastie 7:3. Je to jen 9–10 bitev na dvojici.
+- V Příměří vyhrálo Impérium 4 z 9 bitev počítačů (1 bez konce do 40 minut).
+- Zvuk je ověřený měřením v Chromu, ne poslechem a ne v Safari.
 - Uložená hra z jedné verze nemusí jít načíst v jiné verzi.
-- Zvuky, hlášky a výuka chybí (etapa 5).
+- Mluvené hlášky, hudba a výuka chybí (etapa 5).
 - Úplně první načtení hry potřebuje internet, i pro jednoho hráče.
 
 ## Testy
@@ -153,6 +186,7 @@ Ve složce `tests/` (jednou předem `npm install`):
 |---|---|
 | `node logika.mjs` | pohyb, boj, protitahy, mlha, ukládání, příkazy, všechna složení bitev |
 | `node vyvazeni.mjs` | vyrovnanost tanků |
+| `node okna.mjs velitel` | klávesa H, nabídky, zvuk, schopnosti, tunel, ničivá zbraň ve 2 oknech |
 | `node sit.mjs` | místnost, výpadky, shodu stavu |
 | `node okna.mjs` | 1, 2 a 3 okna prohlížeče |
 | `node okna.mjs mlha` a `ulozeni` | mlha, výroba, vzdání se; ukládání a návrat do hry |

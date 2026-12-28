@@ -7,4 +7,4 @@
 
 Jen pro testy, není součástí hry: Playwright (Apache 2.0) a PeerServer (MIT).
 
-Modely, mapa, textury, znaky frakcí, texty a efekty vznikly pro tuto hru přímo v kódu. Písmo je systémové (Avenir Next v macOS).
+Modely, mapa, textury, znaky frakcí, texty, efekty a zvuky vznikly pro tuto hru přímo v kódu. Písmo je systémové (Avenir Next v macOS).

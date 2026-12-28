@@ -21,8 +21,8 @@ export class Input {
   get cw() { return this.app.client?.world; }
   get active() { return this.app.playing && !!this.cw && !this.app.modal; }
   selected() { const w = this.cw, own = this.app.client.owners(), r = []; if (w) for (const id of this.sel) { const u = w.units.get(id); if (u && !u.gone && own.has(u.owner)) r.push(u); else this.sel.delete(id); } return r; }
-  setMode(m, power = '') { this.mode = m; this.power = power; if (m) { this.setPlacing(''); this.menu = ''; } this.canvas.classList.toggle('cil', !!m); }
-  setPlacing(k) { this.placing = k; this.spot = null; if (!k) this.view.base?.setGhost('', '', null); }
+  setMode(m, power = '') { this.mode = m; this.power = power; if (m) { this.setPlacing(''); this.menu = ''; this.app.hud.list.hidden = true; } this.canvas.classList.toggle('cil', !!m); }
+  setPlacing(k) { if (k) this.app.hud.list.hidden = true; /* hned, ať nezakrývá mapu */ this.placing = k; this.spot = null; if (!k) this.view.base?.setGhost('', '', null); }
   cancel() { this.setMode(''); this.setPlacing(''); this.menu = ''; }
 
   // ---- Základna ----
