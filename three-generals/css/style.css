@@ -1,0 +1,69 @@
+:root{--ink:#f1ede2;--dim:#b3b1a5;--panel:rgba(19,24,26,.88);--line:rgba(241,237,226,.16);--gold:#e2b04a;--bad:#ef6a52;--good:#8fd16a;--me:#e2b04a}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#171c1f;color:var(--ink);font:500 16px/1.4 "Avenir Next","Avenir",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#scene.cil{cursor:crosshair}
+#box{position:fixed;border:1.5px solid #c9ff9b;background:rgba(170,255,120,.12);display:none;pointer-events:none}
+#ui{position:fixed;inset:0;pointer-events:none}#ui>*,#dialogs>*{pointer-events:auto}
+.loading{position:absolute;inset:0;display:grid;place-items:center;font-size:20px}
+h1,h2,h3,.num,.btn,.key{font-family:"Avenir Next Condensed","Avenir Next",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btn{font-weight:700;font-size:18px;padding:11px 20px;background:rgba(241,237,226,.1);border:1px solid var(--line);border-radius:4px;letter-spacing:.01em;white-space:nowrap}
+.btn:hover:not(:disabled){background:rgba(241,237,226,.2)}
+.btn.main{background:var(--gold);color:#1c1708;border-color:transparent}.btn.main:hover:not(:disabled){background:#f0c365}
+.btn:disabled{opacity:.42;cursor:default}
+input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:4px;padding:10px 12px;width:100%;-webkit-user-select:text;user-select:text}
+
+/* Úvod */
+.home{position:absolute;left:0;top:0;bottom:0;width:min(560px,100%);padding:clamp(24px,5vh,56px) clamp(24px,4vw,56px);display:flex;flex-direction:column;justify-content:center;gap:22px;background:linear-gradient(90deg,rgba(17,21,23,.94) 60%,rgba(17,21,23,0));overflow:auto}
+.home h1{font-size:clamp(52px,7.4vw,88px);line-height:.88;font-weight:800;text-transform:uppercase;letter-spacing:-.015em}
+.home h1 span{display:block;color:var(--gold)}
+.home label{display:grid;gap:6px;color:var(--dim);font-size:14px;max-width:360px}
+.count{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:440px}
+.count button{padding:16px 10px 13px;background:rgba(241,237,226,.08);border:1px solid var(--line);border-radius:4px;text-align:left}
+.count button:hover{background:var(--gold);color:#1c1708}
+.count b{display:block;font:800 40px/1 "Avenir Next Condensed",system-ui}.count span{font-size:14px}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.join input{width:130px;text-transform:uppercase;letter-spacing:.2em;font-size:20px;padding:8px 12px}
+.foot{display:flex;gap:14px;font-size:14px;color:var(--dim);align-items:center}.link{text-decoration:underline;text-underline-offset:3px;color:var(--dim)}.link:hover{color:var(--ink)}
+
+/* Místnost */
+.lobby{position:absolute;inset:0;background:rgba(17,21,23,.86);overflow:auto;padding:clamp(18px,3.4vh,38px) clamp(18px,4vw,60px);display:flex;flex-direction:column;gap:18px}
+.lobby header{display:flex;justify-content:space-between;gap:24px;align-items:center;flex-wrap:wrap}
+.lobby h2{font-size:38px;line-height:1;font-weight:800}
+.code{display:flex;align-items:center;gap:14px}.code .num{font-size:46px;line-height:1;font-weight:800;letter-spacing:.14em;color:var(--gold);-webkit-user-select:text;user-select:text}.code small{color:var(--dim);display:block}
+.modes{display:flex;gap:8px;flex-wrap:wrap}.modes .btn{font-size:16px;padding:8px 14px}.btn.on{background:var(--ink);color:#171c1f}
+.hint{color:var(--dim)}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch}
+@media(max-width:1000px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.slot{--c:#777;background:var(--panel);border-top:4px solid var(--c);border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.slot.off{background:rgba(19,24,26,.6)}.slot.off h3{color:var(--dim)}.slot svg.big{width:84px;height:84px;color:var(--c)}
+.slot .who{display:flex;gap:14px;align-items:center;min-height:84px}.slot h3{font-size:25px;line-height:1.05;font-weight:700;overflow-wrap:anywhere}
+.slot p{font-size:14px;color:var(--dim)}.slot .grow{flex:1}
+.f{display:grid;gap:5px}.f>span{font-size:13px;color:var(--dim)}
+.seg{display:flex;gap:4px}.seg button{flex:1;padding:7px 4px;font-size:14px;font-weight:600;border-radius:3px;background:rgba(241,237,226,.08);display:grid;place-items:center;min-height:36px}
+.seg button:hover:not(:disabled){background:rgba(241,237,226,.2)}.seg button.on{background:var(--c,var(--gold));color:#fff}.seg.plain button.on{background:var(--ink);color:#171c1f}
+.seg button:disabled{cursor:default}.seg button:disabled:not(.on){opacity:.35}.seg svg{width:26px;height:26px}
+.start{display:flex;align-items:center;gap:18px;justify-content:flex-end;margin-top:auto;flex-wrap:wrap}.start .btn.main{font-size:23px;padding:13px 34px}.warn{color:#f3c777}
+
+/* Bitva */
+.top{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;pointer-events:none!important}.top>*{pointer-events:auto}
+.armies{display:flex;gap:6px;flex-wrap:wrap}
+.army{--c:#888;display:flex;align-items:center;gap:9px;background:var(--panel);border-left:4px solid var(--c);border-radius:3px;padding:5px 12px 5px 8px;font-size:14px;line-height:1.2}
+.army svg{width:28px;height:28px;color:var(--c)}.army b{font:700 23px/1 "Avenir Next Condensed",system-ui;min-width:22px;text-align:right;font-variant-numeric:tabular-nums}.army small{display:block;color:var(--dim)}.army.out{opacity:.5}
+.tools{display:flex;gap:6px}.tools .btn{font-size:15px;padding:8px 12px;background:var(--panel)}
+.clock{background:var(--panel);padding:8px 12px;border-radius:4px;font-variant-numeric:tabular-nums;font-size:15px}
+.bottom{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;background:var(--panel);border-radius:5px;border-bottom:4px solid var(--me);max-width:calc(100vw - 24px)}
+.sel{display:flex;align-items:center;gap:14px;padding:12px 18px;min-width:300px}.sel h3{font-size:22px;line-height:1.1}.sel p{color:var(--dim);font-size:14px}
+.tiles{display:flex;gap:4px;flex-wrap:wrap;max-width:300px}.tiles i{width:20px;height:20px;border-radius:2px;background:#0007;position:relative;overflow:hidden}.tiles i::after{content:"";position:absolute;inset:auto 0 0 0;height:var(--h);background:var(--t,#7ccf5c)}
+.cmds{display:flex;gap:1px;padding:6px}
+.cmds button{padding:8px 13px;border-radius:3px;font-size:14px;font-weight:600;display:grid;justify-items:center;gap:4px;min-width:66px}.cmds button:hover:not(:disabled),.cmds button.on{background:var(--me);color:#15130c}.cmds button:disabled{opacity:.35;cursor:default}
+.key{border:1px solid currentColor;border-radius:3px;padding:0 6px;font-size:14px;font-weight:700;line-height:1.5;opacity:.85}
+.note{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:var(--panel);padding:10px 20px;border-radius:4px;text-align:center;max-width:90vw}
+.note.big{font:700 26px/1.3 "Avenir Next Condensed",system-ui}
+/* Dialogy */
+.shade{position:fixed;inset:0;background:rgba(10,13,14,.6);display:grid;place-items:center;padding:20px}
+.dialog{background:#1b2124;border:1px solid var(--line);border-radius:6px;padding:28px 32px;max-width:620px;width:100%;display:grid;gap:18px;max-height:92vh;overflow:auto}
+.dialog h2{font-size:36px;line-height:1.05;font-weight:800}.dialog .btns{display:flex;gap:10px;flex-wrap:wrap}
+.dialog table{border-collapse:collapse;width:100%;font-size:15px}.dialog td,.dialog th{padding:6px 10px 6px 0;text-align:left;border-bottom:1px solid var(--line)}.dialog th{color:var(--dim);font-weight:500;font-size:14px}.dialog td.num,.dialog th.num{text-align:right;font-variant-numeric:tabular-nums}

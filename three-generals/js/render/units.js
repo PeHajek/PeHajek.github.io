@@ -1,0 +1,97 @@
+// Vykreslení jednotek: jedna dávka na typ a úroveň detailů, takže zvládne stovky tanků.
+import * as THREE from 'three';
+import { UNIT_KEYS } from '../sim/data.js';
+import { buildModel, teamMaterial } from './models.js';
+
+const CAP = 320;
+export class UnitsView {
+  constructor(scene, map) {
+    this.map = map; this.models = {}; this.sets = []; this.time = 0;
+    const mat = teamMaterial(), burnt = new THREE.MeshLambertMaterial({ color: '#4d443d', flatShading: true });
+    const inst = (geo, m, n, shadow) => {
+      const i = new THREE.InstancedMesh(geo, m, n); i.count = 0; i.frustumCulled = false; i.castShadow = shadow; i.receiveShadow = shadow;
+      if (m === mat) i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+      scene.add(i); return i;
+    };
+    for (const t of UNIT_KEYS) {
+      const m = buildModel(t);
+      m.draw = m.lods.map((l, i) => ({ hull: inst(l.hull, mat, CAP, i < 2), turret: inst(l.turret, mat, CAP, i < 2), n: 0 }));
+      m.wreck = { hull: inst(m.lods[1].hull, burnt, 160, true), turret: inst(m.lods[1].turret, burnt, 160, true) };
+      this.models[t] = m;
+    }
+    this.colors = {}; this.up = new THREE.Vector3(); this.f = new THREE.Vector3(); this.r = new THREE.Vector3(); this.p = new THREE.Vector3(); this.M = new THREE.Matrix4(); this.T = new THREE.Matrix4();
+    this.frustum = new THREE.Frustum(); this.sph = new THREE.Sphere(new THREE.Vector3(), 4); this.pm = new THREE.Matrix4();
+
+    this.ring = inst(new THREE.RingGeometry(0.88, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), CAP, false);
+    this.ring.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); this.ring.renderOrder = 2;
+
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.barA = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 4), 4); this.barC = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); g.setAttribute('aBar', this.barA); g.setAttribute('aCol', this.barC); g.instanceCount = 0;
+    this.bars = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uPx: { value: new THREE.Vector2() } },
+      vertexShader: `attribute vec4 aBar; attribute vec3 aCol; varying vec2 vP; varying float vH; varying vec3 vC; uniform vec2 uPx;
+        void main(){ vP=vec2(position.x+.5,position.y); vH=aBar.w; vC=aCol; vec4 c=projectionMatrix*viewMatrix*vec4(aBar.xyz,1.); c.xy+=position.xy*uPx*c.w; gl_Position=c; }`,
+      fragmentShader: `varying vec2 vP; varying float vH; varying vec3 vC;
+        void main(){ vec3 hp=vH>.6?vec3(.36,.85,.36):vH>.3?vec3(.96,.75,.2):vec3(.93,.27,.2); vec3 c; if(vP.y<.26) c=vC; else { c=vP.x<=vH?hp:vec3(.1); if(vP.y<.36||vP.y>.92||vP.x<.02||vP.x>.98) c=vec3(.04); } gl_FragColor=vec4(c,.95); }` }));
+    this.bars.frustumCulled = false; this.bars.renderOrder = 10; scene.add(this.bars);
+  }
+
+  setPlayers(players) { this.colors = {}; for (const p of players) this.colors[p.slot] = new THREE.Color(p.color); }
+  basis(h, up) {
+    this.f.set(Math.sin(h), 0, Math.cos(h)); this.f.addScaledVector(up, -this.f.dot(up)).normalize(); this.r.crossVectors(up, this.f);
+    return this.M.makeBasis(this.r, up, this.f);
+  }
+  normal(x, z, h, out) {
+    const s = Math.sin(h) * 1.6, c = Math.cos(h) * 1.6, H = this.map.heightAt;
+    const df = H(x + s, z + c) - H(x - s, z - c), dr = H(x + c, z - s) - H(x - c, z + s);
+    // normála = kolmice na sklon vpřed a do strany
+    return out.set(-(df * s + dr * c) / 5.12, 1, -(df * c - dr * s) / 5.12).normalize();
+  }
+
+  // selected: Set id, hover: id, own: Set vlastníků
+  update(units, camera, dt, { selected, hover = 0, own }, size) {
+    this.time += dt; this.frustum.setFromProjectionMatrix(this.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const t in this.models) for (const d of this.models[t].draw) d.n = 0;
+    let rings = 0, bars = 0; const cp = camera.position;
+    for (const u of units) {
+      const y = this.map.heightAt(u.x, u.z), v = u.view || (u.view = { up: this.normal(u.x, u.z, u.h, new THREE.Vector3()), kick: 0, m: new THREE.Vector3(), dust: 0 });
+      this.normal(u.x, u.z, u.h, this.up); v.up.lerp(this.up, Math.min(1, dt * 9)).normalize(); v.kick = Math.max(0, v.kick - dt * 3.2);
+      const model = this.models[u.type]; this.sph.center.set(u.x, y + 1, u.z); v.y = y;
+      const vis = (v.vis = this.frustum.intersectsSphere(this.sph));
+      if (!vis && v.kick === 0) continue;
+      const dist = cp.distanceTo(this.sph.center), lod = dist < 62 ? 0 : dist < 125 ? 1 : 2, d = model.draw[lod], n = d.n, col = this.colors[u.owner];
+      // korba
+      const M = this.basis(u.h, v.up); M.setPosition(u.x, y, u.z);
+      this.p.fromArray(model.at).applyMatrix4(M); if (n < CAP) d.hull.setMatrixAt(n, M);
+      // věž se zákluzem
+      const T = this.basis(u.th, v.up); this.p.addScaledVector(this.f, -v.kick * 0.35); T.setPosition(this.p.x, this.p.y, this.p.z);
+      if (n < CAP) { d.turret.setMatrixAt(n, T); if (col) { d.hull.setColorAt(n, col); d.turret.setColorAt(n, col); } d.n++; }
+      v.m.fromArray(model.muzzle).applyMatrix4(T);
+      if (!vis) continue;
+      const sel = selected?.has(u.id), hov = u.id === hover, mine = own?.has(u.owner);
+      if ((sel || hov) && rings < CAP) {
+        const s = u.def.radius * 1.5; T.makeBasis(this.r.set(s, 0, 0), this.f.copy(v.up).multiplyScalar(1), this.p.set(0, 0, s)); T.setPosition(u.x, y + 0.18, u.z); this.ring.setMatrixAt(rings, T);
+        const a = this.ring.instanceColor.array; a.set(sel ? [0.55, 1, 0.45] : mine ? [1, 1, 1] : [1, 0.2, 0.12], rings * 3); rings++;
+      }
+      if ((sel || hov || u.hp < u.maxHp) && bars < CAP) { this.barA.array.set([u.x, y + 3.6, u.z, u.hp / u.maxHp], bars * 4); if (col) this.barC.array.set([col.r, col.g, col.b], bars * 3); bars++; }
+    }
+    for (const t in this.models) for (const d of this.models[t].draw) for (const i of [d.hull, d.turret]) { i.count = d.n; i.visible = d.n > 0; if (d.n) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; } }
+    this.ring.count = rings; this.ring.visible = rings > 0; if (rings) { this.ring.instanceMatrix.needsUpdate = true; this.ring.instanceColor.needsUpdate = true; }
+    this.bars.geometry.instanceCount = bars; this.bars.visible = bars > 0; this.barA.needsUpdate = this.barC.needsUpdate = true;
+    this.bars.material.uniforms.uPx.value.set(84 / size.w, 18 / size.h);
+  }
+
+  setWrecks(list) {
+    const n = {}; for (const t in this.models) n[t] = 0;
+    for (const w of list) {
+      const m = this.models[w.type]; if (!m || n[w.type] >= 160) continue;
+      const i = n[w.type]++, y = this.map.heightAt(w.x, w.z), lean = ((w.id * 37) % 10) / 10 - 0.5;
+      this.normal(w.x, w.z, w.h, this.up); this.up.x += lean * 0.25; this.up.normalize();
+      const M = this.basis(w.h, this.up); M.setPosition(w.x, y - 0.22, w.z); m.wreck.hull.setMatrixAt(i, M);
+      // Věž odhozená výbuchem kousek stranou
+      const a = w.id * 2.4; this.up.set(Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5).normalize(); const T = this.basis(w.th + lean, this.up);
+      const near = w.id % 3 !== 0, dx = near ? Math.cos(a) * 0.4 : Math.cos(a) * 3, dz = near ? Math.sin(a) * 0.4 : Math.sin(a) * 3;
+      T.setPosition(w.x + dx, near ? y + m.at[1] - 0.35 : this.map.heightAt(w.x + dx, w.z + dz) - 0.1, w.z + dz); m.wreck.turret.setMatrixAt(i, T);
+    }
+    for (const t in this.models) for (const i of [this.models[t].wreck.hull, this.models[t].wreck.turret]) { i.count = n[t]; i.instanceMatrix.needsUpdate = true; }
+  }
+}

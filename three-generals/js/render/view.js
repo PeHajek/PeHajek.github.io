@@ -1,0 +1,97 @@
+// Scéna, kamera, světla a hlavní vykreslování.
+import * as THREE from 'three';
+import { HALF, createMap } from '../sim/map.js';
+import { buildTerrain } from './terrain.js';
+import { UnitsView } from './units.js';
+import { Effects } from './effects.js';
+
+export class View {
+  constructor(canvas) {
+    this.canvas = canvas;
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
+    this.ratio = Math.min(2, window.devicePixelRatio || 1);
+    const s = (this.scene = new THREE.Scene()), sky = '#c5d0cf'; s.background = new THREE.Color(sky); s.fog = new THREE.Fog(sky, 150, 420);
+    s.add(new THREE.HemisphereLight('#dfeaf2', '#8a7a55', 1.55));
+    this.sun = new THREE.DirectionalLight('#ffeccb', 2.9); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.06; s.add(this.sun, this.sun.target);
+    this.camera = new THREE.PerspectiveCamera(38, 1, 1, 700);
+    this.cam = { x: 0, z: 0, d: 62, gx: 0, gz: 0, gd: 62 }; this.orbit = null; this.size = { w: 1, h: 1 };
+    this.setMap('jezero');
+    this.marks = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false })); m.visible = false; m.renderOrder = 4; m.t = 9; s.add(m); return m; }); this.markI = 0;
+    this.ray = new THREE.Raycaster(); this.tmp = new THREE.Vector3(); this.wreckN = -1; this.wreckV = -1; this.avg = 16; this.slow = 0; this.auto = true;
+    this.resize(); addEventListener('resize', () => this.resize());
+  }
+  setMap(id) {
+    if (this.mapId === id) return; this.mapId = id; this.map = createMap(id);
+    if (this.world) this.scene.remove(this.world);
+    this.world = new THREE.Group(); this.scene.add(this.world); this.world.add(buildTerrain(this.map));
+    this.units = new UnitsView(this.world, this.map); this.fx = new Effects(this.world, this.map.heightAt);
+  }
+  resize() {
+    const w = innerWidth, h = innerHeight; this.size = { w, h };
+    this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.clearViewOffset(); this.camera.updateProjectionMatrix();
+  }
+
+  // ---- Kamera ----
+  jump(x, z, d) { const c = this.cam; c.gx = c.x = x; c.gz = c.z = z; if (d) c.gd = c.d = d; this.limit(); c.x = c.gx; c.z = c.gz; }
+  look(x, z) { this.cam.gx = x; this.cam.gz = z; this.limit(); }
+  pan(dx, dz) { this.cam.gx += dx; this.cam.gz += dz; this.limit(); }
+  zoom(k) { this.cam.gd = Math.min(135, Math.max(24, this.cam.gd * k)); }
+  limit() { const m = HALF - 6, c = this.cam; c.gx = Math.min(m, Math.max(-m, c.gx)); c.gz = Math.min(m, Math.max(-m, c.gz)); }
+  placeCamera(dt) {
+    const c = this.cam, k = Math.min(1, dt * 14); c.x += (c.gx - c.x) * k; c.z += (c.gz - c.z) * k; c.d += (c.gd - c.d) * k;
+    const o = this.orbit, cam = this.camera;
+    if (o) { o.t = (o.t || 0) + dt; o.a = 0.25 + Math.sin(o.t * 0.12) * 0.4; if (!cam.view?.enabled) cam.setViewOffset(this.size.w, this.size.h, -this.size.w * 0.15, 0, this.size.w, this.size.h); const y = this.map.heightAt(o.x, o.z); cam.position.set(o.x + Math.sin(o.a) * o.r, y + o.h, o.z + Math.cos(o.a) * o.r); cam.lookAt(o.x, y + 1.6, o.z); this.focus = { x: o.x, z: o.z, d: 30 }; }
+    else {
+      if (cam.view?.enabled) cam.clearViewOffset();
+      const p = 0.86 + ((c.d - 24) / 111) * 0.24, y = Math.max(0, this.map.heightAt(c.x, c.z) * 0.3), s = this.fx.shake ** 2 * 0.7;
+      cam.position.set(c.x + (Math.random() - 0.5) * s, y + Math.sin(p) * c.d + (Math.random() - 0.5) * s, c.z + Math.cos(p) * c.d); cam.lookAt(c.x, y, c.z); this.focus = { x: c.x, z: c.z, d: c.d };
+    }
+    cam.updateMatrixWorld();
+    const f = this.focus, R = Math.min(120, 16 + f.d * 0.85), sh = this.sun.shadow.camera, step = (R * 2) / 2048;
+    if (sh.right !== R) { sh.left = -R; sh.right = R; sh.top = R; sh.bottom = -R; sh.near = 10; sh.far = 320; sh.updateProjectionMatrix(); }
+    const sx = Math.round(f.x / step) * step, sz = Math.round((f.z - f.d * 0.1) / step) * step; this.sun.target.position.set(sx, 0, sz); this.sun.position.set(sx - 70, 125, sz - 55);
+  }
+
+  // ---- Převody mezi obrazovkou a mapou ----
+  screen(x, y, z) { const v = this.tmp.set(x, y, z).project(this.camera); return { x: (v.x + 1) / 2 * this.size.w, y: (1 - v.y) / 2 * this.size.h, ok: v.z < 1 }; }
+  unitScreen(u) { return this.screen(u.x, this.map.heightAt(u.x, u.z) + 1.1, u.z); }
+  ground(mx, my) {
+    this.ray.setFromCamera({ x: (mx / this.size.w) * 2 - 1, y: 1 - (my / this.size.h) * 2 }, this.camera); const { origin: o, direction: d } = this.ray.ray;
+    if (d.y > -0.02) return null;
+    let a = Math.max(0, (o.y - 30) / -d.y), b = a;
+    for (let i = 0; i < 400; i++) { b = a + 1; if (o.y + d.y * b <= this.map.heightAt(o.x + d.x * b, o.z + d.z * b)) break; a = b; }
+    for (let i = 0; i < 8; i++) { const m = (a + b) / 2; if (o.y + d.y * m <= this.map.heightAt(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; }
+    const L = HALF - 1; return { x: Math.min(L, Math.max(-L, o.x + d.x * b)), z: Math.min(L, Math.max(-L, o.z + d.z * b)) };
+  }
+  mark(x, z, color) { const m = this.marks[this.markI++ % 10]; m.position.set(x, this.map.heightAt(x, z) + 0.3, z); m.material.color.set(color); m.t = 0; m.visible = true; }
+
+  // ---- Snímek ----
+  reset(players) { this.units.setPlayers(players); this.fx.clear(); this.wreckN = -1; this.units.setWrecks([]); }
+  frame(dt, units, state, cw) {
+    this.placeCamera(dt);
+    if (cw) {
+      for (const e of cw.takeEvents()) this.event(e, cw);
+      if (cw.wrecks.length !== this.wreckN || cw.version !== this.wreckV) { this.wreckN = cw.wrecks.length; this.wreckV = cw.version; this.units.setWrecks(cw.wrecks); }
+    }
+    this.units.update(units, this.camera, dt, state, this.size);
+    if (cw && !cw.paused) for (const u of units) if (u.speed > 2 && u.view.vis && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 2.6; this.fx.dust(u.x - Math.sin(u.h) * 2, u.z - Math.cos(u.h) * 2); }
+    for (const m of this.marks) if (m.visible) { m.t += dt; const k = m.t / 0.55; if (k >= 1) m.visible = false; else { const s = 2.6 - k * 1.7; m.scale.set(s, 1, s); m.material.opacity = 1 - k * k; } }
+    if (!cw?.paused) this.fx.update(dt, (this.size.h * this.ratio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
+    this.renderer.render(this.scene, this.camera); this.adapt(dt);
+  }
+  event(e, cw) {
+    if (e[0] === 's') {
+      const u = cw.units.get(e[1]), p = u?.view?.m.lengthSq() ? u.view.m.clone() : new THREE.Vector3(e[2] / 10, this.map.heightAt(e[2] / 10, e[3] / 10) + 1.8, e[3] / 10);
+      const x = e[4] / 10, z = e[5] / 10, d = Math.hypot(x - p.x, z - p.z) || 1; if (u?.view) u.view.kick = 1;
+      this.fx.muzzle(p, (x - p.x) / d, (z - p.z) / d, u?.type === 'buvol'); this.fx.shell(p, x, z, e[6] / 1000);
+    } else if (e[0] === 'h') this.fx.hit(e[1] / 10, e[2] / 10, e[3] > 0);
+    else if (e[0] === 'k') { const near = this.focus ? Math.hypot(e[4] / 10 - this.focus.x, e[5] / 10 - this.focus.z) : 0, s = this.fx.shake; this.fx.explode(e[4] / 10, e[5] / 10); if (near > 60) this.fx.shake = s; }
+  }
+  // Když počítač nestíhá, sniž rozlišení, ne plynulost.
+  adapt(dt) {
+    if (dt > 0.1) return; this.avg += (dt * 1000 - this.avg) * 0.05;
+    this.slow = this.avg > 19 ? this.slow + dt : 0;
+    if (this.auto && this.slow > 1.5 && this.ratio > 1) { this.ratio = Math.max(1, this.ratio - 0.25); this.slow = 0; this.avg = 16; this.resize(); }
+  }
+}
