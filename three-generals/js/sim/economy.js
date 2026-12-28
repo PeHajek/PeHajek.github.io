@@ -1,5 +1,5 @@
 // Hospodářství: energie, stavba, výroba, výzkum a sběrače. Funkce pracují nad světem (World).
-import { BUILDINGS, UNITS, TECHS, ECONOMY, FACTIONS, makes } from './data.js';
+import { BUILDINGS, UNITS, TECHS, ECONOMY, typeOf, makes } from './data.js';
 import { checkPlace, edge } from './place.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -38,6 +38,11 @@ export function sell(world, b) {
   while (b.queue.length) cancel(world, b, 0);
   world.removeBuilding(b, true); return true;
 }
+// Oprava budovy se zapíná a vypíná; peníze se strhávají průběžně.
+export function repair(world, b) {
+  if (!b.fix && (b.prog < 1 || b.hp >= b.def.hp)) return false;
+  b.fix = !b.fix; return true;
+}
 
 export function stepEconomy(world, dt) {
   for (const p of world.players) { p.supply = 0; p.demand = 0; p.hq = false; }
@@ -57,8 +62,13 @@ export function stepEconomy(world, dt) {
       // Elektrárna se staví vždy plnou rychlostí, aby se dalo z nedostatku energie dostat.
       const k = (dt * (b.def.power > 0 ? 1 : p.ratio)) / b.def.time;
       b.hp = Math.min(b.def.hp, b.hp + k * b.def.hp * 0.9); b.prog += k;
-      if (b.prog >= 1) { b.prog = 1; if (b.kind === 'zpracovna') produce(world, b, FACTIONS[p.faction].harvester); }
+      if (b.prog >= 1) { b.prog = 1; if (b.kind === 'zpracovna') produce(world, b, typeOf(p.faction, 'sberac')); }
       continue;
+    }
+    if (b.fix) {
+      const k = Math.min(ECONOMY.repair * dt, 1 - b.hp / b.def.hp), price = b.def.cost * ECONOMY.repairCost * k;
+      if (p.money >= price) { p.money -= price; b.hp += k * b.def.hp; }
+      if (b.hp >= b.def.hp - 0.01) { b.hp = b.def.hp; b.fix = false; }
     }
     const q = b.queue[0];
     if (q) {
@@ -70,7 +80,7 @@ export function stepEconomy(world, dt) {
 }
 
 function produce(world, b, type) {
-  const u = world.spawn(type, b.owner, b.x + (world.random() - 0.5) * 2, b.z + b.def.radius + 3, 0);
+  const u = world.spawn(type, b.owner, b.x + (world.random() - 0.5) * 2, b.z + (UNITS[type].air ? 0 : b.def.radius + 3), 0); world.player(b.owner).made++;
   if (UNITS[type].cargo) u.order = { k: 'mine', p: 'go', d: 0 };
   else if (b.rally) world.order([u], { k: 'amove', x: b.rally.x, z: b.rally.z });
   else world.order([u], { k: 'amove', x: b.x + (world.random() - 0.5) * 14, z: b.z + b.def.radius + 10 + world.random() * 6 });

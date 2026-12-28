@@ -64,9 +64,15 @@ input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0
 .note.big{font:700 26px/1.3 "Avenir Next Condensed",system-ui}
 /* Dialogy */
 .shade{position:fixed;inset:0;background:rgba(10,13,14,.6);display:grid;place-items:center;padding:20px}
-.dialog{background:#1b2124;border:1px solid var(--line);border-radius:6px;padding:28px 32px;max-width:620px;width:100%;display:grid;gap:18px;max-height:92vh;overflow:auto}
+.dialog{background:#1b2124;border:1px solid var(--line);border-radius:6px;padding:28px 32px;max-width:700px;width:100%;display:grid;gap:18px;max-height:92vh;overflow:auto}
 .dialog h2{font-size:36px;line-height:1.05;font-weight:800}.dialog .btns{display:flex;gap:10px;flex-wrap:wrap}
 .dialog table{border-collapse:collapse;width:100%;font-size:15px}.dialog td,.dialog th{padding:6px 10px 6px 0;text-align:left;border-bottom:1px solid var(--line)}.dialog th{color:var(--dim);font-weight:500;font-size:14px}.dialog td.num,.dialog th.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Etapa 3 */
+.badge{font-style:normal;margin-left:8px;padding:0 7px;border-radius:9px;background:var(--gold);color:#1c1708;font-size:13px}
+.tip{color:var(--dim);font-size:13px;padding:6px 8px 4px}
+.save{display:flex;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.save>div{flex:1}.save small{display:block;color:var(--dim);font-size:13px}.save .btn{font-size:15px;padding:7px 12px}
+[hidden]{display:none!important}
 
 /* Etapa 2: spodní lišta, náhledová mapa a základna */
 .low{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none!important}.low>*{pointer-events:auto}

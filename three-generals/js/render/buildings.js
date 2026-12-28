@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { BUILDINGS, BUILDING_KEYS, FACTIONS } from '../sim/data.js';
 import { Builder, teamMaterial } from './models.js';
+import { fogged } from './warfog.js';
 
 const T = 'team';
 // Sloh frakce: barvy a tvar střechy
@@ -50,6 +51,23 @@ const KIND = {
     slab(b, 7.6, st); b.box(6.4, 2.4, 6.2, 0, 1.3, 0, st.wall, { tx: 0.86, tz: 0.86 }); b.box(5.7, 0.35, 5.6, 0, 1.75, 0, st.glow); door(b, st, 1.8, 1.6, 2.95); st.roof(b, 4.4, 4.2, 2.5, lod);
     const n = lod === 0 ? 12 : 7; b.cyl(0.3, 0.2, 2.6, 6, 2.5, 3.4, -2.3, st.dark); b.cyl(0.3, 1.5, 0.7, n, 2.5, 4.9, -2.3, st.trim, { rx: 0.6, rz: -0.3 });
   },
+  kasarna(b, st, lod) {
+    slab(b, 7.6, st); for (const s of [-1, 1]) { b.box(2.8, 2.1, 6.2, s * 1.85, 1.15, -0.3, st.wall, { tx: 0.95 }); b.box(3.0, 1.0, 6.4, s * 1.85, 2.7, -0.3, T, { tx: 0.15 }); b.box(1.1, 1.5, 0.2, s * 1.85, 0.9, 2.85, st.dark); b.box(1.8, 0.22, 0.2, s * 1.85, 1.95, 2.86, st.glow); }
+    b.box(0.9, 1.5, 5.4, 0, 0.8, -0.5, st.dark); b.box(6.8, 0.5, 0.25, 0, 0.4, 3.5, st.trim); if (lod < 2) { b.cyl(0.09, 0.07, 4.6, 6, 0, 2.4, 3.0, st.dark); b.box(1.5, 0.85, 0.07, 0.8, 4.2, 3.0, T); }
+    if (lod === 0) for (let i = 0; i < 5; i++) b.box(0.7, 0.4, 0.4, -3 + i * 0.75, 0.35, 3.1, st.trim);
+  },
+  letiste(b, st, lod) {
+    slab(b, 9.6, st); const n = lod === 0 ? 24 : 12; b.cyl(3.1, 3.1, 0.2, n, 1.4, 0.32, 1.3, '#4a4f55'); b.cyl(2.5, 2.5, 0.06, n, 1.4, 0.46, 1.3, T); b.cyl(2.15, 2.15, 0.06, n, 1.4, 0.5, 1.3, '#4a4f55');
+    for (const s of [-1, 1]) b.box(0.4, 0.05, 1.9, 1.4 + s * 0.6, 0.55, 1.3, '#f1ede2'); b.box(1.2, 0.05, 0.4, 1.4, 0.55, 1.3, '#f1ede2');
+    b.box(8.6, 2.0, 2.7, 0, 1.15, -3.1, st.wall, { tx: 0.96, tz: 0.8 }); b.box(8.2, 0.35, 2.2, 0, 2.3, -3.1, T); b.box(1.5, 3.4, 1.5, -3.6, 1.8, 0.4, st.wall, { tx: 0.85, tz: 0.85 }); b.box(1.9, 0.8, 1.9, -3.6, 3.8, 0.4, st.glow, { tx: 1.12, tz: 1.12 }); b.box(2.2, 0.2, 2.2, -3.6, 4.3, 0.4, T);
+    if (lod === 0) for (const [x, z] of [[-1.4, -1.4], [4.2, -1.4], [4.2, 4.1], [-1.4, 4.1]]) b.box(0.25, 0.35, 0.25, x, 0.35, z, '#ffcf5a');
+  },
+  protiletadlova(b, st, lod) {
+    const n = lod === 0 ? 10 : 6; b.box(3.5, 1.5, 3.5, 0, 0.05, 0, st.dark, { tx: 0.85, tz: 0.85 }); b.box(1.9, 2.5, 1.9, 0, 2.0, 0, st.wall, { tx: 0.75, tz: 0.75 }); b.cyl(1.3, 1.3, 0.3, n, 0, 3.25, 0, T);
+    const h = new Builder(); h.box(1.0, 0.8, 1.3, 0, 0.45, -0.1, st.wall); h.box(0.8, 0.12, 0.9, 0, 0.9, -0.1, T); if (lod < 2) h.cyl(0.1, 0.8, 0.35, n, 0, 1.35, -0.6, st.trim, { rx: 0.9 });
+    for (const s of [-1, 1]) { h.box(0.5, 0.7, 1.0, s * 0.8, 0.5, 0, st.trim); for (const y of [0.35, 0.7]) h.cyl(0.08, 0.07, 1.9, lod ? 4 : 7, s * 0.8, y + 0.55, 1.15, st.dark, { axis: 'z', rx: -0.5 }); }
+    return h;
+  },
   vez(b, st, lod) {
     const n = lod === 0 ? 10 : 6; b.cyl(1.95, 1.75, 1.7, 8, 0, 0.1, 0, st.dark); b.cyl(1.25, 0.85, 2.4, n, 0, 2.1, 0, st.wall); b.cyl(1.35, 1.35, 0.35, n, 0, 3.2, 0, T);
     const h = new Builder(); h.box(1.7, 0.95, 1.9, 0, 0.5, -0.1, st.wall, { tx: 0.78, tz: 0.8 }); h.box(1.2, 0.12, 1.2, 0, 1.03, -0.1, T); h.box(1.1, 0.18, 0.1, 0, 0.68, 0.82, st.glow);
@@ -61,7 +79,7 @@ const KIND = {
 const CAP = 48;
 export class BuildingsView {
   constructor(scene, map, units) {
-    this.scene = scene; this.map = map; this.units = units; this.sets = {}; this.mat = teamMaterial(); this.M = new THREE.Matrix4(); this.T = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
+    this.scene = scene; this.map = map; this.units = units; this.sets = {}; this.mat = fogged(teamMaterial()); this.M = new THREE.Matrix4(); this.T = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
     this.fr = new THREE.Frustum(); this.pm = new THREE.Matrix4(); this.sph = new THREE.Sphere(new THREE.Vector3(), 9); this.time = 0; this.falling = []; this.rubbleN = -1;
     this.ground = {}; // výška základů
     this.buildOre(); this.buildRubble(); this.buildGhost();
@@ -101,6 +119,7 @@ export class BuildingsView {
     for (const b of list) {
       const p = b.prog < 1 ? 0.12 + 0.88 * b.prog : 1; draw(b, p, 0, 0); if (!b.vis) continue;
       const y = this.baseY(b), tall = b.def.tall;
+      if (fx.lit && !fx.lit(b.x, b.z) && b.id !== hoverB) continue; // v mlze nevíme, co se s budovou děje
       if (b.prog < 1 || b.hp < b.maxHp || b.id === selB || b.id === hoverB) this.units.addBar(b.x, y + tall + 0.8, b.z, b.prog < 1 ? b.prog : b.hp / b.maxHp, this.units.colors[b.owner]);
       if (paused) continue; b.fxT = (b.fxT || 0) - dt; if (b.fxT > 0) continue; b.fxT = 0.16; const r = b.def.radius, R = () => (Math.random() - 0.5) * r * 1.5, k = b.hp / b.maxHp;
       if (b.prog < 1) fx.dust(b.x + R() * 1.3, b.z + R() * 1.3);
@@ -111,10 +130,10 @@ export class BuildingsView {
     const sb = selB && list.find((b) => b.id === selB); this.frame.visible = !!sb; if (sb) { const s = sb.def.radius * 2 + 1; this.frame.position.set(sb.x, this.baseY(sb) + 0.3, sb.z); this.frame.scale.set(s, 1, s); }
   }
 
-  // ---- Naleziště iridia ----
+  // ---- Naleziště krystalů ----
   buildOre() {
-    const g = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.62, 0).scale(1, 1.25, 1), new THREE.MeshStandardMaterial({ color: '#48c9e6', roughness: 0.25, metalness: 0.55, emissive: '#0c5f78', emissiveIntensity: 0.6, flatShading: true }), this.map.deposits.length * 26);
-    const rock = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.25, 0), new THREE.MeshLambertMaterial({ color: '#5d5a58', flatShading: true }), this.map.deposits.length * 6);
+    const g = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.62, 0).scale(1, 1.25, 1), fogged(new THREE.MeshStandardMaterial({ color: '#48c9e6', roughness: 0.25, metalness: 0.55, emissive: '#0c5f78', emissiveIntensity: 0.6, flatShading: true })), this.map.deposits.length * 26);
+    const rock = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.25, 0), fogged(new THREE.MeshLambertMaterial({ color: '#5d5a58', flatShading: true })), this.map.deposits.length * 6);
     g.castShadow = rock.castShadow = rock.receiveShadow = true; g.frustumCulled = rock.frustumCulled = false; this.ore = g; this.oreLeft = new Map(); this.scene.add(g, rock);
     this.map.deposits.forEach((d, n) => { for (let i = 0; i < 6; i++) { const a = i * 1.05 + n, r = i ? 2 + (i % 2) * 0.7 : 0, x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r, s = i ? 0.75 : 1.25; rock.setMatrixAt(n * 6 + i, this.M.compose(this.p.set(x, this.map.heightAt(x, z) + 0.15, z), this.q.setFromAxisAngle(this.up, a * 3), this.s.set(s, s * 0.7, s))); } });
     for (const d of this.map.deposits) this.setOre(d, 100);
@@ -127,7 +146,7 @@ export class BuildingsView {
   ores(deposits) { for (const d of this.map.deposits) this.setOre(d, deposits.get(d.id) ?? 100); }
 
   // ---- Trosky ----
-  buildRubble() { this.rub = this.inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshLambertMaterial({ color: '#57504a', flatShading: true }), 60 * 14); }
+  buildRubble() { this.rub = this.inst(new THREE.BoxGeometry(1, 1, 1), fogged(new THREE.MeshLambertMaterial({ color: '#57504a', flatShading: true })), 60 * 14); }
   setRubble(list) {
     if (list.length === this.rubbleN) return; this.rubbleN = list.length; let n = 0;
     for (const r of list.slice(-60)) for (let i = 0; i < 14; i++) { const a = i * 2.4 + r.x, q = Math.sqrt(i / 14) * r.size * 0.95, x = r.x + Math.cos(a) * q, z = r.z + Math.sin(a) * q, s = r.size * (0.12 + ((i * 5) % 7) * 0.035); this.rub.setMatrixAt(n++, this.M.compose(this.p.set(x, this.map.heightAt(x, z) + s * 0.2, z), this.q.setFromEuler(new THREE.Euler(i * 0.7, a, i * 0.4)), this.s.set(s * 1.5, s * 0.6, s))); }

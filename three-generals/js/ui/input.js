@@ -1,13 +1,13 @@
 // Ovládání: výběr, rozkazy, skupiny a kamera. Reaguje na polohu klávesy,
 // takže nezáleží na tom, jestli je zapnutá česká nebo anglická klávesnice.
-import { BUILDINGS, BUILDING_KEYS, TECH_KEYS, FACTIONS, makes } from '../sim/data.js';
+import { BUILDINGS, BUILDING_KEYS, TECH_KEYS, UNITS, ROLES, makes, typeOf, effect } from '../sim/data.js';
 import { checkPlace, WHY } from '../sim/place.js';
 
 export class Input {
   constructor(app) {
     this.app = app; this.view = app.view; this.canvas = app.view.canvas; this.box = document.getElementById('box');
     this.sel = new Set(); this.groups = {}; this.mode = ''; this.hover = 0; this.keys = new Set(); this.mouse = { x: -1, y: -1, in: false }; this.drag = null; this.last = { t: 0, id: 0 }; this.alert = null;
-    this.bsel = 0; this.menu = false; this.placing = ''; this.spot = null; this.spotWhy = ''; this.selling = false;
+    this.bsel = 0; this.menu = ''; this.placing = ''; this.spot = null; this.spotWhy = ''; this.selling = false;
     const c = this.canvas, on = (t, e, f, o) => t.addEventListener(e, f, o);
     on(c, 'pointerdown', (e) => this.down(e)); on(window, 'pointermove', (e) => this.move(e)); on(window, 'pointerup', (e) => this.up(e)); on(window, 'pointercancel', () => this.endDrag());
     on(window, 'contextmenu', (e) => { if (e.target === c || app.playing) e.preventDefault(); });
@@ -16,13 +16,13 @@ export class Input {
     on(window, 'keydown', (e) => this.key(e)); on(window, 'keyup', (e) => this.keys.delete(e.code)); on(window, 'blur', () => { this.keys.clear(); this.mouse.in = false; this.endDrag(); });
     on(document, 'mouseleave', () => { this.mouse.in = false; });
   }
-  reset() { this.sel.clear(); this.bsel = 0; this.menu = false; this.setPlacing(''); this.groups = {}; this.setMode(''); this.alert = null; this.keys.clear(); }
+  reset() { this.sel.clear(); this.bsel = 0; this.menu = ''; this.setPlacing(''); this.groups = {}; this.setMode(''); this.alert = null; this.keys.clear(); }
   get cw() { return this.app.client?.world; }
   get active() { return this.app.playing && !!this.cw && !this.app.modal; }
   selected() { const w = this.cw, own = this.app.client.owners(), r = []; if (w) for (const id of this.sel) { const u = w.units.get(id); if (u && !u.gone && own.has(u.owner)) r.push(u); else this.sel.delete(id); } return r; }
-  setMode(m) { this.mode = m; if (m) { this.setPlacing(''); this.menu = false; } this.canvas.classList.toggle('cil', !!m); }
+  setMode(m) { this.mode = m; if (m) { this.setPlacing(''); this.menu = ''; } this.canvas.classList.toggle('cil', !!m); }
   setPlacing(k) { this.placing = k; this.spot = null; if (!k) this.view.base?.setGhost('', '', null); }
-  cancel() { this.setMode(''); this.setPlacing(''); this.menu = false; }
+  cancel() { this.setMode(''); this.setPlacing(''); this.menu = ''; }
 
   // ---- Základna ----
   building() { const b = this.bsel && this.cw?.blds.get(this.bsel); if (b && !b.gone && this.mine(b)) return b; this.bsel = 0; this.selling = false; return null; }
@@ -30,23 +30,25 @@ export class Input {
   get purse() { return this.cw?.me[this.app.client.slot] || { m: 0, b: {} }; }
   faction(slot = this.app.client.slot) { return this.app.client.players.find((p) => p.slot === slot).faction; }
   ownBlds(kinds, done = true) { const s = this.app.client.slot; return [...this.cw.blds.values()].filter((b) => b.owner === s && !b.gone && (!done || b.prog >= 1) && kinds.includes(b.kind)); }
-  toggleMenu() { if (!this.active) return; const m = !this.menu && !this.placing; this.cancel(); this.menu = m; this.app.hud.next = 0; }
+  // which = 'build' nebo 'units'
+  toggleMenu(which) { if (!this.active) return; const m = this.menu === which || (which === 'build' && this.placing) ? '' : which; this.cancel(); this.menu = m; this.app.hud.next = 0; }
   place(kind) {
     if (!this.active) return; const d = BUILDINGS[kind];
     if (kind !== 'velitelstvi' && !this.ownBlds(['velitelstvi']).length) return this.app.toast(WHY.velitelstvi); if (d.needs && !this.ownBlds([d.needs]).length) return this.app.toast(WHY.needs);
-    if (this.purse.m < BUILDINGS[kind].cost) return this.app.toast(WHY.penize); this.setMode(''); this.menu = false; this.setPlacing(kind); this.app.hud.next = 0;
+    if (this.purse.m < BUILDINGS[kind].cost) return this.app.toast(WHY.penize); this.setMode(''); this.menu = ''; this.setPlacing(kind); this.app.hud.next = 0;
   }
   check(kind, g) {
     const c = this.app.client, ctx = { map: this.view.map, buildings: this.cw.blds.values(), units: this.cw.units.values(), owner: c.slot, foe: (u) => this.foe(u), deposits: this.view.map.deposits.map((d) => ({ ...d, left: this.cw.deposits.get(d.id) ?? 1 })) };
     return checkPlace(ctx, kind, g.x, g.z);
   }
-  // Vyrobí v budově s nejkratší frontou (nebo ve vybrané).
-  train(what) {
-    if (!this.active) return; const type = FACTIONS[this.faction()][what], len = (b) => this.purse.b[b.id]?.q?.length || 0, can = this.ownBlds(['tovarna', 'zpracovna', 'velitelstvi']).filter((b) => makes(this.faction(), b.kind).includes(type)), s = this.building();
-    if (s && makes(this.faction(s.owner), s.kind).some((t) => t === FACTIONS[this.faction(s.owner)][what])) return this.app.client.command({ k: 'train', id: s.id, u: FACTIONS[this.faction(s.owner)][what] });
-    if (!can.length) return this.app.toast(what === 'unit' ? 'Nejdřív postav továrnu' : 'Nejdřív postav zpracovnu'); can.sort((a, b) => len(a) - len(b)); this.app.client.command({ k: 'train', id: can[0].id, u: type });
+  // Vyrobí jednotku ve vybrané budově, jinak v té s nejkratší frontou.
+  train(role) {
+    if (!this.active) return; const type = typeOf(this.faction(), role), U = UNITS[type], len = (b) => this.purse.b[b.id]?.q?.length || 0, can = this.ownBlds(BUILDING_KEYS).filter((b) => makes(this.faction(), b.kind).includes(type)), s = this.building();
+    if (!can.length) return this.app.toast(`${U.name}: nejdřív postav ${{ tovarna: 'továrnu na vozidla', zpracovna: 'rafinerii' }[U.from] || BUILDINGS[U.from].name.toLowerCase()}`);
+    if (this.purse.m < U.cost) return this.app.toast(WHY.penize); can.sort((a, b) => len(a) - len(b)); this.app.client.command({ k: 'train', id: (can.find((b) => b.id === s?.id) || can[0]).id, u: type });
   }
   sell() { const b = this.building(); if (!b) return; if (!this.selling) { this.selling = true; setTimeout(() => { this.selling = false; }, 2500); return; } this.app.client.command({ k: 'sell', id: b.id }); this.selectBuilding(null); }
+  repair() { const b = this.building(); if (b && b.prog >= 1) this.app.client.command({ k: 'fix', id: b.id }); }
   cycle(kinds) { const l = this.ownBlds(kinds); if (!l.length) return; const b = l[(l.findIndex((q) => q.id === this.bsel) + 1) % l.length]; this.selectBuilding(b); this.view.look(b.x, b.z + 6); }
   useMode(g, foe) { const m = this.mode; this.setMode(''); if (m === 'mark') this.app.client.send({ k: 'mark', x: g.x, z: g.z }); else if (m === 'amove' && foe) this.attack(foe); else this.point(m, g); }
 
@@ -72,7 +74,7 @@ export class Input {
       const g = this.view.ground(e.clientX, e.clientY), k = this.placing; if (!g) return; const s = this.check(k, g); if (!s.ok) { this.app.toast(WHY[s.why]); return; }
       this.app.client.command({ k: 'build', o: this.app.client.slot, b: k, x: s.x, z: s.z }); if (!e.shiftKey || this.purse.m < BUILDINGS[k].cost * 2) this.setPlacing(''); return;
     }
-    this.menu = false;
+    this.menu = '';
     if (this.mode) { const g = this.view.ground(e.clientX, e.clientY), t = this.foeAt(e.clientX, e.clientY); if (g) this.useMode(g, t); return; }
     this.drag = { x: e.clientX, y: e.clientY, shift: e.shiftKey, on: false };
   }
@@ -112,7 +114,9 @@ export class Input {
     const har = this.selected().filter((u) => u.def.cargo).map((u) => u.id), d = har.length && this.view.map.deposits.find((q) => Math.hypot(q.x - g.x, q.z - g.z) < 6 && (this.cw.deposits.get(q.id) ?? 1) > 0);
     if (!d) return this.point('move', g); this.app.client.command({ k: 'mine', ids: har, d: d.id }); this.view.mark(d.x, d.z, '#5fe0f5'); const rest = this.ids().filter((i) => !har.includes(i)); if (rest.length) this.app.client.command({ k: 'move', ids: rest, x: g.x, z: g.z });
   }
-  attack(u) { const ids = this.ids(); if (!ids.length) return; this.app.client.command({ k: 'attack', ids, t: u.id }); this.view.mark(u.x, u.z, '#ff4a30'); }
+  attack(u) {
+    const ids = this.ids(); if (!ids.length) return; if (u.def.air && !this.selected().some((q) => effect(q.def, u) > 0)) return this.app.toast('Na vrtulníky střílí jen raketometčíci a protiletadlová obrana');
+    this.app.client.command({ k: 'attack', ids, t: u.id }); this.view.mark(u.x, u.z, '#ff4a30'); }
   point(k, g) { const ids = this.ids(); if (!ids.length) return; this.app.client.command({ k, ids, x: Math.round(g.x * 10) / 10, z: Math.round(g.z * 10) / 10 }); this.view.mark(g.x, g.z, { move: '#8dff6a', amove: '#ff4a30', patrol: '#62c8ff' }[k]); }
   command(k) {
     if (!this.active) return;
@@ -128,7 +132,7 @@ export class Input {
     if (e.code === 'KeyF') { if (!e.repeat) app.fullscreen(); return; } if (!this.active) return;
     const map = { KeyA: 'amove', KeyM: 'move', KeyH: 'patrol', KeyS: 'stop', KeyQ: 'all' }; if (map[e.code]) { if (!e.repeat) this.command(map[e.code]); return; }
     if (!e.repeat) {
-      const base = { KeyE: () => this.toggleMenu(), KeyT: () => this.train('unit'), KeyR: () => this.train('harvester'), KeyC: () => this.cycle(['tovarna']), KeyV: () => this.cycle(['vyzkum']), KeyD: () => this.app.showGive(), KeyG: () => this.command('mark'), Backspace: () => this.sell(), Delete: () => this.sell() }[e.code]; if (base) { e.preventDefault(); return base(); }
+      const base = { KeyE: () => this.toggleMenu('build'), KeyT: () => this.toggleMenu('units'), KeyR: () => this.train('sberac'), KeyO: () => this.repair(), KeyU: () => this.app.saveNow(), KeyC: () => this.cycle(['kasarna', 'tovarna', 'letiste']), KeyV: () => this.cycle(['vyzkum']), KeyD: () => this.app.showGive(), KeyG: () => this.command('mark'), Backspace: () => this.sell(), Delete: () => this.sell() }[e.code]; if (base) { e.preventDefault(); return base(); }
       const t = ['KeyJ', 'KeyK', 'KeyL'].indexOf(e.code), lab = this.building(); if (t >= 0) { if (lab?.kind === 'vyzkum') this.app.client.command({ k: 'tech', id: lab.id, t: TECH_KEYS[t] }); return; }
     }
     if (e.code.startsWith('Arrow')) { this.keys.add(e.code); e.preventDefault(); return; }
@@ -136,7 +140,7 @@ export class Input {
     if (e.code === 'Space') { e.preventDefault(); if (this.alert) this.view.look(this.alert.x, this.alert.z); return; }
     // + a - na hlavní i numerické klávesnici
     if (e.code === 'Equal' || e.code === 'NumpadAdd' || e.key === '+') { if (!/^Digit/.test(e.code)) { this.view.zoom(0.87); return; } } if (e.code === 'Minus' || e.code === 'Slash' || e.code === 'NumpadSubtract') { this.view.zoom(1.15); return; }
-    const m = /^Digit([1-9])$/.exec(e.code); if (!m) return; const n = m[1]; e.preventDefault(); if (this.menu) { const k = BUILDING_KEYS[n - 1]; if (k) this.place(k); return; }
+    const m = /^Digit([1-9])$/.exec(e.code); if (!m) return; const n = m[1]; e.preventDefault(); if (this.menu) { if (this.menu === 'units') { if (ROLES[n - 1]) this.train(ROLES[n - 1]); } else if (BUILDING_KEYS[n - 1]) this.place(BUILDING_KEYS[n - 1]); return; }
     if (e.shiftKey) { const ids = this.ids(); if (ids.length) this.groups[n] = ids; return; }
     const g = (this.groups[n] || []).filter((id) => this.cw.units.has(id)); if (!g.length) return; const same = g.length === this.sel.size && g.every((id) => this.sel.has(id));
     if (same && performance.now() - (this.gt || 0) < 450) this.center(this.selected()); this.gt = performance.now(); this.sel = new Set(g); this.bsel = 0;

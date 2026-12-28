@@ -40,14 +40,25 @@ export class Effects {
   burst(n, fn) { for (let i = 0; i < n; i++) fn(Math.random() * 6.283, Math.random(), Math.random()); }
 
   muzzle(p, dx, dz, big) {
-    const k = big ? 1.4 : 1;
+    const k = big > 0 ? 1.4 : big < 0 ? 0.45 : 1; // -1 = ruční zbraň a kulomet
     this.add(p.x, p.y, p.z, dx * 3, 0.2, dz * 3, 0.09, 1.8 * k, 2.8 * k, 1, 0.8, 0.4, 1, 1);
-    this.burst(4, (a, r) => this.add(p.x, p.y, p.z, dx * (4 + r * 9) + Math.cos(a), 0.5 + r, dz * (4 + r * 9) + Math.sin(a), 0.5 + r * 0.4, 0.5 * k, 2 * k, 0.62, 0.58, 0.52, 0.4, 0, 3.5));
+    this.burst(big < 0 ? 1 : 4, (a, r) => this.add(p.x, p.y, p.z, dx * (4 + r * 9) + Math.cos(a), 0.5 + r, dz * (4 + r * 9) + Math.sin(a), 0.5 + r * 0.4, 0.5 * k, 2 * k, 0.62, 0.58, 0.52, 0.4, 0, 3.5));
   }
-  shell(from, x, z, sec) { this.shells.push({ x0: from.x, y0: from.y, z0: from.z, x, y: this.h(x, z) + 0.9, z, t: 0, T: Math.max(0.05, sec) }); }
+  // o.y = výška cíle ve vzduchu, o.kind = druh zbraně, o.to = jednotka, za kterou střela letí
+  shell(from, x, z, sec, o = {}) {
+    const kind = o.kind || 'granat', gun = kind === 'kulky' || kind === 'kulomet' || kind === 'protiletadlo' || kind === 'obranaletadel', n = !gun ? 1 : kind === 'kulky' ? 2 : 3;
+    for (let i = 0; i < n; i++) this.shells.push({ x0: from.x, y0: from.y, z0: from.z, x: x + (gun ? Math.random() - 0.5 : 0), y: o.y ?? this.h(x, z) + 0.9, z: z + (gun ? Math.random() - 0.5 : 0), t: -i * 0.07, T: Math.max(0.05, sec), s: gun ? 0.6 : 1, trail: kind === 'raketa' || kind === 'strela' ? 0.01 : 0, to: o.to, arc: gun ? 0 : 0.7 });
+  }
+  // Drobný zásah: jiskry od kulek, obláčky protiletadlové palby
+  ping(x, y, z, flak) {
+    this.burst(3, (a, r, q) => this.add(x, y, z, Math.cos(a) * (2 + r * 5), 1 + q * 4, Math.sin(a) * (2 + r * 5), 0.18 + r * 0.15, 0.22, 0.05, 1, 0.8, 0.4, 1, 1, 1, 14));
+    if (flak) { this.add(x + Math.random() * 2 - 1, y + Math.random() * 1.6 - 0.8, z + Math.random() * 2 - 1, 0, 0.4, 0, 0.9, 0.8, 2.8, 0.2, 0.19, 0.18, 0.6); this.add(x, y, z, 0, 0, 0, 0.09, 1.2, 1.8, 1, 0.8, 0.4, 0.9, 1); } else this.add(x, y, z, 0, 0.8, 0, 0.4, 0.4, 1.3, 0.6, 0.52, 0.4, 0.35);
+  }
+  // Padlý pěšák: jen obláček prachu
+  fall(x, z) { const y = this.h(x, z) + 0.6; this.burst(7, (a, r) => this.add(x, y, z, Math.cos(a) * r * 3, 0.5 + r, Math.sin(a) * r * 3, 0.6 + r * 0.5, 0.7, 2.1, 0.55, 0.47, 0.36, 0.45)); }
 
-  hit(x, z, armor) {
-    const y = this.h(x, z) + (armor ? 1.2 : 0.2);
+  hit(x, z, armor, up) {
+    const y = up ?? this.h(x, z) + (armor ? 1.2 : 0.2);
     this.add(x, y, z, 0, 0, 0, 0.13, 2.2, 3.6, 1, 0.75, 0.35, 1, 1);
     this.burst(armor ? 9 : 4, (a, r, q) => this.add(x, y, z, Math.cos(a) * (3 + r * 9), 2 + q * 7, Math.sin(a) * (3 + r * 9), 0.25 + r * 0.3, 0.3, 0.05, 1, 0.75, 0.3, 1, 1, 1, 16));
     this.burst(5, (a, r) => this.add(x, y, z, Math.cos(a) * r * 3, 1 + r * 2.5, Math.sin(a) * r * 3, 0.7 + r * 0.6, 0.8, 3, armor ? 0.25 : 0.55, armor ? 0.24 : 0.47, armor ? 0.23 : 0.35, 0.5));
@@ -62,15 +73,15 @@ export class Effects {
   smoke(x, y, z, dark) { const c = dark ? 0.13 : 0.62; this.add(x, y, z, 0.6, 1.9, 0.2, 2.8, 0.9, 3.8, c, c, c, dark ? 0.42 : 0.24, 0, 0.3); }
   fire(x, y, z) { this.add(x, y, z, 0, 2, 0, 0.45, 1.7, 0.5, 1, 0.45, 0.12, 0.75, 0.9); }
 
-  explode(x, z) {
-    const y = this.h(x, z) + 1; this.shake = Math.min(1, this.shake + 0.55);
+  explode(x, z, up) {
+    const y = up ?? this.h(x, z) + 1; this.shake = Math.min(1, this.shake + 0.55);
     this.add(x, y + 0.6, z, 0, 0, 0, 0.14, 8, 11, 1, 0.82, 0.5, 0.8, 1);
     this.burst(20, (a, r, q) => this.add(x, y, z, Math.cos(a) * r * 8, 1 + q * 7, Math.sin(a) * r * 8, 0.4 + r * 0.55, 2, 4.8, 1, 0.38 + q * 0.3, 0.1, 0.85, 0.85, 2.8));
     this.burst(16, (a, r, q) => this.add(x, y + 0.5, z, Math.cos(a) * r * 5, 2 + q * 5, Math.sin(a) * r * 5, 1.5 + r * 1.8, 2.2, 7.5, 0.13, 0.12, 0.11, 0.6, 0, 1.6));
     this.burst(20, (a, r) => this.add(x, y + 0.3, z, Math.cos(a) * (5 + r * 13), 5 + r * 10, Math.sin(a) * (5 + r * 13), 0.6 + r * 0.6, 0.35, 0.08, 1, 0.7, 0.25, 1, 1, 0.8, 17));
     this.burst(18, (a) => this.add(x + Math.cos(a), y - 0.7, z + Math.sin(a), Math.cos(a) * 13, 0.5, Math.sin(a) * 13, 0.75, 1.2, 4, 0.6, 0.52, 0.4, 0.42, 0, 3.4));
     for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283, r = 3 + Math.random() * 8; this.debris.push({ x, y, z, vx: Math.cos(a) * r, vy: 6 + Math.random() * 9, vz: Math.sin(a) * r, a: Math.random() * 6, w: 4 + Math.random() * 10, t: 0, s: 0.6 + Math.random() }); }
-    this.scar(x, z, 7.5); this.fires.push({ x, y, z, t: 0, T: 16, next: 0 });
+    this.scar(x, z, 7.5); this.fires.push({ x, y: this.h(x, z) + 1, z, t: 0, T: 16, next: 0 });
   }
   dust(x, z) { this.add(x + Math.random() - 0.5, this.h(x, z) + 0.25, z + Math.random() - 0.5, 0, 0.7, 0, 0.9, 0.7, 2.5, 0.66, 0.57, 0.42, 0.2, 0, 1); }
 
@@ -104,10 +115,12 @@ export class Effects {
     this.n = n; const g = this.points.geometry; g.setDrawRange(0, n);
     for (const k of ['position', 'aColor', 'aSize']) { const a = g.attributes[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
 
-    this.shells = this.shells.filter((s) => (s.t += dt) < s.T); this.tracer.count = Math.min(200, this.shells.length);
-    this.shells.slice(0, 200).forEach((s, i) => {
-      const k = s.t / s.T; this.v.set(s.x0 + (s.x - s.x0) * k, s.y0 + (s.y - s.y0) * k + Math.sin(k * Math.PI) * 0.7, s.z0 + (s.z - s.z0) * k);
-      this.q.setFromUnitVectors(this.fwd, this.w.set(s.x - s.x0, s.y - s.y0, s.z - s.z0).normalize()); this.tracer.setMatrixAt(i, this.m.compose(this.v, this.q, this.one));
+    this.shells = this.shells.filter((s) => (s.t += dt) < s.T); const live = this.shells.filter((s) => s.t >= 0).slice(0, 200); this.tracer.count = live.length;
+    live.forEach((s, i) => {
+      if (s.to && !s.to.gone) { s.x = s.to.x; s.z = s.to.z; if (s.to.def.air) s.y = s.to.view?.fy ?? s.y; }
+      const k = s.t / s.T; this.v.set(s.x0 + (s.x - s.x0) * k, s.y0 + (s.y - s.y0) * k + Math.sin(k * Math.PI) * s.arc, s.z0 + (s.z - s.z0) * k);
+      this.q.setFromUnitVectors(this.fwd, this.w.set(s.x - s.x0, s.y - s.y0, s.z - s.z0).normalize()); this.tracer.setMatrixAt(i, this.m.compose(this.v, this.q, this.one.set(s.s, s.s, s.s)));
+      if (s.trail && (s.trail -= dt) <= 0) { s.trail = 0.03; this.add(this.v.x, this.v.y, this.v.z, 0, 0.5, 0, 0.7, 0.45, 1.5, 0.75, 0.72, 0.68, 0.45, 0, 0.5); this.add(this.v.x, this.v.y, this.v.z, 0, 0, 0, 0.08, 1, 0.5, 1, 0.7, 0.3, 0.9, 1); }
     });
     this.tracer.instanceMatrix.needsUpdate = true;
     this.debris = this.debris.filter((o) => (o.t += dt) < 6); if (this.debris.length > 220) this.debris.splice(0, this.debris.length - 220);

@@ -1,4 +1,4 @@
-// Modely tanků skládané v kódu. Každý má 3 úrovně detailů (0 = nejvíc).
+// Modely jednotek skládané v kódu. Každý má 3 úrovně detailů (0 = nejvíc).
 // Barevné plochy hráče jsou označené atributem aTeam a obarví se až při kreslení.
 import * as THREE from 'three';
 
@@ -56,7 +56,7 @@ function tracks(b, lod, { x, w, h, len, y = 0, color = '#23262a', wheel = '#4a4f
 
 const MODELS = {
   // Unie: nízký klín s dvojicí ocasních křídel a dlouhou tenkou hlavní
-  strazce(lod) {
+  tank_unie(lod) {
     const h = new Builder(), t = new Builder(), W = '#e9eef4', G = '#aab6c4', D = '#39434f';
     if (lod < 2) tracks(h, lod, { x: 1.08, w: 0.5, h: 0.72, len: 4.1 });
     h.box(2.5, 0.62, 4.3, 0, 0.78, 0, W, { tx: 0.78, tz: 0.8, sz: -0.25 });
@@ -78,7 +78,7 @@ const MODELS = {
   },
 
   // Dynastie: široká masa, kulatá věž, zlaté rohy a krátká tlustá hlaveň
-  buvol(lod) {
+  tank_dynastie(lod) {
     const h = new Builder(), t = new Builder(), G = '#3f6b43', K = '#1d211f', A = '#d9a934';
     tracks(h, lod, { x: 1.55, w: 0.95, h: 1.12, len: 4.9, color: K, wheels: 6, wheel: '#5c5340' });
     h.box(2.5, 0.95, 4.5, 0, 0.98, 0, G, { tx: 0.9, tz: 0.88 });
@@ -98,7 +98,7 @@ const MODELS = {
   },
 
   // Duna: kolový podvozek s klepety, dělo na rameni zahnutém jako ocas štíra
-  jester(lod) {
+  tank_duna(lod) {
     const h = new Builder(), t = new Builder(), O = '#d39a4c', B = '#7a5426', K = '#2a2521';
     const wheels = lod === 2 ? [-1.1, 1.1] : [-1.45, 0, 1.45];
     both((s) => {
@@ -117,7 +117,7 @@ const MODELS = {
   },
 
   // Impérium: vysoký hranatý kolos s radlicí, komíny a rudým průzorem
-  kovadlina(lod) {
+  tank_imperium(lod) {
     const h = new Builder(), t = new Builder(), S = '#4b4e54', D = '#303237', K = '#1b1c1f';
     tracks(h, lod, { x: 1.4, w: 0.8, h: 1.0, len: 4.4, color: K, wheels: 4, wheel: '#55585e' });
     h.box(2.3, 1.35, 4.0, 0, 1.15, -0.1, S, { tx: 0.92, tz: 0.9 });
@@ -133,7 +133,7 @@ const MODELS = {
   },
 };
 
-// Sběrač: kabina, korba na iridium a vpředu nakládací buben; vzhled podle frakce
+// Sběrač: kabina, korba na krystaly a vpředu nakládací buben; vzhled podle frakce
 function harvester(st) {
   return (lod) => {
     const h = new Builder(), t = new Builder();
@@ -148,14 +148,80 @@ function harvester(st) {
     return { hull: h, turret: t, at: [0, 2.4, 1.1], muzzle: [0, 0, 0] };
   };
 }
-MODELS.vcela = harvester({ body: '#e4eaf1', dark: '#39434f', metal: '#9fb0c2', flare: 1.12 });
-MODELS.krtek = harvester({ body: '#3f6b43', dark: '#1d211f', metal: '#d9a934', flare: 1.0 });
-MODELS.velbloud = harvester({ body: '#d39a4c', dark: '#2a2521', metal: '#7a5426', flare: 1.2, wheels: true });
-MODELS.mravenec = harvester({ body: '#4b4e54', dark: '#1b1c1f', metal: '#7b7f86', flare: 0.94 });
+MODELS.sberac_unie = harvester({ body: '#e4eaf1', dark: '#39434f', metal: '#9fb0c2', flare: 1.12 });
+MODELS.sberac_dynastie = harvester({ body: '#3f6b43', dark: '#1d211f', metal: '#d9a934', flare: 1.0 });
+MODELS.sberac_duna = harvester({ body: '#d39a4c', dark: '#2a2521', metal: '#7a5426', flare: 1.2, wheels: true });
+MODELS.sberac_imperium = harvester({ body: '#4b4e54', dark: '#1b1c1f', metal: '#7b7f86', flare: 0.94 });
+
+// ---- Pěchota, džípy, protiletadlové vozy a vrtulníky ----
+// Základ je společný, barvy a doplňky dávají každé frakci vlastní siluetu.
+const LOOK = {
+  unie: { body: '#e4eaf1', dark: '#39434f', metal: '#9fb0c2', glow: '#7fdcff', skin: '#aab6c4' },
+  dynastie: { body: '#3f6b43', dark: '#1d211f', metal: '#d9a934', glow: '#ffcf5a', skin: '#d9b48a' },
+  duna: { body: '#d39a4c', dark: '#2a2521', metal: '#7a5426', glow: '#58e0d6', skin: '#b98a5c' },
+  imperium: { body: '#4b4e54', dark: '#1b1c1f', metal: '#7b7f86', glow: '#ff3b30', skin: '#303237' },
+};
+// Pěšák: trup = nohy, věž = tělo se zbraní. Je schválně větší než ve skutečnosti, aby byl vidět.
+function soldier(f, rocket) {
+  const st = LOOK[f];
+  return (lod) => {
+    const h = new Builder(), t = new Builder(), n = lod === 0 ? 8 : 5;
+    both((s) => { h.box(0.32, 1.0, 0.36, s * 0.24, 0.5, s * 0.14, st.dark, { tx: 1.15, tz: 1.15 }); if (lod === 0) h.box(0.36, 0.18, 0.56, s * 0.24, 0.09, s * 0.14 + 0.08, st.dark); });
+    t.box(0.86, 0.95, 0.52, 0, 0.45, 0, f === 'imperium' ? st.dark : st.body, { tx: 1.12 }); t.box(0.92, 0.3, 0.58, 0, 0.72, 0, TEAM);
+    if (f === 'unie') { t.cyl(0.32, 0.26, 0.5, n, 0, 1.24, 0, st.body); t.box(0.46, 0.16, 0.12, 0, 1.24, 0.27, st.glow); }
+    if (f === 'dynastie') { t.cyl(0.24, 0.24, 0.36, n, 0, 1.12, 0, st.skin); t.cyl(0.58, 0.08, 0.34, n, 0, 1.42, 0, st.metal); }
+    if (f === 'duna') { t.cyl(0.25, 0.25, 0.4, n, 0, 1.14, 0, st.skin); t.cyl(0.36, 0.26, 0.28, n, 0, 1.4, 0, TEAM); t.box(0.7, 1.25, 0.1, 0, 0.2, -0.36, TEAM, { tx: 0.75, rx: 0.16 }); }
+    if (f === 'imperium') { t.box(0.62, 0.52, 0.6, 0, 1.2, 0, st.metal, { tx: 0.8, tz: 0.8 }); t.box(0.5, 0.1, 0.1, 0, 1.24, 0.29, st.glow); both((s) => t.box(0.4, 0.4, 0.6, s * 0.62, 0.8, 0, st.metal)); }
+    if (rocket) { t.cyl(0.19, 0.19, 1.9, lod ? 5 : 9, 0.46, 1.08, 0.15, st.dark, { axis: 'z' }); t.cyl(0.25, 0.2, 0.32, lod ? 5 : 9, 0.46, 1.08, 1.1, TEAM, { axis: 'z' }); } else { t.box(0.15, 0.22, 1.35, 0.3, 0.55, 0.62, st.dark); if (lod === 0) t.box(0.1, 0.3, 0.14, 0.3, 0.38, 0.6, st.metal); }
+    if (lod < 2) both((s) => t.box(0.22, 0.22, 0.75, s * 0.44, 0.55, 0.32, st.body, { rx: 0.2 }));
+    return { hull: h, turret: t, at: [0, 1.0, 0], muzzle: rocket ? [0.46, 1.08, 1.3] : [0.3, 0.55, 1.35] };
+  };
+}
+const wheels = (h, lod, st, list, x, r) => both((s) => { for (const z of list) { h.cyl(r, r, 0.4, lod ? 7 : 12, s * x, r, z, '#23262a', { axis: 'x' }); if (lod === 0) h.cyl(r * 0.45, r * 0.45, 0.44, 8, s * x, r, z, st.metal, { axis: 'x' }); } });
+function jeep(f) {
+  const st = LOOK[f];
+  return (lod) => {
+    const h = new Builder(), t = new Builder(); wheels(h, lod, st, [-1.15, 1.2], 0.98, 0.52);
+    h.box(1.7, 0.5, 3.5, 0, 0.86, 0, st.body, { tx: 0.92, tz: 0.94 }); h.box(1.5, 0.28, 1.1, 0, 1.18, 1.05, TEAM, { tx: 0.9, tz: 0.85, sz: -0.08 }); h.box(1.45, 0.5, 0.1, 0, 1.42, 0.42, st.glow, { rx: -0.35 });
+    if (f === 'unie') both((s) => h.box(0.1, 0.6, 0.6, s * 0.75, 1.4, -1.45, TEAM, { tz: 0.5, sz: -0.2, rz: -s * 0.3 }));
+    if (f === 'dynastie') h.box(1.9, 0.35, 0.25, 0, 0.75, 1.85, st.metal);
+    if (f === 'duna') both((s) => { h.box(0.12, 0.12, 2.2, s * 0.78, 1.75, -0.6, st.metal); h.box(0.12, 0.7, 0.12, s * 0.78, 1.42, -1.65, st.metal); });
+    if (f === 'imperium') h.box(1.9, 0.75, 0.2, 0, 0.75, 1.95, st.metal, { rx: -0.3 });
+    t.cyl(0.4, 0.34, 0.3, lod ? 6 : 10, 0, 0.15, 0, st.dark); t.box(0.34, 0.36, 0.7, 0, 0.45, 0.05, st.metal); t.box(0.9, 0.55, 0.08, 0, 0.5, 0.35, TEAM); both((s) => t.cyl(0.06, 0.05, 1.2, lod ? 4 : 7, s * 0.12, 0.5, 0.95, st.dark, { axis: 'z' }));
+    return { hull: h, turret: t, at: [0, 1.25, -0.75], muzzle: [0, 0.5, 1.6] };
+  };
+}
+function flak(f) {
+  const st = LOOK[f];
+  return (lod) => {
+    const h = new Builder(), t = new Builder();
+    if (f === 'duna' || f === 'unie') wheels(h, lod, st, [-1.5, 0, 1.5], 1.12, 0.55); else tracks(h, lod, { x: 1.15, w: 0.5, h: 0.8, len: 4.1, color: st.dark });
+    h.box(2.0, 0.65, 4.1, 0, 0.98, 0, st.body, { tx: 0.9, tz: 0.9 }); h.box(1.6, 0.4, 0.9, 0, 1.45, 1.3, TEAM, { tx: 0.85, tz: 0.7, sz: -0.1 });
+    t.cyl(0.8, 0.7, 0.4, lod ? 7 : 12, 0, 0.2, 0, st.dark); t.box(1.0, 0.6, 1.1, 0, 0.6, -0.1, st.body, { tx: 0.8 }); t.box(0.8, 0.12, 0.8, 0, 0.95, -0.1, TEAM);
+    both((s) => { t.box(0.4, 0.55, 0.95, s * 0.78, 0.62, 0.05, st.metal); for (const y of lod < 2 ? [0.48, 0.76] : [0.62]) t.cyl(0.075, 0.065, 1.7, lod ? 4 : 7, s * 0.78, y + 0.42, 1.15, st.dark, { axis: 'z', rx: -0.38 }); });
+    if (lod === 0) { t.cyl(0.05, 0.05, 0.6, 5, 0, 1.25, -0.5, st.dark); t.box(1.0, 0.4, 0.08, 0, 1.6, -0.5, st.metal, { rx: 0.25 }); }
+    return { hull: h, turret: t, at: [0, 1.25, -0.5], muzzle: [0, 1.4, 1.9] };
+  };
+}
+// Vrtulník: trup míří dopředu, "věž" je točící se rotor.
+function heli(f) {
+  const st = LOOK[f];
+  return (lod) => {
+    const h = new Builder(), t = new Builder(), n = lod === 0 ? 10 : 6;
+    h.box(1.25, 1.15, 3.1, 0, 0, 0.4, st.body, { tx: 0.75, tz: 0.82 }); h.box(0.95, 0.7, 1.0, 0, 0.12, 1.75, '#1d2a30', { tx: 0.7, tz: 0.5, sz: -0.2 }); h.box(1.32, 0.26, 2.4, 0, -0.12, 0.2, TEAM);
+    h.box(0.4, 0.45, 2.7, 0, 0.22, -2.4, st.body, { tz: 1 }); h.box(0.12, 1.15, 0.7, 0, 0.75, -3.6, TEAM, { tz: 0.6, sz: -0.2 }); h.cyl(0.55, 0.55, 0.06, n, 0.2, 0.62, -3.55, st.dark, { axis: 'x' });
+    const wing = f === 'imperium' ? 1.5 : f === 'unie' ? 1.7 : 1.35;
+    both((s) => { h.box(wing, 0.14, 0.75, s * (0.5 + wing / 2), -0.1, 0.05, f === 'unie' ? TEAM : st.metal, { rz: s * (f === 'unie' ? 0.18 : -0.08) }); h.cyl(0.24, 0.24, 1.1, n, s * (0.35 + wing), -0.3, 0.1, st.dark, { axis: 'z' }); if (lod === 0) h.box(0.1, 0.1, 2.2, s * 0.6, -0.95, 0.2, st.dark); });
+    h.cyl(0.16, 0.16, 0.5, 6, 0, 0.75, 0.1, st.dark);
+    for (let i = 0; i < 2; i++) t.box(0.3, 0.05, 6.4, 0, 0, 0, '#2c3034', { ry: (i * Math.PI) / 2 }); t.cyl(0.24, 0.24, 0.2, 7, 0, 0, 0, st.metal);
+    return { hull: h, turret: t, at: [0, 1.05, 0.1], muzzle: [0, -0.3, 1.2], spin: true };
+  };
+}
+for (const f of Object.keys(LOOK)) { MODELS['strelec_' + f] = soldier(f, false); MODELS['raketak_' + f] = soldier(f, true); MODELS['dzip_' + f] = jeep(f); MODELS['protiletadlo_' + f] = flak(f); MODELS['vrtulnik_' + f] = heli(f); }
 
 export function buildModel(type) {
-  const lods = [0, 1, 2].map((lod) => { const m = MODELS[type](lod); return { hull: m.hull.build(), turret: m.turret.build(), at: m.at, muzzle: m.muzzle }; });
-  return { lods, at: lods[0].at, muzzle: lods[0].muzzle };
+  const lods = [0, 1, 2].map((lod) => { const m = MODELS[type](lod); return { hull: m.hull.build(), turret: m.turret.build(), at: m.at, muzzle: m.muzzle, spin: !!m.spin }; });
+  return { lods, at: lods[0].at, muzzle: lods[0].muzzle, spin: lods[0].spin };
 }
 
 // Materiál, který míchá pevné barvy modelu s barvou hráče.

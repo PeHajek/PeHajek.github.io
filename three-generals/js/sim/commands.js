@@ -1,7 +1,7 @@
 // Ověření příkazů od hráčů. Hostitel nikdy nevěří tomu, co přijde ze sítě.
 import { HALF } from './map.js';
 import { BUILDINGS, TECHS, UNITS } from './data.js';
-import { build, train, cancel, research, sell } from './economy.js';
+import { build, train, cancel, research, sell, repair } from './economy.js';
 
 const POINT = new Set(['move', 'amove', 'patrol']);
 
@@ -14,6 +14,9 @@ const BASE = {
   cancel: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Number.isInteger(c.i) && cancel(w, b, c.i); },
   tech: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Object.hasOwn(TECHS, c.t) && research(w, b, c.t); },
   sell: (w, o, c) => { const b = mine(w, o, c.id); return !!b && sell(w, b); },
+  fix: (w, o, c) => { const b = mine(w, o, c.id); return !!b && repair(w, b); },
+  // Vzdát se smí každý jen sám za sebe (owners pak obsahuje i svěřené armády, proto první místo)
+  giveup: (w, o) => { const p = w.player([...o][0]); if (!p || p.out) return false; w.eliminate(p); return true; },
   rally: (w, o, c) => { const b = mine(w, o, c.id); if (!b || !inMap(c)) return false; b.rally = { x: c.x, z: c.z }; return true; },
   give: (w, o, c) => {
     if (!o.has(c.o) || c.o === c.to) return false;
@@ -42,7 +45,10 @@ export function applyCommand(world, owners, cmd) {
   }
   if (cmd.k === 'attack') {
     const t = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null;
-    if (!t || t.team === units[0].team || !world.visible(units[0].team, t)) return false;
+    const team = units[0].team, known = world.fog?.get(team)?.known.get(cmd.t);
+    // Budova z paměti, která už nestojí: dojeď se na místo podívat.
+    if (!t && known) { world.order(units, { k: 'amove', x: known.x, z: known.z }); return true; }
+    if (!t || t.team === team || !(world.visible(team, t) || known)) return false;
     world.order(units, { k: 'attack', t: t.id });
     return true;
   }

@@ -46,12 +46,12 @@ const randomCode = () => {
 
 const NET_ERRORS = new Set(['network', 'server-error', 'socket-error', 'socket-closed']);
 
-// Hostitel otevře místnost. Vrátí { code, close }.
-export function openRoom(onLink) {
+// Hostitel otevře místnost. Vrátí { code, close }. want = kód z uložené hry, aby spoluhráčům platil starý odkaz.
+export function openRoom(onLink, want = '') {
   return new Promise((resolve, reject) => {
     let tries = 0, peer, closed = false;
     const attempt = () => {
-      const code = randomCode(); let ready = false;
+      const code = want && tries < 3 ? want : randomCode(); let ready = false;
       peer = new window.Peer(ROOM_PREFIX + code, peerOptions());
       peer.on('open', () => { if (!ready) { ready = true; resolve({ code, close: () => { closed = true; peer.destroy(); } }); } });
       peer.on('connection', (c) => c.on('open', () => onLink(wrapPeer(c))));
@@ -60,7 +60,7 @@ export function openRoom(onLink) {
       peer.on('error', (e) => {
         if (ready) return;
         peer.destroy();
-        if (e.type === 'unavailable-id' && ++tries < 5) attempt();
+        if (e.type === 'unavailable-id' && ++tries < 8) setTimeout(attempt, want && tries < 3 ? 1200 : 0);
         else reject(new Error(NET_ERRORS.has(e.type) ? 'offline' : e.type));
       });
     };

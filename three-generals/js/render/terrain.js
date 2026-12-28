@@ -1,5 +1,6 @@
 // Terén, voda, stromy a skály.
 import * as THREE from 'three';
+import { fogged } from './warfog.js';
 import { EXT, CELL, HALF, WATER_Y, noise } from '../sim/map.js';
 
 function detailTexture() {
@@ -41,11 +42,11 @@ export function buildTerrain(map) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const ground = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTexture() }));
+  const ground = new THREE.Mesh(g, fogged(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTexture() })));
   ground.receiveShadow = true; group.add(ground);
 
   const water = new THREE.Mesh(new THREE.CircleGeometry(34, 40).rotateX(-Math.PI / 2),
-    new THREE.MeshStandardMaterial({ color: '#2f7f92', roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.82 }));
+    fogged(new THREE.MeshStandardMaterial({ color: '#2f7f92', roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.82 })));
   water.position.y = WATER_Y; water.receiveShadow = true; group.add(water);
 
   addDecor(group, map);
@@ -76,7 +77,7 @@ function addDecor(group, map) {
     else if (solid && rnd() > 0.6) spots.stone.push([x, h, z]);
     else if (!solid && wood > 0.56 && rnd() > 0.72 && map.starts.every((s) => Math.hypot(x - s.x, z - s.z) > 28)) spots.bush.push([x, h, z]);
   }
-  const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+  const mat = fogged(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
   for (const [k, geo, base] of [['pine', pine, 0.8], ['bush', bush, 0.8], ['stone', stone, 0.7]]) {
     const im = new THREE.InstancedMesh(geo, mat, spots[k].length);
     spots[k].forEach(([x, y, z], i) => { const s = base * (0.7 + rnd() * 0.8); im.setMatrixAt(i, m.compose(new THREE.Vector3(x, y - 0.1, z), q.setFromAxisAngle(up, rnd() * 6.3), new THREE.Vector3(s, s * (0.85 + rnd() * 0.3), s))); });

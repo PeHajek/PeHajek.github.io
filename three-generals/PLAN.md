@@ -4,18 +4,18 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 28. 12. 2026, verze hry 0.2.0 (nahrána na web 28. 12. 2026), větev `three-generals`.
+Aktualizováno 28. 12. 2026, verze hry 0.3.0 (na webu je zatím 0.2.0), větev `three-generals`.
 
 ```
-Etapa 2  [####################] 100 %   (čeká na test u hráčů)
-Celá hra [#######-------------]  35 %
+Etapa 3  [####################] 100 %   (čeká na test u hráčů)
+Celá hra [############--------]  60 %
 ```
 
 | Etapa | Váha | Stav |
 |---|---|---|
 | 1. Místnost, 3D mapa, tanky, synchronizace | 15 % | hotovo, potvrzeno zadavatelem |
-| 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | hotovo, čeká na test hráčů |
-| 3. Plný boj, mlha války, Impérium, ukládání | 25 % | nezačato |
+| 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | hotovo, na webu |
+| 3. Plný boj, mlha války, Impérium, ukládání | 25 % | hotovo, čeká na test hráčů a nahrání na web |
 | 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | nezačato |
 | 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | nezačato |
 
@@ -75,37 +75,73 @@ Celá hra [#######-------------]  35 %
 - [x] 24. Výkon s 200 jednotkami a budovami
 - [x] 25. Vyvážení a délka bitev
 
+## Etapa 3: úkoly
+
+- [x] 1. Srozumitelnější názvy jednotek a budov
+- [x] 2. Pravidla šesti bojových druhů a čtyř frakcí
+- [x] 3. Protitahy zbraní a pancířů
+- [x] 4. Létání vrtulníků přes skály
+- [x] 5. Naváděné střely a protiletadlová obrana
+- [x] 6. Kasárna, letiště a protiletadlová věž
+- [x] 7. Oprava budov
+- [x] 8. Mlha války u hostitele, každý dostane jen to, co vidí jeho tým
+- [x] 9. Mlha u hráče, paměť zahlédnutých budov
+- [x] 10. Počítač hraje podle toho, co vidí, a dělá průzkum
+- [x] 11. Složení armády podle frakce a podle soupeře
+- [x] 12. Impérium postupuje v široké řadě po krocích
+- [x] 13. Výhra, prohra, vzdání se, sledování po porážce
+- [x] 14. Uložení a načtení celé bitvy
+- [x] 15. Návrat více hráčů do uložené hry pod stejným kódem
+- [x] 16. Testy logiky a sítě
+- [x] 17. Modely pěchoty, džípů, protiletadlových vozů a vrtulníků
+- [x] 18. Modely tří nových budov
+- [x] 19. Efekty zbraní: kulky, rakety, palba na letadla
+- [x] 20. Obraz mlhy na bojišti i náhledové mapě
+- [x] 21. Nabídka výroby na klávese T
+- [x] 22. Obrazovky ukládání, porážky a konce bitvy
+- [x] 23. Testy s 1, 2 a 3 okny včetně mlhy a ukládání
+- [x] 24. Vyvážení a délka bitev
+- [x] 25. Výkon s 200 jednotkami všech druhů
+
 ## Rozhodnutí
 
 - **Rozdělení kódu:** `js/sim` je logika (bez obrazu a sítě), `js/net` síť, `js/render` obraz, `js/ui` ovládání. Hra jednoho hráče používá stejného hostitele jako síťová, jen s místním spojením.
 - **Hostitel počítá vše** 20x za sekundu a klientům posílá 10x za sekundu jen změny. Klient zobrazuje hru o 150 ms pozadu, hostitel o 70 ms, aby byl pohyb plynulý.
-- **Kdo co vidí:** každý klient má vlastní filtr (`world.visible`). Zatím pouští vše, mlha války přijde v etapě 3.
+- **Kdo co vidí:** hostitel posílá každému jen to, co vidí jeho tým. Cizí budovy zůstávají v paměti tak, jak byly viděny naposledy. Počítačový velitel má stejnou mlhu jako hráč.
+- **Názvy** jsou obecné vojenské výrazy (Střelec, Bojový tank, Rafinerie), aby byly hned jasné. Konkrétní jména z jiných her se nepoužívají kvůli požadavku na původnost.
+- **Protitahy:** raketometčík ničí tanky, tank vozidla, džíp pěchotu, vrtulník vozidla. Na vrtulník střílí jen raketometčík, protiletadlový vůz a protiletadlová věž.
+- **Poslední budovy:** kdo má po 2 minutách nejvýš 2 budovy a méně než 5 bojových jednotek, je vidět všem, aby se nemusel hledat.
+- **Ukládání** dělá jen hostitel: samo každých 30 s, ručně klávesou U (5 míst) a do souboru. Spoluhráči se vrátí stejným kódem. Hra po načtení počká, až se připojí.
+- **Impérium** má na střední obtížnost trochu slabší příjem než jeden hráč (0,88) a s počtem hráčů sílí (1,08 a 1,38).
+- **Posádka:** počítač nechává při útoku část jednotek doma. Bez ní bitvy končily po 6 minutách.
 - **Skryté okno:** čas hry odměřuje samostatné vlákno (`js/net/tick-worker.js`), které prohlížeč nezpomaluje.
 - **TURN server** pro hru přes přísné sítě se doplní do `ICE_SERVERS` v `js/net/config.js`.
 - **Seznámení hráčů** zajišťuje veřejný server PeerJS zdarma. Samotná hra pak běží přímo mezi počítači.
 - **Mapa** je čtyřnásobně souměrná, tedy férová. Impérium začíná v jednom rohu.
 - **Ovládání** je laděné pro trackpad: dva prsty posouvají, roztažení přibližuje. Pro myš je přepínač v Nastavení.
 - **Vyvážení tanků:** 5 na 5 vychází každá dvojice frakcí mezi 25 a 75 % výher.
-- **Surovina** se jmenuje iridium. Zásoby rostou s počtem hráčů a naleziště se vyčerpají.
+- **Surovina** se jmenuje krystaly. Zásoby rostou s počtem hráčů a naleziště se vyčerpají.
 - **Prohra:** tým prohrává, když přijde o všechny budovy. Velitelství jde postavit znovu, dokud stojí jiná budova.
 - **Energie:** při nedostatku se zpomalí výroba, stavba i výzkum a věže nestřílí. Elektrárna se staví vždy plnou rychlostí.
-- **Zpracovnu** jde postavit i daleko od základny, když naleziště drží vlastní tank. Tím se dobývají další naleziště.
+- **Rafinerii** jde postavit i daleko od základny, když naleziště drží vlastní tank. Tím se dobývají další naleziště.
 - **Velitelství** dává malý stálý příjem, aby nikdo neuvízl úplně bez peněz.
 - **Každý sám ve třech:** rohy se losují a prostřední hráč dostane o 1000 víc, protože má soupeře z obou stran.
-- **Peníze a výrobu** vidí po síti jen jejich majitel, budovy zatím všichni (mlha přijde v etapě 3).
+- **Peníze a výrobu** vidí po síti jen jejich majitel, budovy podle mlhy.
 - **Ceny tanků:** Unie dražší, Duna levnější. Jemné vyvážení patří do etapy 4.
 - Knihovny jsou uložené v `lib/`. Hra nic nestahuje odjinud.
 - **Plán není na webu:** hlavička `published: false` na začátku tohoto souboru ho z webu vynechá. Neodstraňovat. V repozitáři na GitHubu čitelný je.
 
 ## Známé chyby a omezení
 
-- Když hostitel zavře nebo obnoví stránku, bitva končí. Ukládání přijde v etapě 3.
+- Když hostitel zavře nebo obnoví stránku, musí hru znovu otevřít přes „Pokračovat v uložené bitvě“. Může chybět nejvýš posledních 30 sekund, pokud prohlížeč spadne.
 - Vyzkoušeno jen v Chromu na jednom Macu (M1), Safari a tři skutečné Macy zatím ne.
 - Bez TURN serveru se počítače v některých sítích (hotel, škola, wifi pro hosty) nemusí spojit.
 - Po nahrání nové verze na web může prohlížeč až 10 minut používat starou. Hra rozdílné verze pozná a odmítne je spojit.
-- Počítač staví, těží a útočí ve vlnách, ale vidí celou mapu, nekombinuje útoky a nestahuje se. Lepší bude v etapách 3 a 4.
-- Bitvy počítačů trvají většinou 10–20 minut, cílem je 20–40. Doladí se s dalšími jednotkami. Skutečné hraní lidí změřeno nebylo.
-- Budovy nejdou opravit. Každá frakce má zatím jen jeden tank a sběrač, chybí pěchota a letectvo.
+- Počítač nekombinuje útoky z více stran a neumí ustupovat. Chytřejší bude v etapě 4.
+- Bitvy počítačů trvají většinou 16–28 minut (nejkratší 9, některé přes 40), cílem je 20–40. Skutečné hraní lidí změřeno nebylo.
+- V bitvách počítačů je Dynastie silnější než Duna (6:2) a Unie než Duna (7:2). Jemné vyvážení patří do etapy 4.
+- Frakce se zatím liší vzhledem, cenou, rychlostí a výdrží, ne zvláštními schopnostmi (etapa 4).
+- Uložená hra z jedné verze nemusí jít načíst v jiné verzi.
 - Zvuky, hlášky a výuka chybí (etapa 5).
 - Úplně první načtení hry potřebuje internet, i pro jednoho hráče.
 
@@ -115,17 +151,18 @@ Ve složce `tests/` (jednou předem `npm install`):
 
 | Příkaz | Co ověří |
 |---|---|
-| `node logika.mjs` | pohyb, boj, příkazy, všechna složení bitev |
+| `node logika.mjs` | pohyb, boj, protitahy, mlha, ukládání, příkazy, všechna složení bitev |
 | `node vyvazeni.mjs` | vyrovnanost tanků |
 | `node sit.mjs` | místnost, výpadky, shodu stavu |
 | `node okna.mjs` | 1, 2 a 3 okna prohlížeče |
+| `node okna.mjs mlha` a `ulozeni` | mlha, výroba, vzdání se; ukládání a návrat do hry |
 | `node okna.mjs dva verejny` | spojení přes skutečný internetový server |
 | `node skryte.mjs` | běh ve skryté kartě |
 | `node okna.mjs zakladna` | stavění, těžba a výroba ve 3 oknech |
 | `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
 | `node vykon.mjs` | plynulost s 200 jednotkami |
 
-Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva bez základen), `?lag=200` (umělé zpoždění v ms). Místní spuštění: `node tests/server.mjs 8080`.
+Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva bez základen), `?mlha=0` (bez mlhy, jen u hostitele), `?lag=200` (umělé zpoždění v ms). Místní spuštění: `node tests/server.mjs 8080`.
 
 ## Celé zadání
 

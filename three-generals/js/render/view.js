@@ -5,7 +5,10 @@ import { buildTerrain } from './terrain.js';
 import { UnitsView } from './units.js';
 import { Effects } from './effects.js';
 import { BuildingsView } from './buildings.js';
-import { BUILDINGS, BUILDING_KEYS } from '../sim/data.js';
+import { BUILDINGS, BUILDING_KEYS, UNITS, ALTITUDE } from '../sim/data.js';
+import { WEAPONS, unpackWreck } from '../net/snapshot.js';
+import { cellAt } from '../sim/fog.js';
+import { updateFog } from './warfog.js';
 
 export class View {
   constructor(canvas) {
@@ -57,7 +60,7 @@ export class View {
 
   // ---- Převody mezi obrazovkou a mapou ----
   screen(x, y, z) { const v = this.tmp.set(x, y, z).project(this.camera); return { x: (v.x + 1) / 2 * this.size.w, y: (1 - v.y) / 2 * this.size.h, ok: v.z < 1 }; }
-  unitScreen(u) { return this.screen(u.x, this.map.heightAt(u.x, u.z) + 1.1, u.z); }
+  unitScreen(u) { return this.screen(u.x, u.def.air ? u.view?.y ?? this.units.flightY(u) : this.map.heightAt(u.x, u.z) + 1.1, u.z); }
   ground(mx, my) {
     this.ray.setFromCamera({ x: (mx / this.size.w) * 2 - 1, y: 1 - (my / this.size.h) * 2 }, this.camera); const { origin: o, direction: d } = this.ray.ray;
     if (d.y > -0.02) return null;
@@ -87,9 +90,10 @@ export class View {
       if (cw.wrecks.length !== this.wreckN || cw.version !== this.wreckV) { this.wreckN = cw.wrecks.length; this.wreckV = cw.version; this.units.setWrecks(cw.wrecks); }
       this.base.setRubble(cw.rubble); this.base.ores(cw.deposits);
     }
+    updateFog(cw?.fog || null, dt); this.fx.lit = cw?.fog ? (x, z) => cw.fog.now[cellAt(x, z)] === 1 : null;
     this.units.update(units, this.camera, dt, state, this.size);
     this.base.update(cw ? [...cw.blds.values()] : [], this.camera, dt, state, this.fx, !!cw?.paused);
-    if (cw && !cw.paused) for (const u of units) if (u.speed > 2 && u.view.vis && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 2.6; this.fx.dust(u.x - Math.sin(u.h) * 2, u.z - Math.cos(u.h) * 2); }
+    if (cw && !cw.paused) for (const u of units) if (u.speed > 2 && u.view.vis && !u.def.air && !u.def.walk && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 2.6; this.fx.dust(u.x - Math.sin(u.h) * 2, u.z - Math.cos(u.h) * 2); }
     for (const m of this.marks) if (m.visible) { m.t += dt; const k = m.t / 0.55; if (k >= 1) m.visible = false; else { const s = 2.6 - k * 1.7; m.scale.set(s, 1, s); m.material.opacity = 1 - k * k; } }
     if (!cw?.paused) this.fx.update(dt, (this.size.h * this.ratio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
     this.renderer.render(this.scene, this.camera); this.adapt(dt);
@@ -97,12 +101,17 @@ export class View {
   event(e, cw) {
     if (e[0] === 's') {
       const u = cw.units.get(e[1]) || cw.blds.get(e[1]), p = u?.view?.m.lengthSq() ? u.view.m.clone() : new THREE.Vector3(e[2] / 10, this.map.heightAt(e[2] / 10, e[3] / 10) + 1.8, e[3] / 10);
-      const x = e[4] / 10, z = e[5] / 10, d = Math.hypot(x - p.x, z - p.z) || 1; if (u?.view) u.view.kick = 1;
-      this.fx.muzzle(p, (x - p.x) / d, (z - p.z) / d, u?.type === 'buvol'); this.fx.shell(p, x, z, e[6] / 1000);
-    } else if (e[0] === 'h') this.fx.hit(e[1] / 10, e[2] / 10, e[3] > 0);
+      const x = e[4] / 10, z = e[5] / 10, d = Math.hypot(x - p.x, z - p.z) || 1, t = cw.units.get(e[8]); if (u?.view) u.view.kick = 1;
+      this.fx.muzzle(p, (x - p.x) / d, (z - p.z) / d, u?.def.walk || u?.def.role === 'dzip' ? -1 : u?.type === 'tank_dynastie' ? 1 : 0); this.fx.shell(p, x, z, e[6] / 1000, { kind: u?.def.weapon, to: t, y: e[7] ? this.airY(t, x, z) : undefined });
+    } else if (e[0] === 'h') {
+      const x = e[1] / 10, z = e[2] / 10, w = WEAPONS[e[4]], t = cw.units.get(e[3]), y = e[5] ? this.airY(t, x, z) : undefined;
+      if (['kulky', 'kulomet', 'protiletadlo', 'obranaletadel'].includes(w)) this.fx.ping(x, y ?? this.map.heightAt(x, z) + 1.1, z, !!e[5]); else this.fx.hit(x, z, e[3] > 0, y);
+    }
     else if (e[0] === 'r') { const def = BUILDINGS[BUILDING_KEYS[e[2]]], x = e[3] / 10, z = e[4] / 10, b = cw.razed.get(e[1]); cw.razed.delete(e[1]); if (b) this.base.collapse(b, e[5]); if (!e[5]) this.fx.collapse(x, z, def.radius); else for (let i = 0; i < 14; i++) this.fx.dust(x + (Math.random() - 0.5) * def.size * 2, z + (Math.random() - 0.5) * def.size * 2); }
-    else if (e[0] === 'k') { const near = this.focus ? Math.hypot(e[4] / 10 - this.focus.x, e[5] / 10 - this.focus.z) : 0, s = this.fx.shake; this.fx.explode(e[4] / 10, e[5] / 10); if (near > 60) this.fx.shake = s; }
+    else if (e[0] === 'k' && UNITS[unpackWreck(e, 1).type].walk) this.fx.fall(e[4] / 10, e[5] / 10);
+    else if (e[0] === 'k') { const near = this.focus ? Math.hypot(e[4] / 10 - this.focus.x, e[5] / 10 - this.focus.z) : 0, s = this.fx.shake; this.fx.explode(e[4] / 10, e[5] / 10, UNITS[unpackWreck(e, 1).type].air ? this.airY(null, e[4] / 10, e[5] / 10) : undefined); if (near > 60) this.fx.shake = s; }
   }
+  airY(u, x, z) { return u?.view?.fy ?? Math.max(0, this.map.heightAt(x, z)) * 0.75 + ALTITUDE; }
   // Když počítač nestíhá, sniž rozlišení, ne plynulost.
   adapt(dt) {
     if (dt > 0.1) return; this.avg += (dt * 1000 - this.avg) * 0.05;

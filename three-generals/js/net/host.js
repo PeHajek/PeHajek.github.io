@@ -2,6 +2,7 @@
 import { VERSION } from '../version.js';
 import { EMPIRE } from '../sim/data.js';
 import { createBattle } from '../sim/setup.js';
+import { packBattle, unpackBattle } from '../sim/save.js';
 import { applyCommand } from '../sim/commands.js';
 import { STEP } from '../sim/world.js';
 import { Bot } from '../sim/ai.js';
@@ -9,11 +10,12 @@ import { DeltaEncoder } from './snapshot.js';
 import { SNAP_EVERY, DROP_AFTER } from './config.js';
 import { newRoom, setMode, editSlot, editEmpire, editMap, startProblem } from './room.js';
 
+const SAVE_EVERY = 30000; // ms mezi automatickým uložením
 const cleanName = (n) => (typeof n === 'string' ? n.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) : '') || 'Velitel';
 
 export class Host {
-  constructor({ people = 1, tanks = 2, base = true, now = () => performance.now() } = {}) {
-    this.now = now; this.tanks = tanks; this.base = base;
+  constructor({ people = 1, tanks = 2, base = true, fog = base, now = () => performance.now() } = {}) {
+    this.now = now; this.tanks = tanks; this.base = base; this.fog = fog;
     this.room = newRoom(people); this.state = 'lobby';
     this.clients = new Set(); this.tokens = [null, null, null];
     this.battle = null; this.acc = 0; this.lastTick = null; this.steps = 0;
@@ -67,8 +69,8 @@ export class Host {
     if (m.v !== VERSION) return reject('version');
     const slots = this.room.slots, token = typeof m.token === 'string' ? m.token.slice(0, 64) : '', name = cleanName(m.name);
     // Návrat: nejdřív podle osobního klíče okna, pak podle jména, nakonec první opuštěné místo.
-    let i = token ? this.tokens.indexOf(token) : -1;
-    if (i >= 0) {
+    let i = c.link.local ? 0 : token ? this.tokens.indexOf(token) : -1; // hostitel sedí vždy na prvním místě
+    if (c.link.local) { /* místo je dané */ } else if (i >= 0) {
       const old = [...this.clients].find((x) => x !== c && x.slot === i);
       if (old) { this.clients.delete(old); old.link.close(); }
     } else if (this.state === 'play') {
@@ -131,7 +133,7 @@ export class Host {
 
   // ---- Bitva ----
   start() {
-    this.battle = createBattle(this.room, { tanks: this.tanks, base: this.base, seed: (Math.random() * 2 ** 32) >>> 0 });
+    this.battle = createBattle(this.room, { tanks: this.tanks, base: this.base, fog: this.fog, seed: (Math.random() * 2 ** 32) >>> 0 });
     this.state = 'play'; this.userPause = null; this.acc = 0; this.steps = 0; this.control = {};
     this.room.slots.forEach((s, i) => { if (s.type === 'human') this.control[i] = 'human'; if (s.type === 'ai') this.control[i] = 'ai'; });
     this.sendRoom();
@@ -143,8 +145,25 @@ export class Host {
     c.link.send({ k: 'battle', map: this.room.map, players: this.battle.players.map(({ slot, team, faction, color, name, type, start }) => ({ slot, team, faction, color, name: type === 'human' ? this.room.slots[slot].name : name, type, start })) });
     c.link.send(c.enc.encode(this.battle.world, this.owners(c.slot)));
   }
+  // ---- Ukládání ----
+  // Celá bitva i s místností jako prostá data. Klíče hráčů se do souboru nedávají.
+  save(withTokens = true) {
+    if (this.state !== 'play') return null; const w = this.battle.world;
+    return { app: 'three-generals', v: VERSION, at: Date.now(), time: Math.round(w.time), room: JSON.parse(JSON.stringify(this.room)), tokens: withTokens ? [...this.tokens] : [null, null, null], battle: packBattle(this.battle) };
+  }
+  // Pokračuje v uložené bitvě: hra stojí, dokud se nevrátí spoluhráči a někdo nezruší pauzu.
+  load(d) {
+    if (d?.app !== 'three-generals') throw new Error('format');
+    const battle = unpackBattle(d.battle), r = newRoom([1, 2, 3].includes(d.room?.people) ? d.room.people : 1);
+    setMode(r, d.room.mode); if (!Array.isArray(d.room.slots) || d.room.slots.length !== 3) throw new Error('format');
+    d.room.slots.forEach((s, i) => { const t = r.slots[i]; t.type = i === 0 ? 'human' : ['human', 'ai', 'empty'].includes(s.type) ? s.type : 'empty'; editSlot(r, i, { faction: s.faction, team: s.team, difficulty: s.difficulty }, true); if (t.type === 'human') Object.assign(t, { name: cleanName(s.name), lost: true, online: false }); });
+    editEmpire(r, d.room.empire); editMap(r, d.battle.map); r.code = this.room.code;
+    this.room = r; this.battle = battle; this.state = 'play'; this.acc = 0; this.steps = 0; this.control = {}; this.userPause = r.slots[0].name;
+    this.tokens = [0, 1, 2].map((i) => (typeof d.tokens?.[i] === 'string' ? d.tokens[i].slice(0, 64) : null));
+    r.slots.forEach((s, i) => { if (s.type === 'human') { this.control[i] = 'wait'; battle.bots.delete(i); } if (s.type === 'ai') this.control[i] = 'ai'; });
+  }
   toLobby() {
-    this.state = 'lobby'; this.battle = null; this.control = {};
+    this.savedAt = undefined; this.state = 'lobby'; this.battle = null; this.control = {};
     this.room.slots.forEach((s, i) => { if (s.lost) { s.lost = false; s.name = ''; this.tokens[i] = null; } });
     this.sendRoom();
   }
@@ -158,6 +177,7 @@ export class Host {
       if (!c.link.local && now - c.seen > DROP_AFTER) this.leave(c);
     }
     if (this.state !== 'play' || this.isPaused()) { this.acc = 0; return; }
+    if (!this.battle.world.over && now - (this.savedAt ??= now) > SAVE_EVERY) { this.savedAt = now; this.onsave?.(this.save()); }
     this.acc = Math.min(this.acc + dt, STEP * 8); // po uspání počítače nedoháněj minuty
     const { world, bots } = this.battle;
     while (this.acc >= STEP - 1e-6) {
@@ -182,6 +202,7 @@ export class Host {
   sendStatus() {
     this.all({ k: 'status', by: this.userPause, paused: this.isPaused(), waiting: this.waiting(), control: this.control });
   }
-  close() { this.all({ k: 'end' }); for (const c of this.clients) c.link.close(); this.clients.clear(); }
+  // quiet = okno se jen obnovuje; spoluhráči se budou zkoušet vrátit
+  close(quiet = false) { if (!quiet) this.all({ k: 'end' }); for (const c of this.clients) c.link.close(); this.clients.clear(); }
 }
 export { EMPIRE };

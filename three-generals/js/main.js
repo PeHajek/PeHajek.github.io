@@ -6,6 +6,7 @@ import { localPair, openRoom, joinRoom } from './net/link.js';
 import { startTicker } from './net/ticker.js';
 import { CODE_LEN } from './net/config.js';
 import { UNITS, FACTIONS } from './sim/data.js';
+import { writeSave, removeSave, saveManual, saveFile } from './ui/saves.js';
 import { View } from './render/view.js';
 import { homeScreen, lobbyScreen } from './ui/menu.js';
 import { Hud, money } from './ui/hud.js';
@@ -22,6 +23,7 @@ const ERRORS = {
   timeout: ['Spojení se nepodařilo', 'Počítače se nenašly. Zkuste být všichni na stejné wifi a zkontrolujte, že wifi není síť pro hosty.'],
   version: ['Rozdílná verze hry', 'Hostitel má jinou verzi hry. Obnovte stránku u všech (Cmd + R). Pokud to nepomůže, počkejte 10 minut a zkuste to znovu.'],
   full: ['Místnost je plná', 'Všechna místa jsou obsazená.'], running: ['Bitva už běží', 'V této bitvě není volné místo.'],
+  format: ['Uloženou hru nejde načíst', 'Soubor je poškozený, nebo je z jiné verze hry.'],
   host: ['Hostitel ukončil hru', 'Místnost už neexistuje.'], lost: ['Hostitel se neozývá', 'Spojení se nepodařilo obnovit.'],
 };
 
@@ -29,10 +31,10 @@ class App {
   constructor() {
     this.prefs = { name: store.get('name', ''), device: store.get('device', 'trackpad'), edge: store.get('edge', '0') === '1', lag: Number(params.get('lag')) || 0 };
     this.urlCode = cleanCode(params.get('room')); this.view = new View(document.getElementById('scene')); this.input = new Input(this); this.client = null; this.server = null; this.playing = false; this.modal = null; this.locked = null;
-    const s = this.view.map.starts[2]; this.demo = [['strazce', 0, -7.5, 2.5, 0.5], ['buvol', 1, -1.2, -1.8, 0.2], ['jester', 2, 5.2, 2.2, -0.35], ['kovadlina', 3, 1.5, -10, 0.1]].map(([type, owner, x, z, h], i) => ({ id: i + 1, type, owner, def: UNITS[type], x: s.x + x, z: s.z + z, h, th: h - 0.25, hp: 1, maxHp: 1, speed: 0 }));
+    const s = this.view.map.starts[2]; this.demo = [['tank_unie', 0, -7.5, 2.5, 0.5], ['tank_dynastie', 1, -1.2, -1.8, 0.2], ['tank_duna', 2, 5.2, 2.2, -0.35], ['tank_imperium', 3, 1.5, -10, 0.1], ['raketak_unie', 0, -3.4, 3.6, 0.3], ['strelec_dynastie', 1, 2.6, 0.6, 0.1], ['strelec_duna', 2, 1.4, 4.4, -0.2], ['vrtulnik_unie', 0, -11, -9, 0.6]].map(([type, owner, x, z, h], i) => ({ id: i + 1, type, owner, def: UNITS[type], x: s.x + x, z: s.z + z, h, th: h - 0.25, hp: 1, maxHp: 1, speed: 0 }));
     this.home(); this.last = performance.now(); requestAnimationFrame((t) => this.loop(t));
     addEventListener('beforeunload', (e) => { if (this.playing && this.client?.isHost) e.preventDefault(); });
-    addEventListener('pagehide', () => { this.client?.send({ k: 'bye' }); if (this.server) this.server.host.close(); });
+    addEventListener('pagehide', () => { this.autosave(); this.client?.send({ k: 'bye' }); if (this.server) this.server.host.close(this.playing); });
     // Po obnovení stránky se klient sám vrátí do rozehrané hry.
     let back = ''; try { back = sessionStorage.getItem('tg-active') || ''; } catch { /* nic */ } if (back && back === this.urlCode) this.join(back);
   }
@@ -49,11 +51,19 @@ class App {
   error(why) { const [t, d] = ERRORS[why] || ['Něco se nepovedlo', 'Zkus to prosím znovu. (' + why + ')']; this.dialog(t, el('p', {}, d), [btn('Rozumím', () => this.closeModal(true), { class: 'main' })]); }
 
   // ---- Založení a připojení ----
-  async host(people) {
+  // Pokračování v uložené hře (z prohlížeče nebo ze souboru)
+  resume(d) { if (d?.app !== 'three-generals') return this.error('format'); this.closeModal(true); this.host(d.room?.people, d); }
+  autosave() { const h = this.server?.host; if (h?.state === 'play' && !h.battle.world.over) writeSave('auto', h.save()); }
+  saveNow(file) {
+    const h = this.server?.host; if (!this.playing) return; if (!h) return this.toast('Uložit hru může jen hostitel'); if (h.battle?.world.over) return; const d = h.save(!file);
+    if (file) { saveFile(d); this.toast('Hra uložena do souboru ve Stahování'); } else this.toast(saveManual(d) ? 'Hra uložena. Najdeš ji na úvodní obrazovce v Uložených hrách.' : 'Prohlížeč hru neuložil. Zkus uložení do souboru (Esc).');
+  }
+  async host(people, saved) {
     if (this.busy) return; this.busy = true;
-    const host = new Host({ people, tanks: Math.min(70, Math.max(1, Number(params.get('tanky')) || 2)), base: params.get('zaklad') !== '0' }), [a, b] = localPair(); this.server = { host, room: null, stop: null };
+    const host = new Host({ people, tanks: Math.min(70, Math.max(1, Number(params.get('tanky')) || 2)), base: params.get('zaklad') !== '0', ...(params.get('mlha') === '0' ? { fog: false } : {}) }), [a, b] = localPair(); this.server = { host, room: null, stop: null };
     try {
-      if (people > 1) { this.dialog('Otevírám místnost…', el('p', {}, 'Chvilku strpení.'), [], { close: false }); this.server.room = await openRoom((l) => host.addLink(l)); host.room.code = this.server.room.code; this.closeModal(true); }
+      if (saved) { try { host.load(saved); } catch { throw new Error('format'); } } host.onsave = (d) => writeSave('auto', d);
+      if (people > 1) { this.dialog('Otevírám místnost…', el('p', {}, 'Chvilku strpení.'), [], { close: false }); this.server.room = await openRoom((l) => host.addLink(l), cleanCode(saved?.room?.code)); host.room.code = this.server.room.code; this.closeModal(true); }
       host.addLink(a); this.server.stop = startTicker(50, () => host.tick()); await this.enter(async () => b);
     } catch (e) { this.closeModal(true); this.leave(); this.error(e.message); } finally { this.busy = false; }
   }
@@ -68,12 +78,12 @@ class App {
       battle: (m) => this.battle(m), status: () => this.checkDrops(), pings: (p) => { this.pings = p; },
       mark: (m) => { const p = this.client.players.find((q) => q.slot === m.slot); if (!this.playing || !p) return; this.view.mark(m.x, m.z, p.color); this.hud.mini.flash(m.x, m.z, p.color); this.input.alert = { x: m.x, z: m.z }; if (m.slot !== this.client.slot) this.toast(p.name + ' ukazuje místo na mapě (mezerník = podívat se)'); },
       reject: (why) => { this.leave(); this.error(why); }, end: (why) => { this.leave(); this.error(why); },
-      lost: () => { this.locked = 'net'; this.dialog('Spojení se přerušilo', el('p', {}, 'Zkouším se znovu připojit. Hra na tebe počká.'), [btn('Odejít', () => this.leave())], { close: false }); },
+      lost: () => { this.locked = 'net'; this.dialog('Spojení se přerušilo', el('p', {}, 'Zkouším se znovu připojit. Hra počká. Pokud hostitel zavřel stránku, stačí, když ji otevře a zvolí Pokračovat v uložené bitvě.'), [btn('Odejít', () => this.leave())], { close: false }); },
       back: () => { if (this.locked === 'net') { this.locked = null; this.closeModal(true); } },
     } })); await c.open();
   }
   homeView() { const s = this.view.map.starts[2]; this.view.orbit = { x: s.x - 3, z: s.z - 2, r: 27, h: 8, a: 0.25 }; this.view.reset(Object.entries(FACTIONS).map(([, f], slot) => ({ slot, color: f.color }))); }
-  leave() { this.client?.close(); this.client = null; if (this.server) { this.server.stop?.(); this.server.host.close(); const r = this.server.room; setTimeout(() => r?.close(), 200); this.server = null; } this.locked = null; this.input.reset(); this.closeModal(true); this.setUrl(''); this.home(); }
+  leave() { this.autosave(); this.client?.close(); this.client = null; if (this.server) { this.server.stop?.(); this.server.host.close(); const r = this.server.room; setTimeout(() => r?.close(), 200); this.server = null; } this.locked = null; this.input.reset(); this.closeModal(true); this.setUrl(''); this.home(); }
   async copyLink(b) {
     const u = new URL(location.href); u.search = ''; u.searchParams.set('room', this.client.room.code); const sig = params.get('signal'); if (sig) u.searchParams.set('signal', sig); let ok = false; try { await navigator.clipboard.writeText(u.href); ok = true; } catch { /* níže */ }
     if (ok) { b.textContent = 'Zkopírováno'; return; } this.dialog('Odkaz do místnosti', el('input', { type: 'text', value: u.href, readOnly: true, onfocus: (e) => e.target.select() }), [btn('Zavřít', () => this.closeModal(true))]);
@@ -81,7 +91,7 @@ class App {
 
   // ---- Bitva ----
   battle(m) {
-    const again = this.playing; this.playing = true; this.pings = null; this.shownEnd = false; if (!again) this.closeModal(true); this.view.orbit = null; this.view.setMap(m.map); this.view.reset(m.players); if (!again) this.input.reset(); this.hud = new Hud(this); this.screen(this.hud.root);
+    const again = this.playing; this.playing = true; this.pings = null; this.shownEnd = this.shownOut = false; if (!again) this.closeModal(true); this.view.orbit = null; this.view.setMap(m.map); this.view.reset(m.players); if (!again) this.input.reset(); this.hud = new Hud(this); this.screen(this.hud.root);
     const me = m.players.find((p) => p.slot === this.client.slot); if (me && !again) this.view.jump(me.start.x * 0.88, me.start.z * 0.88, 74);
   }
   toast(t) { this.hud?.toast(t); }
@@ -97,19 +107,23 @@ class App {
     if (this.locked === 'net') return; this.locked = 'drop'; const slot = w[0], name = c.room.slots[slot].name || 'Hráč';
     if (!c.isHost) return this.dialog('Výpadek: ' + name, el('p', {}, 'Hra stojí. Hostitel rozhodne, co dál.'), [btn('Skrýt', () => this.closeModal(true))]);
     const team = c.room.slots[slot].team, pick = (choice) => c.send({ k: 'drop', slot, choice }), allies = c.room.slots.map((s, i) => ({ s, i })).filter(({ s, i }) => i !== slot && s.online && s.team === team);
-    this.dialog('Výpadek: ' + name, el('p', {}, 'Hra stojí. Až se vrátí, dostane svou armádu zpět. Stačí, když znovu otevře stejný odkaz.'), [btn('Počkat', () => { this.closeModal(true); this.waitNote(slot, name); }, { class: 'main', id: 'pockat' }), btn('Předat počítači', () => pick('ai'), { id: 'predat-ai' }), ...allies.map(({ s, i }) => btn('Předat: ' + s.name, () => pick(i), { 'data-ally': i }))], { close: false });
+    this.dialog('Výpadek: ' + name, el('p', {}, 'Hra stojí. Až se vrátí, dostane svou armádu zpět. Stačí, když znovu otevře odkaz do místnosti nebo zadá kód ', el('b', { id: 'kod-navrat' }, c.room.code), '.'), [btn('Počkat', () => { this.closeModal(true); this.waitNote(slot, name); }, { class: 'main', id: 'pockat' }), btn('Kopírovat odkaz', (e) => this.copyLink(e.target)), btn('Předat počítači', () => pick('ai'), { id: 'predat-ai' }), ...allies.map(({ s, i }) => btn('Předat: ' + s.name, () => pick(i), { 'data-ally': i }))], { close: false });
   }
   waitNote(slot, name) { const n = el('div.note', { vars: { top: '140px', 'z-index': 2 } }, `Čekáme na hráče ${name}. `, btn('Rozhodnout jinak', () => { n.remove(); this.checkDrops(); })); this.hud.root.append(n); const t = setInterval(() => { if (!this.client?.status.waiting.includes(slot)) { n.remove(); clearInterval(t); } }, 300); }
   showEnd() {
     const c = this.client, o = c.world.over, me = c.players.find((p) => p.slot === c.slot), win = o.team === me.team;
-    const rows = c.players.map((p) => { const s = o.stats.find((x) => x.slot === p.slot) || { kills: 0, lost: 0, razed: 0 }; return el('tr', {}, el('td', {}, p.name), el('td', {}, FACTIONS[p.faction].name), el('td.num', {}, s.kills), el('td.num', {}, s.lost), el('td.num', {}, s.razed)); });
-    this.dialog(o.team === 0 ? 'Remíza' : win ? 'Vítězství!' : 'Porážka', el('div', {}, el('table', {}, el('tr', {}, el('th', {}, 'Velitel'), el('th', {}, 'Frakce'), el('th.num', {}, 'Zničil'), el('th.num', {}, 'Ztratil'), el('th.num', {}, 'Zboural')), rows)), [c.isHost && btn('Zpět do místnosti', () => c.send({ k: 'lobby' }), { class: 'main', id: 'do-mistnosti' }), btn('Prohlédnout bojiště', () => this.closeModal(true)), btn('Odejít', () => this.leave())]);
+    const rows = c.players.map((p) => { const s = o.stats.find((x) => x.slot === p.slot) || { kills: 0, lost: 0, razed: 0, earned: 0, made: 0 }; return el('tr', {}, el('td', {}, p.name), el('td', {}, FACTIONS[p.faction].name), el('td.num', {}, s.kills), el('td.num', {}, s.lost), el('td.num', {}, s.razed), el('td.num', {}, s.made), el('td.num', {}, money(s.earned))); });
+    const min = Math.floor(o.time / 60), text = o.team === 0 ? 'Nikdo nepřežil.' : win ? 'Všechny nepřátelské základny jsou zničené.' : 'Tvůj tým přišel o všechny budovy.'; if (this.server) removeSave('auto');
+    this.dialog(o.team === 0 ? 'Remíza' : win ? 'Vítězství!' : 'Porážka', el('div', { vars: { display: 'grid', gap: '14px' } }, el('p', {}, `${text} Bitva trvala ${min}:${String(Math.floor(o.time % 60)).padStart(2, '0')}.`), el('table', {}, el('tr', {}, el('th', {}, 'Velitel'), el('th', {}, 'Frakce'), el('th.num', {}, 'Zničil'), el('th.num', {}, 'Ztratil'), el('th.num', {}, 'Zboural'), el('th.num', {}, 'Vyrobil'), el('th.num', {}, 'Vytěžil')), rows)), [c.isHost && btn('Zpět do místnosti', () => c.send({ k: 'lobby' }), { class: 'main', id: 'do-mistnosti' }), btn('Prohlédnout bojiště', () => this.closeModal(true)), btn('Odejít', () => this.leave())]);
   }
+  // Moje armáda padla, ale bitva ostatních pokračuje.
+  showOut() { const c = this.client; this.dialog('Porážka', el('p', {}, 'Tvoje základna i armáda padly, bitva ale pokračuje. Teď vidíš celou mapu.'), [btn('Sledovat bitvu', () => this.closeModal(true), { class: 'main', id: 'sledovat' }), c.isHost && btn('Ukončit bitvu', () => c.send({ k: 'lobby' })), btn('Odejít', () => this.leave())]); }
+  confirmGiveUp() { this.dialog('Vzdát se?', el('p', {}, 'Tvoje základna i armáda budou zničeny. Spojenci hrají dál.'), [btn('Bojovat dál', () => this.closeModal(true), { class: 'main' }), btn('Vzdát se', () => { this.client.command({ k: 'giveup' }); this.closeModal(true); }, { id: 'vzdat-ano' })]); }
   showMenu() {
-    const c = this.client; this.dialog('Menu', el('p', {}, this.server?.room ? 'Hra běží dál. Zastavíš ji klávesou P.' : 'Hru zastavíš klávesou P.'), [btn('Zpět do boje', () => this.closeModal(true), { class: 'main' }), btn('Ovládání', () => this.showHelp()), btn('Nastavení', () => this.showSettings()), c.isHost && btn('Ukončit bitvu', () => c.send({ k: 'lobby' })), btn('Odejít ze hry', () => this.leave())]);
+    const c = this.client; this.dialog('Menu', el('p', {}, this.server?.room ? 'Hra běží dál. Zastavíš ji klávesou P.' : 'Hru zastavíš klávesou P.'), [btn('Zpět do boje', () => this.closeModal(true), { class: 'main' }), c.isHost && btn('Uložit hru (U)', () => { this.closeModal(true); this.saveNow(); }, { id: 'ulozit' }), c.isHost && btn('Uložit do souboru', () => { this.closeModal(true); this.saveNow(true); }, { id: 'ulozit-soubor' }), btn('Ovládání', () => this.showHelp()), btn('Nastavení', () => this.showSettings()), !c.world.over && !c.world.out.has(c.slot) && btn('Vzdát se', () => this.confirmGiveUp(), { id: 'vzdat' }), c.isHost && btn('Ukončit bitvu', () => c.send({ k: 'lobby' })), btn('Odejít ze hry', () => this.leave())]);
   }
   showHelp() {
-    const R = [['Vybrat tanky', 'klik nebo tažení, dvojklik vybere stejné, Shift přidává'], ['Vybrat vše', 'Q'], ['Přesun nebo útok', 'klik dvěma prsty (pravé tlačítko)'], ['Postup s útokem', 'A a klik'], ['Přesun', 'M a klik'], ['Hlídka', 'H a klik'], ['Stop', 'S'], ['Stavět', 'E a číslo budovy'], ['Vyrobit tank, sběrač', 'T, R'], ['Ukázat továrnu, výzkum', 'C, V'], ['Zkoumat', 'J, K, L (když je vybraný výzkum)'], ['Zbourat vybranou budovu', 'dvakrát ⌫'], ['Shromaždiště', 'vyber budovu a klikni dvěma prsty do mapy'], ['Poslat peníze, dát značku', 'D, G (se spojencem)'], ['Uložit skupinu', 'Shift + 1 až 9'], ['Vybrat skupinu', '1 až 9, dvakrát rychle = ukázat'], ['Posun mapy', 'dva prsty na trackpadu nebo šipky'], ['Přiblížení', 'roztažení dvěma prsty nebo + a −'], ['Ukázat své jednotky', 'B'], ['Kde se bojuje', 'mezerník'], ['Pauza', 'P'], ['Celá obrazovka', 'F'], ['Tato nápověda', 'N'], ['Zrušit, menu', 'Esc']];
+    const R = [['Vybrat jednotky', 'klik nebo tažení, dvojklik vybere stejné, Shift přidává'], ['Vybrat vše', 'Q'], ['Přesun nebo útok', 'klik dvěma prsty (pravé tlačítko)'], ['Postup s útokem', 'A a klik'], ['Přesun', 'M a klik'], ['Hlídka', 'H a klik'], ['Stop', 'S'], ['Stavět', 'E a číslo budovy'], ['Vyrábět', 'T a číslo jednotky'], ['Vyrobit sběrač', 'R'], ['Ukázat kasárna, továrnu, letiště', 'C (opakovaně)'], ['Ukázat výzkum', 'V'], ['Opravit vybranou budovu', 'O'], ['Zkoumat', 'J, K, L (když je vybraný výzkum)'], ['Zbourat vybranou budovu', 'dvakrát ⌫'], ['Shromaždiště', 'vyber budovu a klikni dvěma prsty do mapy'], ['Poslat peníze, dát značku', 'D, G (se spojencem)'], ['Uložit skupinu', 'Shift + 1 až 9'], ['Vybrat skupinu', '1 až 9, dvakrát rychle = ukázat'], ['Posun mapy', 'dva prsty na trackpadu nebo šipky'], ['Přiblížení', 'roztažení dvěma prsty nebo + a −'], ['Ukázat své jednotky', 'B'], ['Kde se bojuje', 'mezerník'], ['Pauza', 'P'], ['Uložit hru (hostitel)', 'U'], ['Celá obrazovka', 'F'], ['Tato nápověda', 'N'], ['Zrušit, menu', 'Esc']];
     this.dialog('Ovládání', el('table', {}, R.map(([a, b]) => el('tr', {}, el('td', {}, a), el('td', {}, b)))), [btn('Zavřít', () => this.closeModal(true), { class: 'main' })]);
   }
   showSettings() {
@@ -123,7 +137,9 @@ class App {
   loop(now) {
     requestAnimationFrame((t) => this.loop(t)); const ms = Math.max(0, now - this.last), dt = Math.min(0.1, ms / 1000); this.last = now; const cw = this.playing ? this.client?.world : null;
     if (cw) {
-      cw.advance(performance.now(), ms); const own = this.client.owners(); this.input.update(dt);
+      cw.advance(performance.now(), ms); const own = this.client.owners(), team = this.client.players.find((p) => p.slot === this.client.slot)?.team;
+      cw.updateFog(now, new Set(this.client.players.filter((p) => p.team === team).map((p) => p.slot)), !!cw.over || this.client.players.every((p) => p.team !== team || cw.out.has(p.slot)));
+      if (!cw.over && cw.out.has(this.client.slot) && !this.shownOut) { this.shownOut = true; this.showOut(); } this.input.update(dt);
       for (const e of cw.events) if (e[0] === 'h' && e[3]) { const u = cw.units.get(e[3]) || cw.blds.get(e[3]); if (u && own.has(u.owner)) this.alarm(u); }
       this.view.frame(dt, cw.units.values().toArray?.() || [...cw.units.values()], { selected: this.input.sel, hover: this.input.hover, own, selB: this.input.bsel, hoverB: this.input.hoverB }, cw); this.hud.update(now); if (cw.over && !this.shownEnd) { this.shownEnd = true; setTimeout(() => { if (this.playing && this.client?.world === cw) this.showEnd(); }, 1800); }
     } else this.view.frame(dt, this.demo, {}, null);

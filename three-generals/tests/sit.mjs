@@ -74,14 +74,34 @@ test('zahlcení příkazy hostitel přibrzdí', () => {
   const c = [...host.clients].find((x) => x.slot === 1); for (let i = 0; i < 500; i++) b.send({ k: 'cmd', c: { k: 'stop', ids: [1] } }); assert.ok(c.budget < 1);
 });
 test('základna: každý vidí budovy všech, ale jen své peníze a výrobu', () => {
-  const { host, mk, run } = setup(2, {}); const a = mk('A', 'a', true), b = mk('B', 'b'); a.send({ k: 'mode', mode: 'duel' }); a.send({ k: 'start' }); run(1, [a, b]);
+  const { host, mk, run } = setup(2, { fog: false }); const a = mk('A', 'a', true), b = mk('B', 'b'); a.send({ k: 'mode', mode: 'duel' }); a.send({ k: 'start' }); run(1, [a, b]);
   const w = host.battle.world, h = w.blds.find((x) => x.owner === 1); assert.deepEqual(Object.keys(b.world.me), ['1']); assert.deepEqual(Object.keys(a.world.me), ['0']);
   b.send({ k: 'cmd', c: { k: 'build', o: 1, b: 'tovarna', x: h.x + 16, z: h.z } }); b.send({ k: 'cmd', c: { k: 'build', o: 0, b: 'tovarna', x: 60, z: 84 } }); run(16, [a, b]);
-  const f = w.blds.find((x) => x.kind === 'tovarna'); assert.equal(w.blds.filter((x) => x.kind === 'tovarna').length, 1); b.send({ k: 'cmd', c: { k: 'train', id: f.id, u: 'buvol' } }); a.send({ k: 'cmd', c: { k: 'cancel', id: f.id, i: 0 } }); run(3, [a, b]);
+  const f = w.blds.find((x) => x.kind === 'tovarna'); assert.equal(w.blds.filter((x) => x.kind === 'tovarna').length, 1); b.send({ k: 'cmd', c: { k: 'train', id: f.id, u: 'tank_dynastie' } }); a.send({ k: 'cmd', c: { k: 'cancel', id: f.id, i: 0 } }); run(3, [a, b]);
   assert.equal(b.world.me[1].b[f.id].q.length, 1); if (host.steps % 2) run(0.05, [a, b]);
   for (const c of [a, b]) { assert.equal(c.world.blds.size, w.blds.length); assert.equal(c.world.blds.get(f.id).prog, 1); assert.equal(c.world.deposits.size, 12); }
   assert.equal(b.world.me[1].m, Math.floor(w.player(1).money)); w.damage(f, 1e9, { owner: 0, from: 0 }); run(1, [a, b]); for (const c of [a, b]) { assert.equal(c.world.blds.has(f.id), false); assert.equal(c.world.rubble.length, 1); }
   b.drop(); a.send({ k: 'drop', slot: 1, choice: 'ai' }); run(5, [a]); const b2 = mk('B', 'b'); run(0.3, [a, b2]); assert.equal(b2.world.blds.size, w.blds.length); assert.ok(b2.world.me[1]);
+});
+test('mlha: klient dostane jen to, co jeho tým vidí', () => {
+  const { host, mk, run } = setup(3, {}); const a = mk('A', 'a', true), b = mk('B', 'b'), c = mk('C', 'c'); a.send({ k: 'mode', mode: 'dva' }); a.send({ k: 'start' }); run(1, [a, b, c]); const w = host.battle.world;
+  const see = (p) => [...new Set([...p.world.units.values(), ...p.world.blds.values()].filter((u) => !u.gone).map((u) => u.owner))].sort().join(); assert.deepEqual([see(a), see(b), see(c)], ['0,1', '0,1', '2'], 'spojenci vidí společně, soupeře ne');
+  const raw = JSON.stringify(c.got.filter((m) => m.k === 'snap')); for (const u of w.list) if (u.owner !== 2) assert.ok(!raw.includes(`[${u.id},${Math.round(u.x * 50)}`), 'poloha soupeře v datech');
+  // Tank C přijede k základně B: vidí ji, a když odjede, budovu si pamatuje i poté, co ji někdo zboří.
+  const h = w.blds.find((x) => x.owner === 1), t = w.list.find((u) => u.owner === 2 && u.def.damage), go = (x, z) => { const p = w.path.nearestFree(x, z); t.x = p.x; t.z = p.z; t.path = null; t.target = 0; t.order = { k: 'idle', hold: true }; t.anchor = { ...p }; }, home = { x: t.x, z: t.z };
+  go(h.x, h.z + 34); run(0.7, [a, b, c]); assert.ok(c.world.blds.has(h.id)); t.hp = 1e5; go(home.x, home.z); run(0.7, [a, b, c]); assert.ok(c.world.blds.has(h.id)); const e = w.addBuilding('kasarna', 1, { x: h.x + 20, z: h.z, i: h.i + 10, j: h.j }, true); run(0.5, [a, b, c]); assert.ok(!c.world.blds.has(e.id)); assert.ok(a.world.blds.has(e.id));
+  w.damage(h, 1e9, { owner: 2, from: 0 }); run(0.7, [a, b, c]); assert.ok(!a.world.blds.has(h.id)); assert.ok(c.world.blds.has(h.id), 'o zboření v mlze neví'); assert.equal(c.world.rubble.length, 0); go(h.x, h.z + 34); run(0.7, [a, b, c]); assert.ok(!c.world.blds.has(h.id)); assert.equal(c.world.rubble.length, 1); assert.ok(c.world.blds.has(e.id));
+});
+test('poražený hráč vidí celou mapu a ostatní o jeho porážce vědí', () => {
+  const { host, mk, run } = setup(3, {}); const a = mk('A', 'a', true), b = mk('B', 'b'), c = mk('C', 'c'); a.send({ k: 'mode', mode: 'ffa' }); a.send({ k: 'start' }); run(0.5, [a, b, c]); c.send({ k: 'cmd', c: { k: 'giveup' } }); run(0.6, [a, b, c]); assert.ok(!host.battle.world.over);
+  for (const p of [a, b, c]) assert.ok(p.world.out.has(2)); assert.equal([...c.world.blds.values()].filter((x) => !x.gone).length, 2); assert.equal([...a.world.blds.values()].filter((x) => !x.gone).length, 1);
+});
+test('uložená hra více hráčů: hostitel ji otevře a ostatní se vrátí', () => {
+  const { host, mk, run } = setup(2, {}); const a = mk('A', 'a', true), b = mk('B', 'b'); host.room.code = 'ABCD'; let auto = 0; host.onsave = () => auto++; a.send({ k: 'start' }); run(65, [a, b]); assert.equal(auto, 2, 'automaticky každých 30 s');
+  const d = JSON.parse(JSON.stringify(host.save())), pub = host.save(false); assert.deepEqual(pub.tokens, [null, null, null]); assert.equal(d.room.code, 'ABCD');
+  const n = setup(1, {}); n.host.room.code = 'EFGH'; n.host.load(d); const a2 = n.mk('A', 'novy', true); assert.equal(a2.slot, 0); assert.ok(n.host.isPaused()); assert.deepEqual(a2.status.waiting, [1]); assert.equal(n.host.room.code, 'EFGH');
+  const b2 = n.mk('B', 'b'); assert.equal(b2.slot, 1); assert.deepEqual(b2.status.waiting, []); assert.ok(n.host.isPaused(), 'čeká na zrušení pauzy'); b2.send({ k: 'pause', on: false }); const t = n.host.battle.world.time; n.run(2, [a2, b2]); assert.ok(n.host.battle.world.time > t + 1.8); assert.equal(n.host.battle.world.list.filter((u) => u.owner === 1).length, host.battle.world.list.filter((u) => u.owner === 1).length);
+  for (const bad of [null, 5, {}, { app: 'three-generals' }, { ...d, room: { slots: [] } }, { ...d, battle: { f: 99 } }]) assert.throws(() => setup(1).host.load(bad));
 });
 test('značky dostane jen spojenec', () => {
   const { mk, run } = setup(3, {}); const a = mk('A', 'a', true), b = mk('B', 'b'), c = mk('C', 'c'); a.send({ k: 'mode', mode: 'dva' }); a.send({ k: 'start' }); run(0.2, [a, b, c]); b.send({ k: 'mark', x: 5, z: 6 }); b.send({ k: 'mark', x: 'a', z: 6 });

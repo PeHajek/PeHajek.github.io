@@ -4,6 +4,7 @@ import { emblem } from './emblems.js';
 import { FACTIONS, PLAYABLE, DIFFICULTY } from '../sim/data.js';
 import { MODES } from '../net/room.js';
 import { VERSION } from '../version.js';
+import { listSaves, savesDialog } from './saves.js';
 
 export function homeScreen(app) {
   const name = el('input', { type: 'text', maxLength: 16, value: app.prefs.name, placeholder: 'Velitel', id: 'jmeno', oninput: () => app.setPref('name', name.value.trim()) });
@@ -11,12 +12,14 @@ export function homeScreen(app) {
   const join = () => app.join(code.value);
   code.addEventListener('keydown', (e) => { if (e.key === 'Enter') join(); });
   const card = (n, t) => el('button', { type: 'button', id: 'hraci' + n, onclick: () => app.host(n) }, el('b', {}, String(n)), el('span', {}, t));
+  const auto = listSaves().find((s) => s.k === 'auto');
   return el('main.home', {},
     el('h1', {}, 'Three', el('span', {}, 'Generals')),
     el('label', {}, 'Tvoje jméno', name),
     el('div', {}, el('p.hint', { vars: { 'margin-bottom': '8px' } }, 'Kolik vás bude hrát?'), el('div.count', {}, card(1, 'hráč, bez internetu'), card(2, 'hráči po síti'), card(3, 'hráči po síti'))),
+    auto && el('div', {}, btn('Pokračovat v uložené bitvě', () => app.resume(auto.d), { id: 'pokracovat' })),
     el('div.row.join', {}, el('label', {}, 'Nebo se připoj k místnosti', code), btn('Připojit se', join, { id: 'pripojit' })),
-    el('div.foot', {}, el('button.link', { type: 'button', onclick: () => app.showHelp() }, 'Ovládání'), el('button.link', { type: 'button', onclick: () => app.showSettings() }, 'Nastavení'), el('span', {}, 'Verze ' + VERSION)));
+    el('div.foot', {}, el('button.link', { type: 'button', onclick: () => savesDialog(app), id: 'ulozene' }, 'Uložené hry'), el('button.link', { type: 'button', onclick: () => app.showHelp() }, 'Ovládání'), el('button.link', { type: 'button', onclick: () => app.showSettings() }, 'Nastavení'), el('span', {}, 'Verze ' + VERSION)));
 }
 
 const seg = (cls, options, current, pick, disabled) => el('div.seg' + cls, {}, options.map(([v, label, title]) =>

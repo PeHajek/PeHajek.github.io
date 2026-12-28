@@ -2,11 +2,13 @@
 import { UNITS, UNIT_KEYS, BUILDINGS, BUILDING_KEYS } from '../sim/data.js';
 import { wrap } from '../sim/world.js';
 import { unpackWreck } from './snapshot.js';
+import { FOG_N, reveal, unpackGrid } from '../sim/fog.js';
 
 const lerpA = (a, b, k) => a + wrap(b - a) * k;
 
 export class ClientWorld {
   constructor(delay) {
+    this.fog = null; this.out = new Set(); // mlha: now = vidím teď, seen = prozkoumané
     this.delay = delay;          // o kolik ms zobrazujeme pozadu (vyrovnává kolísání sítě)
     this.units = new Map(); this.blds = new Map(); this.razed = new Map(); this.deposits = new Map(); this.rubble = []; this.me = {}; this.wrecks = []; this.queue = []; this.events = [];
     this.lastT = 0; this.prevT = 0; this.arrived = 0; this.renderT = null; this.over = null; this.paused = false; this.snaps = 0;
@@ -14,7 +16,9 @@ export class ClientWorld {
 
   apply(s, now) {
     this.snaps++;
-    if (s.full) { this.units.clear(); this.blds.clear(); this.rubble = s.rb.map(([x, z, size]) => ({ x: x / 10, z: z / 10, size })); this.wrecks = s.w.map((w) => unpackWreck(w)); this.renderT = null; this.queue = []; this.version = (this.version || 0) + 1; }
+    if (s.full) { this.units.clear(); this.blds.clear(); this.rubble = []; this.wrecks = []; this.razed.clear(); this.fog = s.fog ? { now: new Uint8Array(FOG_N * FOG_N), seen: unpackGrid(s.fog), next: 0, version: 0 } : null; this.renderT = null; this.queue = []; this.version = (this.version || 0) + 1; }
+    for (const [x, z, size] of s.rb || []) this.rubble.push({ x: x / 10, z: z / 10, size }); for (const w of s.w || []) this.wrecks.push(unpackWreck(w)); if (this.wrecks.length > 170) { this.wrecks.splice(0, this.wrecks.length - 150); this.version++; }
+    if (s.out) this.out = new Set(s.out);
     this.prevT = this.lastT; this.lastT = s.t; this.arrived = now;
     for (const a of s.a || []) {
       const u = { id: a[0], owner: a[6], type: UNIT_KEYS[a[7]], hist: [], hp: a[5], x: 0, z: 0, h: 0, th: 0, speed: 0, gone: 0 };
@@ -76,11 +80,19 @@ export class ClientWorld {
     for (const b of this.blds.values()) { if (b.gone && t >= b.gone) { this.blds.delete(b.id); this.razed.set(b.id, b); } else b.th += wrap(b.tw - b.th) * Math.min(1, dt / 90); }
     while (this.queue.length && this.queue[0].t <= t) {
       const { e } = this.queue.shift();
-      if (e[0] === 'k') this.wrecks.push(unpackWreck(e, 1));
+      if (e[0] === 'k') { const w = unpackWreck(e, 1); if (!UNITS[w.type].walk) this.wrecks.push(w); }
       if (e[0] === 'r' && !e[5]) this.rubble.push({ x: e[3] / 10, z: e[4] / 10, size: BUILDINGS[BUILDING_KEYS[e[2]]].size });
       if (!skip) this.events.push(e);
     }
     if (this.overAt && t >= this.overAt.t) this.over = this.overAt.over;
+  }
+
+  // Co vidí můj tým: počítá se z jednotek a budov, které už klient zná. mates = místa v týmu
+  updateFog(now, mates, all) {
+    const f = this.fog; if (!f || now < f.next) return; f.next = now + 160; f.version++;
+    if (all) { f.now.fill(1); f.seen.fill(1); return; }
+    const own = []; for (const u of this.units.values()) if (mates.has(u.owner)) own.push(u); for (const b of this.blds.values()) if (mates.has(b.owner) && !b.gone) own.push(b);
+    reveal(f.now, own); for (let i = 0; i < f.now.length; i++) if (f.now[i]) f.seen[i] = 1;
   }
 
   takeEvents() { const e = this.events; this.events = []; return e; }

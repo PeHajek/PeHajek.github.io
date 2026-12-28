@@ -3,8 +3,8 @@ import { BUILDINGS, ECONOMY } from './data.js';
 import { N, CELL, HALF } from './map.js';
 
 export const WHY = {
-  teren: 'Tady je příliš nerovný terén', budova: 'Moc blízko jiné budovy', nalez: 'Moc blízko naleziště', daleko: 'Moc daleko od základny',
-  nepritel: 'V cestě stojí nepřítel', velitelstvi: 'Nejdřív postav velitelství', needs: 'Nejdřív postav továrnu', penize: 'Nedostatek peněz',
+  teren: 'Tady je příliš nerovný terén', budova: 'Moc blízko jiné budovy', nalez: 'Moc blízko krystalů', daleko: 'Moc daleko od základny',
+  nepritel: 'V cestě stojí nepřítel', velitelstvi: 'Nejdřív postav velitelství', needs: 'Nejdřív postav továrnu na vozidla', penize: 'Nedostatek peněz',
 };
 
 export function snap(kind, x, z) {
@@ -42,7 +42,7 @@ export function checkPlace(ctx, kind, x, z) {
     if (q < 26 && d.left > 0) ore = true;
   }
   for (const u of ctx.units) {
-    if (u.gone) continue;
+    if (u.gone || u.def.air) continue;
     const q = Math.max(Math.abs(u.x - p.x), Math.abs(u.z - p.z)) - r;
     if (q < 1 && ctx.foe(u)) return no('nepritel');
     // Zpracovnu lze postavit i daleko od základny, když naleziště drží vlastní bojová jednotka.
