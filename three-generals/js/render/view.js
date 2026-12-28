@@ -4,6 +4,8 @@ import { HALF, createMap } from '../sim/map.js';
 import { buildTerrain } from './terrain.js';
 import { UnitsView } from './units.js';
 import { Effects } from './effects.js';
+import { BuildingsView } from './buildings.js';
+import { BUILDINGS, BUILDING_KEYS } from '../sim/data.js';
 
 export class View {
   constructor(canvas) {
@@ -25,7 +27,7 @@ export class View {
     if (this.mapId === id) return; this.mapId = id; this.map = createMap(id);
     if (this.world) this.scene.remove(this.world);
     this.world = new THREE.Group(); this.scene.add(this.world); this.world.add(buildTerrain(this.map));
-    this.units = new UnitsView(this.world, this.map); this.fx = new Effects(this.world, this.map.heightAt);
+    this.units = new UnitsView(this.world, this.map); this.base = new BuildingsView(this.world, this.map, this.units); this.fx = new Effects(this.world, this.map.heightAt);
   }
   resize() {
     const w = innerWidth, h = innerHeight; this.size = { w, h };
@@ -64,17 +66,29 @@ export class View {
     for (let i = 0; i < 8; i++) { const m = (a + b) / 2; if (o.y + d.y * m <= this.map.heightAt(o.x + d.x * m, o.z + d.z * m)) b = m; else a = m; }
     const L = HALF - 1; return { x: Math.min(L, Math.max(-L, o.x + d.x * b)), z: Math.min(L, Math.max(-L, o.z + d.z * b)) };
   }
+  // Budova pod kurzorem: průsečík paprsku s kvádrem budovy
+  pickBuilding(mx, my, list) {
+    this.ray.setFromCamera({ x: (mx / this.size.w) * 2 - 1, y: 1 - (my / this.size.h) * 2 }, this.camera); const o = this.ray.ray.origin, d = this.ray.ray.direction; let best = null, bt = Infinity;
+    for (const b of list) {
+      if (b.gone || !b.vis) continue; const r = b.def.radius, y = b.y || 0; let a = 0, e = Infinity;
+      for (const [p, v, lo, hi] of [[o.x, d.x, b.x - r, b.x + r], [o.y, d.y, y, y + b.def.tall * (0.3 + 0.6 * b.prog)], [o.z, d.z, b.z - r, b.z + r]]) { const t0 = (lo - p) / v, t1 = (hi - p) / v; a = Math.max(a, Math.min(t0, t1)); e = Math.min(e, Math.max(t0, t1)); }
+      if (a <= e && a < bt) { bt = a; best = b; }
+    }
+    return best;
+  }
   mark(x, z, color) { const m = this.marks[this.markI++ % 10]; m.position.set(x, this.map.heightAt(x, z) + 0.3, z); m.material.color.set(color); m.t = 0; m.visible = true; }
 
   // ---- Snímek ----
-  reset(players) { this.units.setPlayers(players); this.fx.clear(); this.wreckN = -1; this.units.setWrecks([]); }
+  reset(players) { this.units.setPlayers(players); this.base.setPlayers(players); this.base.setRubble([]); this.base.setGhost('', '', null); this.base.setFlag(null); this.base.ores(new Map()); this.fx.clear(); this.wreckN = -1; this.units.setWrecks([]); }
   frame(dt, units, state, cw) {
     this.placeCamera(dt);
     if (cw) {
       for (const e of cw.takeEvents()) this.event(e, cw);
       if (cw.wrecks.length !== this.wreckN || cw.version !== this.wreckV) { this.wreckN = cw.wrecks.length; this.wreckV = cw.version; this.units.setWrecks(cw.wrecks); }
+      this.base.setRubble(cw.rubble); this.base.ores(cw.deposits);
     }
     this.units.update(units, this.camera, dt, state, this.size);
+    this.base.update(cw ? [...cw.blds.values()] : [], this.camera, dt, state, this.fx, !!cw?.paused);
     if (cw && !cw.paused) for (const u of units) if (u.speed > 2 && u.view.vis && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 2.6; this.fx.dust(u.x - Math.sin(u.h) * 2, u.z - Math.cos(u.h) * 2); }
     for (const m of this.marks) if (m.visible) { m.t += dt; const k = m.t / 0.55; if (k >= 1) m.visible = false; else { const s = 2.6 - k * 1.7; m.scale.set(s, 1, s); m.material.opacity = 1 - k * k; } }
     if (!cw?.paused) this.fx.update(dt, (this.size.h * this.ratio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
@@ -82,10 +96,11 @@ export class View {
   }
   event(e, cw) {
     if (e[0] === 's') {
-      const u = cw.units.get(e[1]), p = u?.view?.m.lengthSq() ? u.view.m.clone() : new THREE.Vector3(e[2] / 10, this.map.heightAt(e[2] / 10, e[3] / 10) + 1.8, e[3] / 10);
+      const u = cw.units.get(e[1]) || cw.blds.get(e[1]), p = u?.view?.m.lengthSq() ? u.view.m.clone() : new THREE.Vector3(e[2] / 10, this.map.heightAt(e[2] / 10, e[3] / 10) + 1.8, e[3] / 10);
       const x = e[4] / 10, z = e[5] / 10, d = Math.hypot(x - p.x, z - p.z) || 1; if (u?.view) u.view.kick = 1;
       this.fx.muzzle(p, (x - p.x) / d, (z - p.z) / d, u?.type === 'buvol'); this.fx.shell(p, x, z, e[6] / 1000);
     } else if (e[0] === 'h') this.fx.hit(e[1] / 10, e[2] / 10, e[3] > 0);
+    else if (e[0] === 'r') { const def = BUILDINGS[BUILDING_KEYS[e[2]]], x = e[3] / 10, z = e[4] / 10, b = cw.razed.get(e[1]); cw.razed.delete(e[1]); if (b) this.base.collapse(b, e[5]); if (!e[5]) this.fx.collapse(x, z, def.radius); else for (let i = 0; i < 14; i++) this.fx.dust(x + (Math.random() - 0.5) * def.size * 2, z + (Math.random() - 0.5) * def.size * 2); }
     else if (e[0] === 'k') { const near = this.focus ? Math.hypot(e[4] / 10 - this.focus.x, e[5] / 10 - this.focus.z) : 0, s = this.fx.shake; this.fx.explode(e[4] / 10, e[5] / 10); if (near > 60) this.fx.shake = s; }
   }
   // Když počítač nestíhá, sniž rozlišení, ne plynulost.

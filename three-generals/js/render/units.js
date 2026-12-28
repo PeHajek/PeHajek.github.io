@@ -4,6 +4,7 @@ import { UNIT_KEYS } from '../sim/data.js';
 import { buildModel, teamMaterial } from './models.js';
 
 const CAP = 320;
+export { CAP };
 export class UnitsView {
   constructor(scene, map) {
     this.map = map; this.models = {}; this.sets = []; this.time = 0;
@@ -33,6 +34,12 @@ export class UnitsView {
       fragmentShader: `varying vec2 vP; varying float vH; varying vec3 vC;
         void main(){ vec3 hp=vH>.6?vec3(.36,.85,.36):vH>.3?vec3(.96,.75,.2):vec3(.93,.27,.2); vec3 c; if(vP.y<.26) c=vC; else { c=vP.x<=vH?hp:vec3(.1); if(vP.y<.36||vP.y>.92||vP.x<.02||vP.x>.98) c=vec3(.04); } gl_FragColor=vec4(c,.95); }` }));
     this.bars.frustumCulled = false; this.bars.renderOrder = 10; scene.add(this.bars);
+  }
+
+  // Pruh života nad budovou; volá se po update()
+  addBar(x, y, z, k, col) {
+    const i = this.barN; if (i >= CAP) return; this.barA.array.set([x, y, z, k], i * 4); if (col) this.barC.array.set([col.r, col.g, col.b], i * 3); this.barN++;
+    this.bars.geometry.instanceCount = this.barN; this.bars.visible = true;
   }
 
   setPlayers(players) { this.colors = {}; for (const p of players) this.colors[p.slot] = new THREE.Color(p.color); }
@@ -76,7 +83,7 @@ export class UnitsView {
     }
     for (const t in this.models) for (const d of this.models[t].draw) for (const i of [d.hull, d.turret]) { i.count = d.n; i.visible = d.n > 0; if (d.n) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; } }
     this.ring.count = rings; this.ring.visible = rings > 0; if (rings) { this.ring.instanceMatrix.needsUpdate = true; this.ring.instanceColor.needsUpdate = true; }
-    this.bars.geometry.instanceCount = bars; this.bars.visible = bars > 0; this.barA.needsUpdate = this.barC.needsUpdate = true;
+    this.barN = bars; this.bars.geometry.instanceCount = bars; this.bars.visible = bars > 0; this.barA.needsUpdate = this.barC.needsUpdate = true;
     this.bars.material.uniforms.uPx.value.set(84 / size.w, 18 / size.h);
   }
 

@@ -8,7 +8,7 @@ const lerpA = (a, b, k) => a + wrap(b - a) * k;
 export class ClientWorld {
   constructor(delay) {
     this.delay = delay;          // o kolik ms zobrazujeme pozadu (vyrovnává kolísání sítě)
-    this.units = new Map(); this.blds = new Map(); this.deposits = new Map(); this.rubble = []; this.me = {}; this.wrecks = []; this.queue = []; this.events = [];
+    this.units = new Map(); this.blds = new Map(); this.razed = new Map(); this.deposits = new Map(); this.rubble = []; this.me = {}; this.wrecks = []; this.queue = []; this.events = [];
     this.lastT = 0; this.prevT = 0; this.arrived = 0; this.renderT = null; this.over = null; this.paused = false; this.snaps = 0;
   }
 
@@ -73,7 +73,7 @@ export class ClientWorld {
       const v = dt > 0 ? (Math.hypot(u.x - ox, u.z - oz) / dt) * 1000 : 0;
       u.speed += (v - u.speed) * 0.2;
     }
-    for (const b of this.blds.values()) { if (b.gone && t >= b.gone) this.blds.delete(b.id); else b.th += wrap(b.tw - b.th) * Math.min(1, dt / 90); }
+    for (const b of this.blds.values()) { if (b.gone && t >= b.gone) { this.blds.delete(b.id); this.razed.set(b.id, b); } else b.th += wrap(b.tw - b.th) * Math.min(1, dt / 90); }
     while (this.queue.length && this.queue[0].t <= t) {
       const { e } = this.queue.shift();
       if (e[0] === 'k') this.wrecks.push(unpackWreck(e, 1));

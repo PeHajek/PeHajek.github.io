@@ -54,6 +54,14 @@ export class Effects {
     if (!armor) this.scar(x, z, 2.4);
   }
 
+  // Zřícení budovy: několik výbuchů po ploše a oblak prachu
+  collapse(x, z, r) {
+    for (let i = 0; i < 4; i++) this.explode(x + (Math.random() - 0.5) * r * 1.4, z + (Math.random() - 0.5) * r * 1.4);
+    const y = this.h(x, z); this.burst(34, (a, q, w) => this.add(x + Math.cos(a) * r * q, y + 0.6, z + Math.sin(a) * r * q, Math.cos(a) * (4 + w * 9), 0.6 + q * 2.4, Math.sin(a) * (4 + w * 9), 1.8 + q * 1.8, 3, 9, 0.55, 0.49, 0.4, 0.5, 0, 1.9)); this.shake = 1;
+  }
+  smoke(x, y, z, dark) { const c = dark ? 0.13 : 0.62; this.add(x, y, z, 0.6, 1.9, 0.2, 2.8, 0.9, 3.8, c, c, c, dark ? 0.42 : 0.24, 0, 0.3); }
+  fire(x, y, z) { this.add(x, y, z, 0, 2, 0, 0.45, 1.7, 0.5, 1, 0.45, 0.12, 0.75, 0.9); }
+
   explode(x, z) {
     const y = this.h(x, z) + 1; this.shake = Math.min(1, this.shake + 0.55);
     this.add(x, y + 0.6, z, 0, 0, 0, 0.14, 8, 11, 1, 0.82, 0.5, 0.8, 1);

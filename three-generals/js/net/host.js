@@ -162,7 +162,6 @@ export class Host {
     const { world, bots } = this.battle;
     while (this.acc >= STEP - 1e-6) {
       this.acc -= STEP; this.steps++;
-      world.events.length = 0;
       for (const b of bots.values()) b.update(world);
       world.step();
       for (const c of this.clients) {
@@ -171,6 +170,7 @@ export class Host {
         if (!c.link.local && (this.steps % SNAP_EVERY || c.link.buffered() > 200000)) continue;
         c.link.send(c.enc.encode(world, this.owners(c.slot)));
       }
+      world.events.length = 0;
     }
     if (this.steps % 40 === 0) this.sendPings();
   }

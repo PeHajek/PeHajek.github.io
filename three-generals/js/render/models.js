@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 const TEAM = 'team';
-class Builder {
+export class Builder {
   constructor() { this.pos = []; this.col = []; this.team = []; }
   add(geo, color, m) {
     let g = geo.index ? geo.toNonIndexed() : geo;
@@ -132,6 +132,26 @@ const MODELS = {
     return { hull: h, turret: t, at: [0, 1.82, 0], muzzle: [0, 0.35, 2.85] };
   },
 };
+
+// Sběrač: kabina, korba na iridium a vpředu nakládací buben; vzhled podle frakce
+function harvester(st) {
+  return (lod) => {
+    const h = new Builder(), t = new Builder();
+    if (st.wheels) both((s) => { for (const z of [-1.7, 0, 1.7]) h.cyl(0.62, 0.62, 0.5, lod ? 7 : 12, s * 1.35, 0.62, z, st.dark, { axis: 'x' }); });
+    else tracks(h, lod, { x: 1.35, w: 0.62, h: 0.95, len: 4.9, color: st.dark });
+    h.box(2.3, 0.5, 4.8, 0, 0.98, 0, st.body); h.box(2.5, 1.25, 2.9, 0, 1.75, -0.85, st.body, { tx: st.flare, tz: 1.06 });
+    h.box(2.1, 0.3, 2.4, 0, 2.38, -0.85, '#5fd6e8', { tx: 0.6, tz: 0.6 });
+    h.box(1.7, 1.15, 1.1, 0, 1.75, 1.25, TEAM, { tx: 0.82, tz: 0.7, sz: -0.12 }); h.box(1.3, 0.42, 0.1, 0, 1.95, 1.74, '#1d2a30', { rx: -0.25 });
+    h.cyl(0.52, 0.52, 2.5, lod ? 6 : 10, 0, 0.75, 2.75, st.metal, { axis: 'x' });
+    if (lod === 0) { for (let i = 0; i < 6; i++) { const a = (i / 6) * 6.283; h.box(2.5, 0.12, 0.3, 0, 0.75 + Math.sin(a) * 0.55, 2.75 + Math.cos(a) * 0.55, st.dark, { rx: -a }); } both((s) => { h.box(0.14, 0.2, 1.3, s * 1.1, 0.9, 2.2, st.metal); h.box(0.12, 0.9, 2.5, s * 1.32, 1.7, -0.85, TEAM); }); }
+    t.box(0.5, 0.18, 0.5, 0, 0, 0, st.metal);
+    return { hull: h, turret: t, at: [0, 2.4, 1.1], muzzle: [0, 0, 0] };
+  };
+}
+MODELS.vcela = harvester({ body: '#e4eaf1', dark: '#39434f', metal: '#9fb0c2', flare: 1.12 });
+MODELS.krtek = harvester({ body: '#3f6b43', dark: '#1d211f', metal: '#d9a934', flare: 1.0 });
+MODELS.velbloud = harvester({ body: '#d39a4c', dark: '#2a2521', metal: '#7a5426', flare: 1.2, wheels: true });
+MODELS.mravenec = harvester({ body: '#4b4e54', dark: '#1b1c1f', metal: '#7b7f86', flare: 0.94 });
 
 export function buildModel(type) {
   const lods = [0, 1, 2].map((lod) => { const m = MODELS[type](lod); return { hull: m.hull.build(), turret: m.turret.build(), at: m.at, muzzle: m.muzzle }; });

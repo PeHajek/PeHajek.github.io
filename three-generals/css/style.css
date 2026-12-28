@@ -67,3 +67,19 @@ input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0
 .dialog{background:#1b2124;border:1px solid var(--line);border-radius:6px;padding:28px 32px;max-width:620px;width:100%;display:grid;gap:18px;max-height:92vh;overflow:auto}
 .dialog h2{font-size:36px;line-height:1.05;font-weight:800}.dialog .btns{display:flex;gap:10px;flex-wrap:wrap}
 .dialog table{border-collapse:collapse;width:100%;font-size:15px}.dialog td,.dialog th{padding:6px 10px 6px 0;text-align:left;border-bottom:1px solid var(--line)}.dialog th{color:var(--dim);font-weight:500;font-size:14px}.dialog td.num,.dialog th.num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* Etapa 2: spodní lišta, náhledová mapa a základna */
+.low{position:absolute;left:12px;right:12px;bottom:12px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;pointer-events:none!important}.low>*{pointer-events:auto}
+.low .bottom{position:static;transform:none;max-width:none;min-width:0;flex:0 1 auto;flex-wrap:wrap}
+.mini{flex:none;background:#0b0e0f;border:3px solid #0b0e0f;border-radius:5px;line-height:0}.mini canvas{width:212px;height:212px;cursor:pointer;touch-action:none}
+.eco{position:relative;flex:none;width:250px;background:var(--panel);border-radius:5px;border-bottom:4px solid var(--me);padding:10px 12px;display:grid;gap:5px}
+.purse{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--dim)}.purse b{font:800 30px/1 "Avenir Next Condensed",system-ui;color:var(--gold);font-variant-numeric:tabular-nums}.purse span+span{color:var(--ink);font-weight:600}.purse .low{position:static;color:var(--bad);display:inline}
+.bar{display:block;height:5px;background:#0008;border-radius:2px;overflow:hidden}.bar i{display:block;height:100%}
+.ecob{display:grid;gap:4px;margin-top:5px}.ecob button{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:3px;background:rgba(241,237,226,.09);font-size:15px;font-weight:600;text-align:left}.ecob button span:first-child{flex:1}.ecob small{color:var(--gold);font-variant-numeric:tabular-nums}
+.ecob button:hover:not(:disabled),.ecob button.on{background:var(--me);color:#15130c}.ecob button:hover:not(:disabled) small,.ecob button.on small{color:inherit}.ecob button:disabled{opacity:.42;cursor:default}
+.buildlist{position:absolute;right:0;bottom:calc(100% + 10px);width:330px;background:var(--panel);border-radius:5px;padding:6px;display:grid;gap:2px}.buildlist[hidden]{display:none}
+.buildlist button{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;text-align:left;padding:8px;border-radius:3px}.buildlist button:hover:not(:disabled){background:var(--me);color:#15130c}.buildlist button:hover:not(:disabled) *{color:inherit}.buildlist button:disabled{cursor:default}.buildlist button:disabled b,.buildlist button:disabled .num,.buildlist button:disabled .key{opacity:.45}
+.buildlist b{display:block;font-size:16px;line-height:1.2}.buildlist small{color:var(--dim);font-size:13px;line-height:1.25;display:block}.buildlist .num{color:var(--gold);font-weight:700;font-size:18px}.buildlist .key{text-align:center}
+.cmds small{font-variant-numeric:tabular-nums;opacity:.85;font-weight:500}.cmds{flex-wrap:wrap}
+.queue{display:flex;flex-wrap:wrap;gap:4px;max-width:270px}.queue button{font-size:12px;padding:4px 7px;background:rgba(241,237,226,.12);border-radius:3px;min-width:58px}.queue button:hover{background:var(--bad)}.queue .bar{margin-top:3px}
+@media(max-width:1180px){.low .bottom{flex-direction:column}.sel{min-width:0}.eco{width:220px}.mini canvas{width:180px;height:180px}}
