@@ -1,0 +1,233 @@
+# Three Generals – plán a stav
+
+Aktualizováno 28. 12. 2026, verze hry 0.1.0, větev `three-generals`.
+
+```
+Etapa 1  [####################] 100 %   (čeká na test u hráčů)
+Celá hra [###-----------------]  15 %
+```
+
+| Etapa | Váha | Stav |
+|---|---|---|
+| 1. Místnost, 3D mapa, tanky, synchronizace | 15 % | hotovo, čeká na test hráčů |
+| 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | nezačato |
+| 3. Plný boj, mlha války, Impérium, ukládání | 25 % | nezačato |
+| 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | nezačato |
+| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | nezačato |
+
+## Etapa 1: úkoly
+
+- [x] 1. Prohlídka repozitáře a plán
+- [x] 2. Vlastní větev, složka a knihovny
+- [x] 3. Mapa a průchodnost terénu
+- [x] 4. Hledání cesty
+- [x] 5. Pohyb tanků a skupin
+- [x] 6. Střelba, zásahy a vraky
+- [x] 7. Příkazy a jejich ověřování
+- [x] 8. Jednoduchý počítačový protivník
+- [x] 9. Testy herní logiky a vyvážení tanků
+- [x] 10. Posílání změn a plynulé dopočítávání
+- [x] 11. Spojení WebRTC a místnost s kódem
+- [x] 12. Verze, odezva a umělé zpoždění
+- [x] 13. Výpadek, předání armády, návrat, pauza
+- [x] 14. Úvodní obrazovka a místnost
+- [x] 15. 3D terén, voda, stromy
+- [x] 16. Čtyři modely tanků ve 3 úrovních detailů
+- [x] 17. Ukazatele životů, výběr, vraky
+- [x] 18. Výbuchy, kouř, střely
+- [x] 19. Kamera, výběr, rozkazy, skupiny
+- [x] 20. Herní panel, menu, konec bitvy
+- [x] 21. Test s 1 oknem
+- [x] 22. Test se 2 okny
+- [x] 23. Test se 3 okny a přes internet
+- [x] 24. Skryté okno a výkon s 200 jednotkami
+- [x] 25. Dokumentace a návod k testu
+
+## Rozhodnutí
+
+- **Rozdělení kódu:** `js/sim` je logika (bez obrazu a sítě), `js/net` síť, `js/render` obraz, `js/ui` ovládání. Hra jednoho hráče používá stejného hostitele jako síťová, jen s místním spojením.
+- **Hostitel počítá vše** 20x za sekundu a klientům posílá 10x za sekundu jen změny. Klient zobrazuje hru o 150 ms pozadu, hostitel o 70 ms, aby byl pohyb plynulý.
+- **Kdo co vidí:** každý klient má vlastní filtr (`world.visible`). Zatím pouští vše, mlha války přijde v etapě 3.
+- **Skryté okno:** čas hry odměřuje samostatné vlákno (`js/net/tick-worker.js`), které prohlížeč nezpomaluje.
+- **TURN server** pro hru přes přísné sítě se doplní do `ICE_SERVERS` v `js/net/config.js`.
+- **Seznámení hráčů** zajišťuje veřejný server PeerJS zdarma. Samotná hra pak běží přímo mezi počítači.
+- **Mapa** je čtyřnásobně souměrná, tedy férová. Impérium začíná v jednom rohu.
+- **Ovládání** je laděné pro trackpad: dva prsty posouvají, roztažení přibližuje. Pro myš je přepínač v Nastavení.
+- **Vyvážení tanků:** 5 na 5 vychází každá dvojice frakcí mezi 25 a 75 % výher.
+- Knihovny jsou uložené v `lib/`. Hra nic nestahuje odjinud.
+
+## Známé chyby a omezení
+
+- Když hostitel zavře nebo obnoví stránku, bitva končí. Ukládání přijde v etapě 3.
+- Vyzkoušeno jen v Chromu na jednom Macu (M1), Safari a tři skutečné Macy zatím ne.
+- Bez TURN serveru se počítače v některých sítích (hotel, škola, wifi pro hosty) nemusí spojit.
+- Po nahrání nové verze na web může prohlížeč až 10 minut používat starou. Hra rozdílné verze pozná a odmítne je spojit.
+- Počítač zatím jen útočí na nejbližšího nepřítele. Zvuky, hlášky a výuka chybí (etapa 5).
+- Úplně první načtení hry potřebuje internet, i pro jednoho hráče.
+
+## Testy
+
+Ve složce `tests/` (jednou předem `npm install`):
+
+| Příkaz | Co ověří |
+|---|---|
+| `node logika.mjs` | pohyb, boj, příkazy, všechna složení bitev |
+| `node vyvazeni.mjs` | vyrovnanost tanků |
+| `node sit.mjs` | místnost, výpadky, shodu stavu |
+| `node okna.mjs` | 1, 2 a 3 okna prohlížeče |
+| `node okna.mjs dva verejny` | spojení přes skutečný internetový server |
+| `node skryte.mjs` | běh ve skryté kartě |
+| `node vykon.mjs` | plynulost s 200 jednotkami |
+
+Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?lag=200` (umělé zpoždění v ms). Místní spuštění: `node tests/server.mjs 8080`.
+
+## Celé zadání
+
+> Vytvoř hru "Three Generals": původní 3D real-time strategii
+> v prohlížeči pro 1 až 3 hráče na MacBookech. Komunikuj se mnou
+> česky a jednoduše, nejsem programátor. Texty ve hře budou česky.
+>
+> INSPIRACE A PŮVODNOST
+> - Máme rádi klasické strategie, hlavně Command & Conquer:
+>   Generals - Zero Hour. Hra má být stejného žánru: moderní
+>   válka, odlišné armády, těžba, stavění základny, rychlé bitvy.
+> - Podobnost ber jen z obecných principů žánru, ne z obsahu.
+>   Svět, jednotky, budovy, názvy, mapy, modely, ikony, hlášky,
+>   hudbu, rozvržení ovládání i konkrétní hodnoty (ceny, životy,
+>   poškození) navrhni vlastní.
+> - Knihovny a zdroje jen s volnou licencí, seznam
+>   do CREDITS.md.
+>
+> POCIT Z HRANÍ
+> - První jednotky do 1 minuty, první střet do 4 minut,
+>   celá bitva 20-40 minut.
+> - Jednoduchá ekonomika, důraz na akci a dobývání nalezišť.
+> - Každá frakce vyhrává jiným způsobem.
+> - Jasné protitahy: pěchota s raketami > tanky > lehká
+>   vozidla > pěchota. Letectvo zastaví protiletadlová obrana.
+> - Jednotky získávají bojem zkušenosti a zlepšují se.
+> - Velitel sbírá body za boj a odemyká podpůrné schopnosti.
+> - Pozdní hra: drahé ničivé zbraně s odpočtem, který vidí
+>   všichni a mají čas zasáhnout.
+> - Krátké české hlášky jednotek s humorem.
+> - Mohutné výbuchy, bortící se budovy, vraky zůstávají.
+> - Rozkazy reagují okamžitě, vše má klávesovou zkratku.
+>
+> FRAKCE
+> - Unie (Petr): letectvo, drony, málo drahých přesných jednotek.
+>   Modrá a bílá, znak kompas s křídly.
+> - Dynastie (Filip): těžké tanky, dělostřelectvo, síla v počtu.
+>   Zelená, černá a zlatá, znak drak v kruhu.
+> - Duna (Samuel): rychlost, tunely, přepady, sběr vraků.
+>   Okrová a tyrkysová, znak štír. Obránci svého území.
+> - Impérium (jen počítač): pomalý, drtivý postup po celé
+>   frontě. Tmavě šedá a rudá.
+> - Frakci si každý volí před bitvou, jména jsou jen výchozí.
+> - Každá frakce má siluetu, kterou poznám na první pohled.
+>
+> POČET HRÁČŮ A REŽIMY (volba před každou bitvou)
+> - Bitva má 3 místa pro frakce. Každé místo může být:
+>   hráč, počítač nebo prázdné. Impérium je navíc.
+> - U počítače jde zvolit frakci, tým a obtížnost
+>   (lehká, střední, těžká).
+>
+> 1 hráč (bez místnosti a kódu, po načtení i bez internetu)
+> - Sám proti Impériu
+> - S 1-2 počítačovými spojenci proti Impériu
+> - Proti 1-2 počítačovým soupeřům
+> - Výuka: krátká mise, která naučí ovládání
+>
+> 2 hráči
+> - Kooperace proti Impériu, volitelně s počítačovým spojencem
+> - Jeden na jednoho
+> - Dva hráči proti počítačovým soupeřům
+> - Příměří: soupeři, na které útočí i Impérium
+>
+> 3 hráči
+> - Kooperace proti Impériu
+> - Každý sám za sebe
+> - Dva na jednoho
+> - Příměří
+>
+> Pravidla
+> - Síla Impéria a množství surovin se přizpůsobí počtu hráčů.
+> - Když hráč vypadne, hra se pozastaví a hostitel zvolí:
+>   počkat, předat jeho armádu počítači, nebo spojenci.
+>   Po návratu ji hráč dostane zpět.
+> - Hru může pozastavit kdokoli. Při hře jednoho hráče ji jde
+>   kdykoli i uložit.
+> - Hra jednoho hráče používá stejnou logiku jako síťová,
+>   jen bez připojení.
+>
+> HERNÍ SYSTÉM
+> - Těžba: sběrače vozí surovinu do zpracovny, naleziště
+>   se vyčerpají.
+> - Energie: při nedostatku se zpomalí výroba a vypne obrana.
+> - Stavění budov, fronta výroby, shromaždiště, technologie.
+> - Náhledová mapa, na kterou lze kliknout, a mlha války.
+> - Výběr tažením, skupiny 1-9, přesun, útok, hlídka, stop.
+> - Posílání peněz spojencům a značky na mapě.
+>
+> UMÍSTĚNÍ
+> - Repozitář mého webu petrhajek.eu (GitHub Pages).
+> - Vše patří do složky /three-generals/. Zbytek webu neměň.
+> - Jen statické soubory, relativní cesty, knihovny ulož lokálně.
+> - Velikost do 50 MB. Stránku skryj před vyhledávači (noindex).
+>
+> TECHNIKA
+> - Three.js (WebGL), modely skládané v kódu, 3 úrovně detailů.
+> - Cíl 60 snímků/s na Apple M1, celkem 150-200 jednotek.
+> - WebRTC, například PeerJS. Hráč založí místnost, ostatní
+>   zadají krátký kód nebo otevřou odkaz.
+> - Hostitel počítá celou hru. Klienti posílají jen příkazy,
+>   hostitel je ověří a asi 10x/s posílá změny. Klienti pohyb
+>   plynule dopočítají.
+> - Klient dostane jen to, co jeho tým vidí.
+> - Odděl logiku hry, síť a vykreslování. Síť musí jít později
+>   rozšířit o TURN server pro hru přes internet.
+> - Návrat hráče po výpadku, kontrola shodné verze, ukazatel
+>   odezvy, volitelné umělé zpoždění pro testování.
+> - Automatické ukládání u hostitele a export do souboru.
+> - Ošetři, že prohlížeč zpomalí hru ve skrytém okně.
+>
+> ETAPY
+> 1. Místnost s kódem, volba frakce a týmů, jednoduchá 3D mapa,
+>    5 tanků na hráče, výběr, pohyb a střelba, synchronizace.
+>    Musí fungovat s 1, 2 i 3 hráči.
+> 2. Těžba, peníze, energie, stavění, výroba, náhledová mapa.
+> 3. Plný boj, mlha války, Impérium, výhra a prohra, ukládání.
+>    Počítač umí hrát i za Unii, Dynastii a Dunu, zatím
+>    jednoduše.
+> 4. Rozdíly frakcí, zkušenosti, schopnosti velitele, ničivé
+>    zbraně, chytřejší počítač, všechny režimy a vyvážení.
+> 5. Výuka, efekty, zvuky, hlášky, další mapy a ladění výkonu.
+>
+> UKAZATEL POSTUPU (používám aplikaci, ne terminál)
+> - Nenastavuj statusLine ani nevytvářej stránku s postupem.
+> - Etapu rozděl na 20-30 malých úkolů a veď je ve svém
+>   seznamu úkolů.
+> - Procenta piš na začátek názvu aktuálního úkolu:
+>
+>   [68 %] Střelba tanků
+>
+> - Při začátku i konci každého úkolu napiš do konverzace:
+>
+>   Etapa 1  [##############------]  68 %
+>   Celá hra [##------------------]  10 %
+>   Hotovo: výběr jednotek | Teď: střelba | Zbývá: 8 úkolů
+>
+> - Piš to průběžně během práce, ne až souhrnně na konci.
+> - Procenta počítej jen z hotových a vyzkoušených úkolů.
+>   Když úkoly přibudou, procenta sniž a napiš proč.
+> - Váhy etap: 1 = 15 %, 2 = 20 %, 3 = 25 %, 4 = 25 %, 5 = 15 %.
+>
+> JAK PRACOVAT
+> - Nejdřív si prohlédni repozitář a ukaž mi krátký plán.
+> - Teď udělej JEN etapu 1. Pak se zastav a počkej na můj test.
+> - Otestuj automaticky hru s 1, 2 a 3 okny prohlížeče.
+> - Pracuj ve vlastní větvi. Před nahráním na web se mě zeptej.
+> - Do /three-generals/PLAN.md zapisuj stav úkolů, procenta,
+>   rozhodnutí a známé chyby a také celé toto zadání, ať lze
+>   navázat příště.
+> - Na konci etapy napiš, co je hotové, co nefunguje a přesný
+>   postup, jak to máme vyzkoušet na jednom, dvou a třech Macích.

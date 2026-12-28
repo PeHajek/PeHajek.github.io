@@ -87,9 +87,9 @@ class App {
   checkDrops() {
     const c = this.client, w = c.status.waiting; if (!w.length) { if (this.locked === 'drop') { this.locked = null; this.closeModal(true); } return; }
     if (this.locked === 'net') return; this.locked = 'drop'; const slot = w[0], name = c.room.slots[slot].name || 'Hráč';
-    if (!c.isHost) return this.dialog(name + ' vypadl(a)', el('p', {}, 'Hra stojí. Hostitel rozhodne, co dál.'), [btn('Skrýt', () => this.closeModal(true))]);
+    if (!c.isHost) return this.dialog('Výpadek: ' + name, el('p', {}, 'Hra stojí. Hostitel rozhodne, co dál.'), [btn('Skrýt', () => this.closeModal(true))]);
     const team = c.room.slots[slot].team, pick = (choice) => c.send({ k: 'drop', slot, choice }), allies = c.room.slots.map((s, i) => ({ s, i })).filter(({ s, i }) => i !== slot && s.online && s.team === team);
-    this.dialog(name + ' vypadl(a)', el('p', {}, 'Hra stojí. Až se vrátí, dostane svou armádu zpět. Stačí, když znovu otevře stejný odkaz.'), [btn('Počkat', () => { this.closeModal(true); this.waitNote(slot, name); }, { class: 'main', id: 'pockat' }), btn('Předat počítači', () => pick('ai'), { id: 'predat-ai' }), ...allies.map(({ s, i }) => btn('Předat: ' + s.name, () => pick(i), { 'data-ally': i }))], { close: false });
+    this.dialog('Výpadek: ' + name, el('p', {}, 'Hra stojí. Až se vrátí, dostane svou armádu zpět. Stačí, když znovu otevře stejný odkaz.'), [btn('Počkat', () => { this.closeModal(true); this.waitNote(slot, name); }, { class: 'main', id: 'pockat' }), btn('Předat počítači', () => pick('ai'), { id: 'predat-ai' }), ...allies.map(({ s, i }) => btn('Předat: ' + s.name, () => pick(i), { 'data-ally': i }))], { close: false });
   }
   waitNote(slot, name) { const n = el('div.note', { vars: { top: '140px', 'z-index': 2 } }, `Čekáme na hráče ${name}. `, btn('Rozhodnout jinak', () => { n.remove(); this.checkDrops(); })); this.hud.root.append(n); const t = setInterval(() => { if (!this.client?.status.waiting.includes(slot)) { n.remove(); clearInterval(t); } }, 300); }
   showEnd() {

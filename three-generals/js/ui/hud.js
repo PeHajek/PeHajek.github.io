@@ -30,7 +30,7 @@ export class Hud {
     for (const [slot, a] of this.armies) {
       const n = count[slot] || 0; a.n.textContent = n; a.e.classList.toggle('out', !n);
       const ctl = c.status.control[slot], ping = app.pings?.[slot];
-      a.sub.textContent = ctl === 'wait' ? 'vypadl' : a.p.type === 'human' && ctl === 'ai' ? 'velí počítač' : Number.isInteger(ctl) ? 'velí spojenec' : a.p.type === 'ai' ? 'počítač' : 'tým ' + a.p.team + (ping ? ` · ${ping} ms` : '');
+      a.sub.textContent = ctl === 'wait' ? 'výpadek' : a.p.type === 'human' && ctl === 'ai' ? 'velí počítač' : Number.isInteger(ctl) ? 'velí spojenec' : a.p.type === 'ai' ? 'počítač' : 'tým ' + a.p.team + (ping ? ` · ${ping} ms` : '');
     }
     const s = Math.max(0, Math.floor((w.renderT || 0) / 1000)); this.clock.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     this.ping.textContent = 'Odezva ' + Math.round(c.rtt) + ' ms'; this.pauseB.textContent = c.status.by ? 'Pokračovat (P)' : 'Pauza (P)';
