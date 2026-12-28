@@ -4,17 +4,17 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 28. 12. 2026, verze hry 0.1.0, větev `three-generals`.
+Aktualizováno 28. 12. 2026, verze hry 0.2.0, větev `three-generals`.
 
 ```
-Etapa 1  [####################] 100 %   (čeká na test u hráčů)
-Celá hra [###-----------------]  15 %
+Etapa 2  [####################] 100 %   (čeká na test u hráčů)
+Celá hra [#######-------------]  35 %
 ```
 
 | Etapa | Váha | Stav |
 |---|---|---|
-| 1. Místnost, 3D mapa, tanky, synchronizace | 15 % | hotovo, čeká na test hráčů |
-| 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | nezačato |
+| 1. Místnost, 3D mapa, tanky, synchronizace | 15 % | hotovo, potvrzeno zadavatelem |
+| 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | hotovo, čeká na test hráčů |
 | 3. Plný boj, mlha války, Impérium, ukládání | 25 % | nezačato |
 | 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | nezačato |
 | 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | nezačato |
@@ -47,6 +47,34 @@ Celá hra [###-----------------]  15 %
 - [x] 24. Skryté okno a výkon s 200 jednotkami
 - [x] 25. Dokumentace a návod k testu
 
+## Etapa 2: úkoly
+
+- [x] 1. Pravidla budov, ceny, energie
+- [x] 2. Naleziště na mapě, souměrně pro všechny
+- [x] 3. Mřížka průchodnosti pro každou bitvu zvlášť
+- [x] 4. Umístění budovy a jeho ověření u hostitele
+- [x] 5. Sběrače a zpracovna
+- [x] 6. Peníze a energie
+- [x] 7. Fronta výroby, zrušení, shromaždiště
+- [x] 8. Tři technologie
+- [x] 9. Obranná věž, poškození a zřícení budov
+- [x] 10. Posílání peněz a značky pro spojence
+- [x] 11. Počítač staví základnu, těží a útočí ve vlnách
+- [x] 12. Větší základna a síla Impéria podle počtu hráčů
+- [x] 13. Testy hospodářství
+- [x] 14. Přenos budov, nalezišť a výroby po síti
+- [x] 15. Modely 6 budov ve 4 slozích
+- [x] 16. Modely 4 sběračů a naleziště
+- [x] 17. Stavba, kouř, zřícení a trosky
+- [x] 18. Náhled umístění budovy
+- [x] 19. Panel peněz, energie a výroby
+- [x] 20. Nabídka staveb a klávesové zkratky
+- [x] 21. Náhledová mapa s klikáním
+- [x] 22. Hlášení (hotová budova, málo energie, útok na základnu)
+- [x] 23. Testy s 1, 2 a 3 okny, přes internet a ve skryté kartě
+- [x] 24. Výkon s 200 jednotkami a budovami
+- [x] 25. Vyvážení a délka bitev
+
 ## Rozhodnutí
 
 - **Rozdělení kódu:** `js/sim` je logika (bez obrazu a sítě), `js/net` síť, `js/render` obraz, `js/ui` ovládání. Hra jednoho hráče používá stejného hostitele jako síťová, jen s místním spojením.
@@ -58,6 +86,14 @@ Celá hra [###-----------------]  15 %
 - **Mapa** je čtyřnásobně souměrná, tedy férová. Impérium začíná v jednom rohu.
 - **Ovládání** je laděné pro trackpad: dva prsty posouvají, roztažení přibližuje. Pro myš je přepínač v Nastavení.
 - **Vyvážení tanků:** 5 na 5 vychází každá dvojice frakcí mezi 25 a 75 % výher.
+- **Surovina** se jmenuje iridium. Zásoby rostou s počtem hráčů a naleziště se vyčerpají.
+- **Prohra:** tým prohrává, když přijde o všechny budovy. Velitelství jde postavit znovu, dokud stojí jiná budova.
+- **Energie:** při nedostatku se zpomalí výroba, stavba i výzkum a věže nestřílí. Elektrárna se staví vždy plnou rychlostí.
+- **Zpracovnu** jde postavit i daleko od základny, když naleziště drží vlastní tank. Tím se dobývají další naleziště.
+- **Velitelství** dává malý stálý příjem, aby nikdo neuvízl úplně bez peněz.
+- **Každý sám ve třech:** rohy se losují a prostřední hráč dostane o 1000 víc, protože má soupeře z obou stran.
+- **Peníze a výrobu** vidí po síti jen jejich majitel, budovy zatím všichni (mlha přijde v etapě 3).
+- **Ceny tanků:** Unie dražší, Duna levnější. Jemné vyvážení patří do etapy 4.
 - Knihovny jsou uložené v `lib/`. Hra nic nestahuje odjinud.
 - **Plán není na webu:** hlavička `published: false` na začátku tohoto souboru ho z webu vynechá. Neodstraňovat. V repozitáři na GitHubu čitelný je.
 
@@ -67,7 +103,10 @@ Celá hra [###-----------------]  15 %
 - Vyzkoušeno jen v Chromu na jednom Macu (M1), Safari a tři skutečné Macy zatím ne.
 - Bez TURN serveru se počítače v některých sítích (hotel, škola, wifi pro hosty) nemusí spojit.
 - Po nahrání nové verze na web může prohlížeč až 10 minut používat starou. Hra rozdílné verze pozná a odmítne je spojit.
-- Počítač zatím jen útočí na nejbližšího nepřítele. Zvuky, hlášky a výuka chybí (etapa 5).
+- Počítač staví, těží a útočí ve vlnách, ale vidí celou mapu, nekombinuje útoky a nestahuje se. Lepší bude v etapách 3 a 4.
+- Bitvy počítačů trvají většinou 10–20 minut, cílem je 20–40. Doladí se s dalšími jednotkami. Skutečné hraní lidí změřeno nebylo.
+- Budovy nejdou opravit. Každá frakce má zatím jen jeden tank a sběrač, chybí pěchota a letectvo.
+- Zvuky, hlášky a výuka chybí (etapa 5).
 - Úplně první načtení hry potřebuje internet, i pro jednoho hráče.
 
 ## Testy
@@ -82,9 +121,11 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node okna.mjs` | 1, 2 a 3 okna prohlížeče |
 | `node okna.mjs dva verejny` | spojení přes skutečný internetový server |
 | `node skryte.mjs` | běh ve skryté kartě |
+| `node okna.mjs zakladna` | stavění, těžba a výroba ve 3 oknech |
+| `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
 | `node vykon.mjs` | plynulost s 200 jednotkami |
 
-Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?lag=200` (umělé zpoždění v ms). Místní spuštění: `node tests/server.mjs 8080`.
+Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva bez základen), `?lag=200` (umělé zpoždění v ms). Místní spuštění: `node tests/server.mjs 8080`.
 
 ## Celé zadání
 

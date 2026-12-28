@@ -38,8 +38,9 @@ const RIDGES = [
   { x: 108, z: 50, a: Math.PI / 2, l: 9, w: 5, h: 7 },
 ];
 const START = { x: 84, z: 84 };
-// Naleziště jedné čtvrtiny: u základny, sporné na kraji a sporné u jezera.
-const DEPOSITS = [{ x: 58, z: 98, left: 22000 }, { x: 0, z: 105, left: 26000 }, { x: 38, z: 12, left: 18000 }];
+// Naleziště jedné čtvrtiny: před základnou, sporné na kraji a sporné u jezera.
+// Leží na osách souměrnosti, aby nikdo neměl své blíž k soupeři.
+const DEPOSITS = [{ x: 61, z: 61, left: 22000 }, { x: 0, z: 105, left: 26000 }, { x: 0, z: 44, left: 18000 }];
 
 function rot(p, q) {
   let { x, z } = p;

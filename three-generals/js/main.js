@@ -82,7 +82,7 @@ class App {
   // ---- Bitva ----
   battle(m) {
     const again = this.playing; this.playing = true; this.pings = null; this.shownEnd = false; if (!again) this.closeModal(true); this.view.orbit = null; this.view.setMap(m.map); this.view.reset(m.players); if (!again) this.input.reset(); this.hud = new Hud(this); this.screen(this.hud.root);
-    const me = m.players.find((p) => p.slot === this.client.slot); if (me && !again) this.view.jump(me.start.x * 0.94, me.start.z * 0.94, 66);
+    const me = m.players.find((p) => p.slot === this.client.slot); if (me && !again) this.view.jump(me.start.x * 0.88, me.start.z * 0.88, 74);
   }
   toast(t) { this.hud?.toast(t); }
   // Napadení vlastní základny nebo jednotky

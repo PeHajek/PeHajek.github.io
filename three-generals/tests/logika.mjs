@@ -1,7 +1,7 @@
 // Testy herní logiky bez prohlížeče: node logika.mjs
 import assert from 'node:assert/strict';
 import { createBattle as create } from '../js/sim/setup.js';
-import { BUILDINGS } from '../js/sim/data.js';
+import { BUILDINGS, UNITS } from '../js/sim/data.js';
 const createBattle = (r, o) => create(r, { tanks: 5, base: false, ...o }); // bitva bez základen
 
 import { applyCommand } from '../js/sim/commands.js';
@@ -126,8 +126,8 @@ test('sběrač sám těží a vydělává, naleziště ubývá', () => {
 test('výroba, fronta, zrušení, shromaždiště a energie', () => {
   const b = solo(), w = b.world, h = find(w, 'velitelstvi'), p = w.player(0); p.money = 20000;
   assert.ok(put(w, 'tovarna', h.x - 16, h.z)); const f = find(w, 'tovarna'), T = (u = 'strazce') => applyCommand(w, me, { k: 'train', id: f.id, u }); assert.equal(T(), false, 'nedostavěná'); run(b, 15);
-  assert.equal(T('buvol'), false, 'cizí typ'); for (let i = 0; i < 9; i++) T(); assert.equal(f.queue.length, 8); const m = p.money; assert.ok(applyCommand(w, me, { k: 'cancel', id: f.id, i: 7 })); assert.equal(p.money, m + 800);
-  assert.ok(applyCommand(w, me, { k: 'rally', id: f.id, x: h.x + 32, z: h.z + 12 })); const n = own(w, 0).length; run(b, 12.2); assert.equal(own(w, 0).length, n + 1); const u = own(w, 0).at(-1); run(b, 12); assert.ok(Math.hypot(u.x - h.x - 32, u.z - h.z - 12) < 8, 'jede na shromaždiště');
+  assert.equal(T('buvol'), false, 'cizí typ'); for (let i = 0; i < 9; i++) T(); assert.equal(f.queue.length, 8); const m = p.money; assert.ok(applyCommand(w, me, { k: 'cancel', id: f.id, i: 7 })); assert.equal(p.money, m + UNITS.strazce.cost);
+  assert.ok(applyCommand(w, me, { k: 'rally', id: f.id, x: h.x + 32, z: h.z + 12 })); const n = own(w, 0).length; run(b, UNITS.strazce.time + 0.2); assert.equal(own(w, 0).length, n + 1); const u = own(w, 0).at(-1); run(b, 12); assert.ok(Math.hypot(u.x - h.x - 32, u.z - h.z - 12) < 8, 'jede na shromaždiště');
   // Nedostatek energie: pomalejší výroba, věž nestřílí
   for (const [x, z] of [[14, 0], [14, 8], [14, -8], [20, 0]]) put(w, 'vez', h.x + x, h.z + z); run(b, 9 / 0.35); assert.ok(p.demand > p.supply); assert.ok(p.ratio < 1);
   const t = find(w, 'vez'), foe = w.spawn('kovadlina', 3, t.x - 12, t.z + 12); foe.order = { k: 'idle', hold: true }; foe.hp = 1e6; const s0 = f.queue[0].t; run(b, 2); assert.ok(f.queue[0] === undefined || f.queue[0].t - s0 < 2 * 0.99); assert.equal(t.target, 0, 'věž bez energie');

@@ -25,8 +25,11 @@ export function participants(room) {
   return list;
 }
 
-function corners(list) {
+const MIDDLE = 1000;
+// Když hraje každý sám, rohy se losují: prostřední hráč má soupeře z obou stran.
+function corners(list, seed) {
   const out = {}, people = list.filter((p) => p.slot !== EMPIRE).sort((a, b) => a.team - b.team || a.slot - b.slot);
+  if (new Set(people.map((p) => p.team)).size === 3) for (let i = seed % 3; i > 0; i--) people.push(people.shift());
   if (list.some((p) => p.slot === EMPIRE)) {
     out[EMPIRE] = 0;
     people.forEach((p, i) => { out[p.slot] = [2, 1, 3][i]; });
@@ -39,17 +42,18 @@ function corners(list) {
 function fortify(world, slot, s, towers) {
   const a = Math.atan2(-s.x, -s.z), put = (kind, x, z) => { const c = placeCheck(world, slot, kind, x, z); if (c.ok) world.addBuilding(kind, slot, c, true); };
   put('elektrarna', s.x - Math.sin(a) * 15, s.z - Math.cos(a) * 15);
-  for (let i = 0; i < towers; i++) { const b = a + (i - (towers - 1) / 2) * 0.55; put('vez', s.x + Math.sin(b) * 25, s.z + Math.cos(b) * 25); }
+  for (let i = 0; i < towers; i++) { const b = a + (i - (towers - 1) / 2) * 0.36; put('vez', s.x + Math.sin(b) * 41, s.z + Math.cos(b) * 41); }
 }
 
 // tanks = tanky na začátku, base = začíná se základnou (false jen pro testy boje)
 export function createBattle(room, { tanks = 2, seed = 1, base = true } = {}) {
-  const list = participants(room), map = createMap(room.map), at = corners(list), bots = new Map();
+  const list = participants(room), map = createMap(room.map), at = corners(list, seed), bots = new Map();
   const people = list.length - (room.empire.on ? 1 : 0); // hráči a počítačoví velitelé bez Impéria
   for (const p of list) {
     p.money = base ? ECONOMY.start : 0; p.income = p.type === 'ai' ? aiIncome(p.difficulty) : 1;
+    if (base && !room.empire.on && list.length === 3 && new Set(list.map((q) => q.team)).size === 3 && at[p.slot] === 1) p.money += MIDDLE; // vyrovnání nevýhody uprostřed
     // Impérium sílí s počtem protivníků
-    if (p.slot === EMPIRE) { p.income *= 0.6 + 0.4 * people; p.money *= 0.7 + 0.3 * people; p.cap = 25 + 20 * people; }
+    if (p.slot === EMPIRE) { p.income *= [1.12, 1.4, 1.9][people - 1]; p.money *= 0.6 + 0.4 * people; p.cap = 25 + 20 * people; }
   }
   const world = new World(map, list, seed);
   // Víc hráčů = víc surovin
@@ -70,7 +74,7 @@ export function createBattle(room, { tanks = 2, seed = 1, base = true } = {}) {
       const side = c * 5.5, back = fwd - r * 5.5;
       world.spawn(f.unit, p.slot, s.x + Math.cos(a) * side + Math.sin(a) * back, s.z - Math.sin(a) * side + Math.cos(a) * back, a);
     }
-    if (p.type === 'ai') bots.set(p.slot, new Bot(p.slot, p.difficulty));
+    if (p.type === 'ai') bots.set(p.slot, new Bot(p.slot, p.difficulty, undefined, p.slot === EMPIRE ? [0, 1, 2][people - 1] : 0));
   }
   return { world, bots, players: list };
 }

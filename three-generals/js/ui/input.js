@@ -30,8 +30,12 @@ export class Input {
   get purse() { return this.cw?.me[this.app.client.slot] || { m: 0, b: {} }; }
   faction(slot = this.app.client.slot) { return this.app.client.players.find((p) => p.slot === slot).faction; }
   ownBlds(kinds, done = true) { const s = this.app.client.slot; return [...this.cw.blds.values()].filter((b) => b.owner === s && !b.gone && (!done || b.prog >= 1) && kinds.includes(b.kind)); }
-  toggleMenu() { if (!this.active) return; const m = !this.menu && !this.placing; this.cancel(); this.menu = m; }
-  place(kind) { if (!this.active) return; if (this.purse.m < BUILDINGS[kind].cost) return this.app.toast(WHY.penize); this.setMode(''); this.menu = false; this.setPlacing(kind); }
+  toggleMenu() { if (!this.active) return; const m = !this.menu && !this.placing; this.cancel(); this.menu = m; this.app.hud.next = 0; }
+  place(kind) {
+    if (!this.active) return; const d = BUILDINGS[kind];
+    if (kind !== 'velitelstvi' && !this.ownBlds(['velitelstvi']).length) return this.app.toast(WHY.velitelstvi); if (d.needs && !this.ownBlds([d.needs]).length) return this.app.toast(WHY.needs);
+    if (this.purse.m < BUILDINGS[kind].cost) return this.app.toast(WHY.penize); this.setMode(''); this.menu = false; this.setPlacing(kind); this.app.hud.next = 0;
+  }
   check(kind, g) {
     const c = this.app.client, ctx = { map: this.view.map, buildings: this.cw.blds.values(), units: this.cw.units.values(), owner: c.slot, foe: (u) => this.foe(u), deposits: this.view.map.deposits.map((d) => ({ ...d, left: this.cw.deposits.get(d.id) ?? 1 })) };
     return checkPlace(ctx, kind, g.x, g.z);
@@ -132,7 +136,7 @@ export class Input {
     if (e.code === 'Space') { e.preventDefault(); if (this.alert) this.view.look(this.alert.x, this.alert.z); return; }
     // + a - na hlavní i numerické klávesnici
     if (e.code === 'Equal' || e.code === 'NumpadAdd' || e.key === '+') { if (!/^Digit/.test(e.code)) { this.view.zoom(0.87); return; } } if (e.code === 'Minus' || e.code === 'Slash' || e.code === 'NumpadSubtract') { this.view.zoom(1.15); return; }
-    const m = /^Digit([1-9])$/.exec(e.code); if (!m) return; const n = m[1]; e.preventDefault(); if (this.menu) { const k = BUILDING_KEYS[n - 1]; if (k) document.querySelector(`[data-build=${k}]`)?.click(); return; }
+    const m = /^Digit([1-9])$/.exec(e.code); if (!m) return; const n = m[1]; e.preventDefault(); if (this.menu) { const k = BUILDING_KEYS[n - 1]; if (k) this.place(k); return; }
     if (e.shiftKey) { const ids = this.ids(); if (ids.length) this.groups[n] = ids; return; }
     const g = (this.groups[n] || []).filter((id) => this.cw.units.has(id)); if (!g.length) return; const same = g.length === this.sel.size && g.every((id) => this.sel.has(id));
     if (same && performance.now() - (this.gt || 0) < 450) this.center(this.selected()); this.gt = performance.now(); this.sel = new Set(g); this.bsel = 0;

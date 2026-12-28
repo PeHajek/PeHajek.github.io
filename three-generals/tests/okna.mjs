@@ -1,18 +1,19 @@
 // Automatické testy v prohlížeči Chrome: 1, 2 a 3 okna.
 //   node okna.mjs            všechny scénáře souběžně, místní seznamovací server
-//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri)
+//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri | zakladna)
 //   node okna.mjs dva verejny   přes skutečný internetový server PeerJS
 import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { mkdirSync } from 'node:fs'; import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core'; import { PeerServer } from 'peer'; import { serve } from './server.mjs';
 
 const me = fileURLToPath(import.meta.url), OUT = fileURLToPath(new URL('./vystup/', import.meta.url)); mkdirSync(OUT, { recursive: true });
-const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103 };
+const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103, zakladna: 9104 };
 if (!which) { const codes = await Promise.all(Object.keys(PORTS).map((k) => new Promise((r) => fork(me, [k]).on('exit', r)))); process.exit(codes.some(Boolean) ? 1 : 0); }
 
 const pub = net === 'verejny', web = await serve(), base = `http://localhost:${web.address().port}/three-generals/`;
 if (!pub) await new Promise((r) => PeerServer({ port: PORTS[which], host: '127.0.0.1', path: '/' }, r));
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
-const errors = [], url = (q = {}) => { const p = new URLSearchParams(q); if (!pub) p.set('signal', 'localhost:' + PORTS[which]); return base + '?' + p; };
+const errors = [], url = (q = {}) => { const p = new URLSearchParams(which === 'zakladna' ? q : { tanky: 5, zaklad: 0, ...q }); // boj se zkouší bez základen
+  if (!pub) p.set('signal', 'localhost:' + PORTS[which]); return base + '?' + p; };
 async function open(name, q, prep) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); await prep?.(p);
   p.on('pageerror', (e) => errors.push(name + ': ' + e.message)); p.on('console', (m) => { if (m.type() === 'error') errors.push(name + ': ' + m.text().slice(0, 300)); });
@@ -39,9 +40,42 @@ async function compare(host, p) {
   await host.evaluate(() => { tg.server.host.userPause = null; tg.server.host.sendStatus(); }); return max;
 }
 // Srazí armády k sobě, aby test nemusel čekat na přejezd mapy.
-const clash = (host, o = 0) => host.evaluate((o) => { const w = tg.server.host.battle.world, n = {}; for (const u of w.list) { const s = u.owner, i = (n[s] = (n[s] || 0) + 1) - 1, g = Object.keys(n).indexOf(String(s)); u.x = -74 + g * 15 + (i % 3) * 4.4; u.z = -104 + (i / 3 | 0) * 5 + o; if (w.map.isBlocked(u.x, u.z)) throw new Error('test staví do skály'); u.anchor = { x: u.x, z: u.z }; u.order = { k: 'idle' }; u.path = null; u.hp *= 0.45; } }, o);
+const clash = (host, o = 0) => host.evaluate((o) => { const w = tg.server.host.battle.world, n = {}; for (const b of tg.server.host.battle.bots.values()) b.startAt = b.next = 0; for (const u of w.list) { const s = u.owner, i = (n[s] = (n[s] || 0) + 1) - 1, g = Object.keys(n).indexOf(String(s)); const p = w.path.nearestFree(-104 + g * 15 + (i % 3) * 4.4, -100 + (i / 3 | 0) * 5 + o); u.x = p.x; u.z = p.z; u.anchor = { x: u.x, z: u.z }; u.order = { k: 'idle' }; u.path = null; u.hp *= 0.45; } }, o);
+
+// Klikne do mapy na nejbližší místo, kde jde budova postavit.
+async function build(p, kind, key, ox, oz) {
+  const slot = await p.evaluate(() => tg.client.slot), n = await p.evaluate(([k, s]) => [...tg.client.world.blds.values()].filter((b) => b.kind === k && b.owner === s).length, [kind, slot]);
+  const c = await p.evaluate(([k, ox, oz]) => {
+    const i = tg.input, h = i.ownBlds(['velitelstvi'])[0]; tg.view.look(h.x + ox * 0.6, h.z + oz * 0.6); return new Promise((r) => setTimeout(() => {
+      for (let q = 0; q < 14; q += 2) for (let a = 0; a < 6.28; a += 0.5) { const s = i.check(k, { x: h.x + ox + Math.sin(a) * q, z: h.z + oz + Math.cos(a) * q }), w = tg.view.screen(s.x, tg.view.map.heightAt(s.x, s.z), s.z); if (s.ok && document.elementFromPoint(w.x, w.y)?.id === 'scene') return r([w.x, w.y]); } r(null);
+    }, 700));
+  }, [kind, ox, oz]); assert.ok(c, 'není kam stavět: ' + kind);
+  await p.keyboard.press('e'); await p.keyboard.press('Digit' + key); await p.mouse.move(...c); await p.waitForFunction(() => tg.input.spot?.ok, null, { timeout: 3000 }); await p.mouse.click(...c);
+  await p.waitForFunction(([k, s, n]) => [...tg.client.world.blds.values()].filter((b) => b.kind === k && b.owner === s).length === n + 1, [kind, slot, n], { timeout: 4000 });
+}
+const hurry = (host) => host.evaluate(() => { for (const b of tg.server.host.battle.world.blds) if (b.prog < 0.93) b.prog = 0.93; });
+const done = (p, kind) => p.waitForFunction((k) => tg.input.ownBlds([k]).length > 0, kind, { timeout: 15000 });
+const rich = (host, m) => host.evaluate((m) => { for (const p of tg.server.host.battle.world.players) if (p.slot < 3) p.money = m; }, m);
 
 const S = {
+  // Tři okna: každý hráč staví, těží a vyrábí na svém počítači.
+  async zakladna() {
+    const a = await open('Petr'), code = await createRoom(a, 3), b = await open('Filip', { room: code }), c = await open('Samuel', { room: code }), all = [a, b, c];
+    await step('tři hráči začnou každý se svou základnou', async () => { for (const p of [b, c]) { await p.click('#pripojit'); await p.waitForSelector('.lobby', { timeout: 20000 }); } await a.waitForFunction(() => !tg.client.problem); await a.click('[data-mode=koop]'); await a.waitForTimeout(150); await a.click('#start'); await Promise.all(all.map(playing)); for (const p of all) { assert.equal(await p.evaluate(() => tg.input.ownBlds(['velitelstvi']).length), 1); assert.match(await p.textContent('#penize'), /3.5/); } });
+    await step('stavba myší: zpracovna, elektrárna a továrna u všech tří', async () => { const D = await Promise.all(all.map((p) => p.evaluate(() => { const h = tg.input.ownBlds(['velitelstvi'])[0], d = tg.view.map.deposits.reduce((x, y) => (Math.hypot(y.x - h.x, y.z - h.z) < Math.hypot(x.x - h.x, x.z - h.z) ? y : x)); return [(d.x - h.x) * 0.55, (d.z - h.z) * 0.55, Math.sign(h.x)]; }))); await Promise.all(all.map(async (p, i) => { await build(p, 'zpracovna', 3, D[i][0], D[i][1]); await build(p, 'elektrarna', 2, -D[i][2] * 14, -8); await build(p, 'tovarna', 4, -D[i][2] * 15, 9); })); await hurry(a); await Promise.all(all.map((p) => done(p, 'tovarna'))); await a.screenshot({ path: OUT + 'zakladna.png' }); });
+    await step('sběrače samy vydělávají', async () => { await a.waitForFunction(() => tg.server.host.battle.world.players.filter((p) => p.slot < 3).every((p) => p.earned > 0), null, { timeout: 45000 }); });
+    await step('výroba: klávesa, tlačítko, fronta a zrušení', async () => {
+      await rich(a, 9000); await b.waitForFunction(() => tg.input.purse.m > 8000); const n = await units(b, 1); await b.keyboard.press('t'); await b.keyboard.press('t'); await b.click('#vyrobit-tank'); const len = () => b.evaluate(() => Object.values(tg.input.purse.b).reduce((s, x) => s + (x.q?.length || 0), 0)); await b.waitForTimeout(350); assert.equal(await len(), 3);
+      await b.keyboard.press('c'); await b.waitForSelector('.queue button'); await b.screenshot({ path: OUT + 'zakladna-vyroba.png' }); await b.click('.queue button:last-child'); await b.waitForTimeout(350); assert.equal(await len(), 2); await b.waitForFunction((n) => [...tg.client.world.units.values()].filter((u) => u.owner === 1).length > n, n, { timeout: 16000 });
+    });
+    await step('shromaždiště pravým tlačítkem i přes náhledovou mapu', async () => { await b.mouse.click(640, 330, { button: 'right' }); await b.waitForFunction(() => tg.view.base.flag.visible, null, { timeout: 3000 }); const f = () => b.evaluate(() => tg.view.base.flag.position.x), x = await f(), r = await b.locator('#minimapa').boundingBox(); await b.mouse.click(r.x + r.width / 2, r.y + r.height * 0.3, { button: 'right' }); await b.waitForFunction((x) => Math.abs(tg.view.base.flag.position.x - x) > 5, x, { timeout: 3000 }); });
+    await step('klik do náhledové mapy posune pohled', async () => { const r = await c.locator('#minimapa').boundingBox(); await c.mouse.click(r.x + r.width / 2, r.y + r.height / 2); await c.waitForFunction(() => Math.hypot(tg.view.cam.gx, tg.view.cam.gz) < 25, null, { timeout: 3000 }); });
+    await step('poslání peněz a značka pro spojence', async () => { const m = await c.evaluate(() => tg.input.purse.m); await a.keyboard.press('d'); await a.click('[data-give="2-1000"]'); await c.waitForFunction((m) => tg.input.purse.m >= m + 1000, m, { timeout: 4000 }); await a.keyboard.press('g'); await a.mouse.click(640, 330); await b.waitForSelector('text=Petr ukazuje místo', { timeout: 4000 }); });
+    await step('nedostatek energie se ukáže a věž přestane střílet', async () => { await rich(a, 9000); await a.waitForFunction(() => tg.input.purse.m > 8000); const s = await a.evaluate(() => Math.sign(tg.input.ownBlds(['velitelstvi'])[0].x)); for (const o of [[0, 17], [-s * 6, 17], [-s * 6, -16], [0, -16], [s * 6, 17], [s * 6, -16]]) { await build(a, 'vez', 5, ...o); } await hurry(a); await a.waitForSelector('#energie.low', { timeout: 6000 }); await a.waitForSelector('text=Málo energie'); assert.ok(await a.evaluate(() => tg.server.host.battle.world.player(0).ratio < 1)); await a.screenshot({ path: OUT + 'zakladna-energie.png' }); });
+    await step('výzkum a zbourání budovy', async () => { await build(c, 'vyzkum', 6, 0, 18); await hurry(a); await done(c, 'vyzkum'); await c.keyboard.press('v'); await c.keyboard.press('j'); await c.waitForSelector('text=Zkoumá se: Zesílený pancíř', { timeout: 4000 }); await a.evaluate(() => { tg.server.host.battle.world.blds.find((b) => b.tech).tech.t = 39.5; }); await c.waitForFunction(() => tg.input.purse.t.includes('pancir'), null, { timeout: 5000 }); await c.keyboard.press('Backspace'); await c.keyboard.press('Backspace'); await c.waitForFunction(() => !tg.input.ownBlds(['vyzkum']).length, null, { timeout: 4000 }); });
+    await step('všichni vidí stejné budovy, i po obnovení stránky', async () => { await c.reload(); await playing(c); await a.waitForTimeout(400); const g = (p) => p.evaluate(() => [...tg.client.world.blds.values()].filter((b) => !b.gone && b.prog >= 1).map((b) => b.id + b.kind + b.owner).sort().join()); const x = await g(a); assert.ok(x.length > 50); assert.equal(await g(b), x); assert.equal(await g(c), x); assert.ok(await c.evaluate(() => tg.input.purse.t.includes('pancir'))); });
+    await step('zničení základny Impéria ukončí bitvu u všech', async () => { await a.evaluate(() => { const w = tg.server.host.battle.world; for (const b of [...w.blds]) if (b.owner === 3) w.damage(b, 1e12, { owner: 0, from: 0 }); }); await Promise.all(all.map((p) => p.waitForSelector('.dialog table', { timeout: 10000 }))); for (const p of all) assert.equal(await p.textContent('.dialog h2'), 'Vítězství!'); });
+  },
   async jeden() {
     const p = await open('Petr', { tanky: 5 });
     await step('hra jednoho hráče začne a tanky poslouchají', async () => { await p.click('#hraci1'); await p.click('#start'); await playing(p); assert.equal(await units(p, 0), 5); assert.equal(await units(p, 3), 5); await dragAndMove(p); });

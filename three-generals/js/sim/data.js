@@ -40,22 +40,22 @@ export const DIFFICULTY = {
 export const UNITS = {
   strazce: {
     name: 'Strážce', role: 'Přesný tank s dlouhým dostřelem',
-    cost: 800, time: 12, hp: 402, speed: 8.6, accel: 11, turn: 2.3, turretTurn: 2.8,
+    cost: 850, time: 13, hp: 402, speed: 8.6, accel: 11, turn: 2.3, turretTurn: 2.8,
     range: 31, damage: 54, reload: 2.4, shell: 95, spread: 0.25, radius: 1.75,
   },
   buvol: {
     name: 'Buvol', role: 'Těžký pomalý tank s tlustým pancířem',
-    cost: 800, time: 12, hp: 470, speed: 6.6, accel: 7, turn: 1.6, turretTurn: 1.7,
+    cost: 730, time: 11.5, hp: 470, speed: 6.6, accel: 7, turn: 1.6, turretTurn: 1.7,
     range: 27, damage: 62, reload: 3.0, shell: 75, spread: 0.6, radius: 2.1,
   },
   jester: {
     name: 'Ještěr', role: 'Rychlý lehký tank do přepadů',
-    cost: 800, time: 12, hp: 386, speed: 12.4, accel: 17, turn: 3.4, turretTurn: 3.6,
+    cost: 720, time: 10.5, hp: 386, speed: 12.4, accel: 17, turn: 3.4, turretTurn: 3.6,
     range: 25, damage: 35, reload: 1.4, shell: 85, spread: 0.5, radius: 1.6,
   },
   kovadlina: {
     name: 'Kovadlina', role: 'Pancéřovaný stroj Impéria',
-    cost: 700, time: 11, hp: 430, speed: 5.6, accel: 5, turn: 1.3, turretTurn: 1.5,
+    cost: 680, time: 10.5, hp: 430, speed: 5.6, accel: 5, turn: 1.3, turretTurn: 1.5,
     range: 27, damage: 52, reload: 3.0, shell: 70, spread: 0.7, radius: 2.1,
   },
 };

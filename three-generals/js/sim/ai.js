@@ -12,8 +12,9 @@ const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const nearest = (list, p) => list.reduce((a, b) => (!a || D(b, p) < D(a, p) ? b : a), null);
 
 export class Bot {
-  constructor(slot, difficulty, wait) {
-    this.slot = slot; this.cfg = LEVEL[difficulty] || LEVEL.stredni; this.wait = wait ?? this.cfg.wait;
+  // extra = o kolik protivníků navíc stojí proti Impériu; podle toho má větší základnu i vlny
+  constructor(slot, difficulty, wait, extra = 0) {
+    const c = LEVEL[difficulty] || LEVEL.stredni; this.slot = slot; this.cfg = { ...c, factories: c.factories + extra, harvesters: c.harvesters + extra, towers: c.towers + extra, wave: c.wave + extra * 2, grow: c.grow + extra }; this.wait = wait ?? this.cfg.wait;
     this.startAt = null; this.next = 0; this.waves = 0; this.strike = new Set(); this.squad = new Set();
   }
 
@@ -90,8 +91,11 @@ export class Bot {
     else if (world.time >= this.startAt) {
       const c = army.reduce((a, u) => ({ x: a.x + u.x / army.length, z: a.z + u.z / army.length }), { x: 0, z: 0 });
       const ready = idle.filter((u) => !this.strike.has(u.id)), need = blds.length ? Math.min(22, this.cfg.wave + this.waves * this.cfg.grow) : 1;
-      const goal = nearest(forts.length ? forts : foes, blds[0] || c);
-      if (ready.length >= need) { this.waves++; for (const u of ready) this.strike.add(u.id); world.order(ready, { k: 'amove', x: goal.x, z: goal.z }); }
+      if (ready.length >= need) {
+        // Když je soupeřů víc, každá vlna si vylosuje, na koho půjde.
+        const teams = [...new Set(forts.map((b) => b.team))], pick = teams[Math.floor(world.random() * teams.length)];
+        const goal = nearest(forts.length ? forts.filter((b) => b.team === pick) : foes, blds[0] || c);
+        this.waves++; for (const u of ready) this.strike.add(u.id); world.order(ready, { k: 'amove', x: goal.x, z: goal.z }); }
       for (const id of this.strike) if (!world.units.has(id)) this.strike.delete(id);
       const lost = idle.filter((u) => this.strike.has(u.id) && !ready.includes(u));
       if (lost.length) { const g = nearest(forts.length ? forts : foes, lost[0]); world.order(lost, { k: 'amove', x: g.x, z: g.z }); }
