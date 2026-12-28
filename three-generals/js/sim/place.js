@@ -1,10 +1,10 @@
 // Pravidla umístění budovy. Používá je hostitel (závazně) i klient (barva náhledu).
-import { BUILDINGS, ECONOMY } from './data.js';
+import { BUILDINGS, ECONOMY, hasTunnel } from './data.js';
 import { N, CELL, HALF } from './map.js';
 
 export const WHY = {
   teren: 'Tady je příliš nerovný terén', budova: 'Moc blízko jiné budovy', nalez: 'Moc blízko krystalů', daleko: 'Moc daleko od základny',
-  nepritel: 'V cestě stojí nepřítel', velitelstvi: 'Nejdřív postav velitelství', needs: 'Nejdřív postav továrnu na vozidla', penize: 'Nedostatek peněz',
+  nepritel: 'V cestě stojí nepřítel', velitelstvi: 'Nejdřív postav velitelství', needs: 'Chybí potřebná budova', max: 'Tuhle budovu můžeš mít jen jednu', penize: 'Nedostatek peněz',
 };
 
 export function snap(kind, x, z) {
@@ -24,17 +24,18 @@ export function checkPlace(ctx, kind, x, z) {
     const h = ctx.map.heightAt((i + 0.5) * CELL - HALF, (j + 0.5) * CELL - HALF); lo = Math.min(lo, h); hi = Math.max(hi, h);
   }
   if (hi - lo > 2.4) return no('teren');
-  let near = false, hq = false, needs = !def.needs;
+  let near = false, hq = false, needs = !def.needs, same = 0;
   for (const b of ctx.buildings) {
     if (b.gone) continue;
     const gx = Math.abs(b.x - p.x) - b.def.radius - r, gz = Math.abs(b.z - p.z) - b.def.radius - r;
     if (gx < CELL - 0.01 && gz < CELL - 0.01) return no('budova');
-    if (b.owner !== ctx.owner) continue;
+    if (b.owner !== ctx.owner) continue; if (b.kind === kind) same++;
     if (Math.max(gx, gz) <= ECONOMY.reach) near = true;
     if (b.prog >= 1) { if (b.kind === 'velitelstvi') hq = true; if (b.kind === def.needs) needs = true; }
   }
   if (!hq && kind !== 'velitelstvi') return no('velitelstvi');
   if (!needs) return no('needs');
+  if (def.max && same >= def.max) return no('max');
   let ore = false;
   for (const d of ctx.deposits) {
     const q = Math.hypot(Math.max(0, Math.abs(d.x - p.x) - r), Math.max(0, Math.abs(d.z - p.z) - r));
@@ -47,6 +48,8 @@ export function checkPlace(ctx, kind, x, z) {
     if (q < 1 && ctx.foe(u)) return no('nepritel');
     // Zpracovnu lze postavit i daleko od základny, když naleziště drží vlastní bojová jednotka.
     if (kind === 'zpracovna' && ore && u.owner === ctx.owner && u.def.damage && q < 20) near = true;
+    // Věž s tunelem jde postavit všude, kde stojí vlastní bojová jednotka.
+    if (hasTunnel(ctx.faction, kind) && u.owner === ctx.owner && u.def.damage && q < 14) near = true;
   }
   return near ? { ok: true, why: '', ...p } : no('daleko');
 }

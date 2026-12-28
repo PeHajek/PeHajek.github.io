@@ -29,7 +29,7 @@ input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0
 .foot{display:flex;gap:14px;font-size:14px;color:var(--dim);align-items:center}.link{text-decoration:underline;text-underline-offset:3px;color:var(--dim)}.link:hover{color:var(--ink)}
 
 /* Místnost */
-.lobby{position:absolute;inset:0;background:rgba(17,21,23,.86);overflow:auto;padding:clamp(18px,3.4vh,38px) clamp(18px,4vw,60px);display:flex;flex-direction:column;gap:18px}
+.lobby{position:absolute;inset:0;background:rgba(17,21,23,.86);overflow:auto;padding:clamp(18px,3.4vh,38px) clamp(18px,4vw,60px);display:flex;flex-direction:column;gap:14px}
 .lobby header{display:flex;justify-content:space-between;gap:24px;align-items:center;flex-wrap:wrap}
 .lobby h2{font-size:38px;line-height:1;font-weight:800}
 .code{display:flex;align-items:center;gap:14px}.code .num{font-size:46px;line-height:1;font-weight:800;letter-spacing:.14em;color:var(--gold);-webkit-user-select:text;user-select:text}.code small{color:var(--dim);display:block}
@@ -37,9 +37,9 @@ input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0
 .hint{color:var(--dim)}
 .slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch}
 @media(max-width:1000px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.slot{--c:#777;background:var(--panel);border-top:4px solid var(--c);border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:12px}
-.slot.off{background:rgba(19,24,26,.6)}.slot.off h3{color:var(--dim)}.slot svg.big{width:84px;height:84px;color:var(--c)}
-.slot .who{display:flex;gap:14px;align-items:center;min-height:84px}.slot h3{font-size:25px;line-height:1.05;font-weight:700;overflow-wrap:anywhere}
+.slot{--c:#777;background:var(--panel);border-top:4px solid var(--c);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+.slot.off{background:rgba(19,24,26,.6)}.slot.off h3{color:var(--dim)}.slot svg.big{width:72px;height:72px;color:var(--c)}
+.slot .who{display:flex;gap:14px;align-items:center;min-height:72px}.slot h3{font-size:25px;line-height:1.05;font-weight:700;overflow-wrap:anywhere}
 .slot p{font-size:14px;color:var(--dim)}.slot .grow{flex:1}
 .f{display:grid;gap:5px}.f>span{font-size:13px;color:var(--dim)}
 .seg{display:flex;gap:4px}.seg button{flex:1;padding:7px 4px;font-size:14px;font-weight:600;border-radius:3px;background:rgba(241,237,226,.08);display:grid;place-items:center;min-height:36px}
@@ -89,3 +89,11 @@ input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0
 .cmds small{font-variant-numeric:tabular-nums;opacity:.85;font-weight:500}.cmds{flex-wrap:wrap}
 .queue{display:flex;flex-wrap:wrap;gap:4px;max-width:270px}.queue button{font-size:12px;padding:4px 7px;background:rgba(241,237,226,.12);border-radius:3px;min-width:58px}.queue button:hover{background:var(--bad)}.queue .bar{margin-top:3px}
 @media(max-width:1180px){.low .bottom{flex-direction:column}.sel{min-width:0}.eco{width:220px}.mini canvas{width:180px;height:180px}}
+
+/* Etapa 4: odpočet ničivých zbraní, velitel, vlastnosti frakcí */
+.supers{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.supers button{--c:#888;display:flex;align-items:center;gap:8px;background:var(--panel);border-left:4px solid var(--c);border-radius:3px;padding:4px 12px 4px 8px;font-size:14px}.supers svg{width:20px;height:20px;color:var(--c)}.supers b{font-variant-numeric:tabular-nums;color:var(--gold)}
+.supers .full b{color:#ff8a6e}.supers .hit{background:#a3241a}.supers .hit b{color:#fff}
+.points{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px;padding:6px 8px;color:var(--dim);font-size:14px}.points b{font-size:22px;color:var(--gold)}.points .bar{flex:1 0 100%}
+.buildlist.two .points{grid-column:1/-1}.buildlist.mini small{display:none}.buildlist.mini button{padding:5px 8px}
+.traits{margin:8px 0 0;padding-left:17px;font-size:13px;line-height:1.35;color:var(--dim)}
+.lobby .start{position:sticky;bottom:calc(-1*clamp(18px,3.4vh,38px));margin:auto calc(-1*clamp(18px,4vw,60px)) calc(-1*clamp(18px,3.4vh,38px));padding:10px clamp(18px,4vw,60px) 14px;background:rgba(17,21,23,.94)}.lobby .start .btn.main{font-size:21px;padding:10px 30px}

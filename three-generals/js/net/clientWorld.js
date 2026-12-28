@@ -11,7 +11,7 @@ export class ClientWorld {
     this.fog = null; this.out = new Set(); // mlha: now = vidím teď, seen = prozkoumané
     this.delay = delay;          // o kolik ms zobrazujeme pozadu (vyrovnává kolísání sítě)
     this.units = new Map(); this.blds = new Map(); this.razed = new Map(); this.deposits = new Map(); this.rubble = []; this.me = {}; this.wrecks = []; this.queue = []; this.events = [];
-    this.lastT = 0; this.prevT = 0; this.arrived = 0; this.renderT = null; this.over = null; this.paused = false; this.snaps = 0;
+    this.lastT = 0; this.prevT = 0; this.arrived = 0; this.renderT = null; this.over = null; this.paused = false; this.snaps = 0; this.g = { sw: [], st: [], zn: [], ey: [] };
   }
 
   apply(s, now) {
@@ -21,11 +21,11 @@ export class ClientWorld {
     if (s.out) this.out = new Set(s.out);
     this.prevT = this.lastT; this.lastT = s.t; this.arrived = now;
     for (const a of s.a || []) {
-      const u = { id: a[0], owner: a[6], type: UNIT_KEYS[a[7]], hist: [], hp: a[5], x: 0, z: 0, h: 0, th: 0, speed: 0, gone: 0 };
+      const u = { id: a[0], owner: a[7], type: UNIT_KEYS[a[8]], fl: a[6], hist: [], hp: a[5], x: 0, z: 0, h: 0, th: 0, speed: 0, gone: 0 };
       u.def = UNITS[u.type]; u.maxHp = u.def.hp;
       this.push(u, a, s.t); this.pose(u, u.hist[0], u.hist[0], 0); this.units.set(u.id, u);
     }
-    for (const a of s.u || []) { const u = this.units.get(a[0]); if (u) this.push(u, a, s.t); }
+    for (const a of s.u || []) { const u = this.units.get(a[0]); if (u) { u.fl = a[6]; this.push(u, a, s.t); } }
     for (const id of s.d || []) { const u = this.units.get(id); if (u) u.gone = s.t; }
     for (const a of s.ba || []) {
       const kind = BUILDING_KEYS[a[5]], def = BUILDINGS[kind];
@@ -34,14 +34,16 @@ export class ClientWorld {
     for (const a of s.bu || []) { const b = this.blds.get(a[0]); if (b) { b.hp = a[1]; b.prog = a[2] / 100; b.tw = a[3] / 100; } }
     for (const id of s.bd || []) { const b = this.blds.get(id); if (b) b.gone = s.t; }
     for (const [id, v] of s.dp || []) this.deposits.set(id, v);
-    if (s.me) this.me = s.me;
+    if (s.me) this.me = s.me; if (s.g) this.g = s.g;
     for (const e of s.e || []) this.queue.push({ t: s.t, e });
     if (s.over && !this.overAt) this.overAt = { t: s.t, over: s.over };
   }
 
   push(u, a, t) {
     const last = u.hist[u.hist.length - 1];
-    // Jednotka stála a teď se pohnula: doplň, že do minulého snímku stála.
+    // Vyjela z tunelu daleko odtud: neklouzej přes mapu.
+    if (last && Math.hypot(a[1] / 50 - last.x, a[2] / 50 - last.z) > 12) u.hist = [];
+    else // Jednotka stála a teď se pohnula: doplň, že do minulého snímku stála.
     if (last && this.prevT > last.t) u.hist.push({ ...last, t: this.prevT });
     u.hist.push({ t, x: a[1] / 50, z: a[2] / 50, h: a[3] / 500, th: a[4] / 500, hp: a[5] });
     if (u.hist.length > 12) u.hist.splice(0, u.hist.length - 12);
@@ -92,6 +94,7 @@ export class ClientWorld {
     const f = this.fog; if (!f || now < f.next) return; f.next = now + 160; f.version++;
     if (all) { f.now.fill(1); f.seen.fill(1); return; }
     const own = []; for (const u of this.units.values()) if (mates.has(u.owner)) own.push(u); for (const b of this.blds.values()) if (mates.has(b.owner) && !b.gone) own.push(b);
+    for (const [x, z, sight, until] of this.g.ey) if (until > this.lastT) own.push({ x, z, def: { sight } }); // letecký průzkum
     reveal(f.now, own); for (let i = 0; i < f.now.length; i++) if (f.now[i]) f.seen[i] = 1;
   }
 

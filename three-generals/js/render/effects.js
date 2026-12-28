@@ -29,6 +29,7 @@ export class Effects {
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 4, 32, 32, 31);
     gr.addColorStop(0, 'rgba(20,16,12,.85)'); gr.addColorStop(0.6, 'rgba(28,22,16,.5)'); gr.addColorStop(1, 'rgba(30,24,18,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     this.scorch = dummy(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 220);
+    this.ray = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#4aa8e8', transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); this.ray.visible = false; this.ray.frustumCulled = false; scene.add(this.ray);
     this.scorchI = 0; this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.w = new THREE.Vector3(); this.one = new THREE.Vector3(1, 1, 1); this.fwd = new THREE.Vector3(0, 0, 1);
   }
 
@@ -47,7 +48,7 @@ export class Effects {
   // o.y = výška cíle ve vzduchu, o.kind = druh zbraně, o.to = jednotka, za kterou střela letí
   shell(from, x, z, sec, o = {}) {
     const kind = o.kind || 'granat', gun = kind === 'kulky' || kind === 'kulomet' || kind === 'protiletadlo' || kind === 'obranaletadel', n = !gun ? 1 : kind === 'kulky' ? 2 : 3;
-    for (let i = 0; i < n; i++) this.shells.push({ x0: from.x, y0: from.y, z0: from.z, x: x + (gun ? Math.random() - 0.5 : 0), y: o.y ?? this.h(x, z) + 0.9, z: z + (gun ? Math.random() - 0.5 : 0), t: -i * 0.07, T: Math.max(0.05, sec), s: gun ? 0.6 : 1, trail: kind === 'raketa' || kind === 'strela' ? 0.01 : 0, to: o.to, arc: gun ? 0 : 0.7 });
+    for (let i = 0; i < n; i++) this.shells.push({ x0: from.x, y0: from.y, z0: from.z, x: x + (gun ? Math.random() - 0.5 : 0), y: o.y ?? this.h(x, z) + 0.9, z: z + (gun ? Math.random() - 0.5 : 0), t: -i * 0.07, T: Math.max(0.05, sec), s: gun ? 0.6 : 1, trail: kind === 'raketa' || kind === 'strela' ? 0.01 : 0, to: o.to, arc: gun ? 0 : kind === 'houfnice' ? 16 : 0.7 });
   }
   // Drobný zásah: jiskry od kulek, obláčky protiletadlové palby
   ping(x, y, z, flak) {
@@ -83,6 +84,20 @@ export class Effects {
     for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283, r = 3 + Math.random() * 8; this.debris.push({ x, y, z, vx: Math.cos(a) * r, vy: 6 + Math.random() * 9, vz: Math.sin(a) * r, a: Math.random() * 6, w: 4 + Math.random() * 10, t: 0, s: 0.6 + Math.random() }); }
     this.scar(x, z, 7.5); this.fires.push({ x, y: this.h(x, z) + 1, z, t: 0, T: 16, next: 0 });
   }
+  // Výbuch schopnosti nebo ničivé zbraně. kind viz BLASTS
+  blast(x, z, r, kind, big) {
+    const y = this.h(x, z);
+    if (kind === 'paprsek') { this.beam = { x, z, t: 0.55 }; this.shake = Math.min(0.7, this.shake + 0.3); this.burst(16, (a, q, w) => this.add(x + Math.cos(a) * r * 0.5 * q, y + 0.5, z + Math.sin(a) * r * 0.5 * q, Math.cos(a) * 9 * w, 3 + q * 9, Math.sin(a) * 9 * w, 0.4 + q * 0.4, 1.6, 0.4, 0.55, 0.85, 1, 1, 1, 1.5)); this.burst(6, (a, q) => this.add(x + Math.cos(a) * r * q, y + 0.6, z + Math.sin(a) * r * q, Math.cos(a) * 4, 2.5, Math.sin(a) * 4, 1.6, 2, 6.5, 0.2, 0.19, 0.18, 0.5)); this.burn(x, z, r * 0.55, 2); return; }
+    if (kind === 'otres') { this.shake = 1; this.burst(60, (a, q, w) => this.add(x + Math.cos(a) * r * q, y + 0.4, z + Math.sin(a) * r * q, Math.cos(a) * 7 * w, 2 + w * 9, Math.sin(a) * 7 * w, 1.2 + q * 1.4, 1.8, 6.5, 0.6, 0.5, 0.36, 0.5, 0, 1.6, 5)); this.burst(30, (a) => this.add(x + Math.cos(a) * 3, y + 0.5, z + Math.sin(a) * 3, Math.cos(a) * 34, 0.6, Math.sin(a) * 34, 1.1, 2.5, 6, 0.66, 0.56, 0.4, 0.55, 0, 1.3)); return; }
+    if (kind === 'granat') { this.hit(x, z, 0); this.burst(9, (a, q, w) => this.add(x, y + 0.5, z, Math.cos(a) * q * 7, 2 + w * 6, Math.sin(a) * q * 7, 0.5 + q * 0.6, 1.4, 4, 1, 0.45, 0.15, 0.8, 0.7, 2.5)); this.scar(x, z, 4.5); this.shake = Math.min(0.6, this.shake + 0.2); return; }
+    this.explode(x, z); if (big) { for (let i = 0; i < 3; i++) { const a = Math.random() * 6.283; this.explode(x + Math.cos(a) * r * 0.5, z + Math.sin(a) * r * 0.5); } this.add(x, y + 3, z, 0, 0, 0, 0.3, 26, 34, 1, 0.8, 0.5, 0.9, 1); this.burst(14, (a, q) => this.add(x + Math.cos(a) * 2, y + 2, z + Math.sin(a) * 2, Math.cos(a) * q * 3, 6 + q * 9, Math.sin(a) * q * 3, 3 + q * 2, 4, 13, 0.16, 0.14, 0.13, 0.55, 0, 0.7)); this.burn(x, z, r * 0.8, 4); }
+  }
+  storm(x, z, r, dt) {
+    for (let n = dt * 260 + Math.random(); n >= 1; n--) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, k = Math.random() * 0.14; this.add(px, this.h(px, pz) + 0.8 + Math.random() * 5, pz, -Math.sin(a) * 17, 0.5, Math.cos(a) * 17, 1.5, 4, 11, 0.72 + k, 0.5 + k, 0.24 + k, 0.36, 0, 0.5); }
+  }
+  // Rozsáhlé spáleniště z menších skvrn, aby kopírovalo terén
+  burn(x, z, r, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r; this.scar(x + Math.cos(a) * d, z + Math.sin(a) * d, 4 + Math.random() * 3); } }
+  sparkle(x, y, z, c, n = 12) { this.burst(n, (a, q, w) => this.add(x + Math.cos(a) * 1.4, y + w, z + Math.sin(a) * 1.4, Math.cos(a), 2 + q * 3, Math.sin(a), 0.7 + q * 0.5, 0.6, 0.1, c[0], c[1], c[2], 1, 1, 1)); }
   dust(x, z) { this.add(x + Math.random() - 0.5, this.h(x, z) + 0.25, z + Math.random() - 0.5, 0, 0.7, 0, 0.9, 0.7, 2.5, 0.66, 0.57, 0.42, 0.2, 0, 1); }
 
   scar(x, z, s) {
@@ -94,6 +109,7 @@ export class Effects {
 
   update(dt, scale) {
     this.mat.uniforms.uScale.value = scale; this.shake = Math.max(0, this.shake - dt * 1.9);
+    const bm = this.beam; this.ray.visible = !!bm; if (bm) { bm.t -= dt; const w = 1.6 + Math.random() * 0.9; this.ray.position.set(bm.x, this.h(bm.x, bm.z) + 60, bm.z); this.ray.scale.set(w, 120, w); this.ray.material.opacity = Math.min(0.55, bm.t * 2.5); if (bm.t <= 0) this.beam = null; }
     for (const f of this.fires) {
       f.t += dt; f.next -= dt;
       if (f.next <= 0) {
@@ -133,5 +149,5 @@ export class Effects {
     });
     this.bits.instanceMatrix.needsUpdate = true;
   }
-  clear() { this.n = 0; this.shells = []; this.debris = []; this.fires = []; this.scorch.count = 0; this.scorchI = 0; this.shake = 0; }
+  clear() { this.beam = null; this.n = 0; this.shells = []; this.debris = []; this.fires = []; this.scorch.count = 0; this.scorchI = 0; this.shake = 0; }
 }

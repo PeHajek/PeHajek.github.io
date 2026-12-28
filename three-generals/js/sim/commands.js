@@ -1,6 +1,8 @@
 // Ověření příkazů od hráčů. Hostitel nikdy nevěří tomu, co přijde ze sítě.
 import { HALF } from './map.js';
 import { BUILDINGS, TECHS, UNITS } from './data.js';
+import { learn, usePower, strike } from './traits.js';
+import { POWERS, hasTunnel } from './data.js';
 import { build, train, cancel, research, sell, repair } from './economy.js';
 
 const POINT = new Set(['move', 'amove', 'patrol']);
@@ -15,6 +17,9 @@ const BASE = {
   tech: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Object.hasOwn(TECHS, c.t) && research(w, b, c.t); },
   sell: (w, o, c) => { const b = mine(w, o, c.id); return !!b && sell(w, b); },
   fix: (w, o, c) => { const b = mine(w, o, c.id); return !!b && repair(w, b); },
+  learn: (w, o, c) => { const p = o.has(c.o) && w.player(c.o); return !!p && learn(w, p, String(c.p)); },
+  power: (w, o, c) => { const p = o.has(c.o) && w.player(c.o); return !!p && Object.hasOwn(POWERS, c.p) && inMap(c) && usePower(w, p, c.p, c.x, c.z); },
+  strike: (w, o, c) => { const b = mine(w, o, c.id); return !!b && inMap(c) && strike(w, b, c.x, c.z); },
   // Vzdát se smí každý jen sám za sebe (owners pak obsahuje i svěřené armády, proto první místo)
   giveup: (w, o) => { const p = w.player([...o][0]); if (!p || p.out) return false; w.eliminate(p); return true; },
   rally: (w, o, c) => { const b = mine(w, o, c.id); if (!b || !inMap(c)) return false; b.rally = { x: c.x, z: c.z }; return true; },
@@ -51,6 +56,11 @@ export function applyCommand(world, owners, cmd) {
     if (!t || t.team === team || !(world.visible(team, t) || known)) return false;
     world.order(units, { k: 'attack', t: t.id });
     return true;
+  }
+  if (cmd.k === 'tunnel') {
+    const b = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null;
+    if (!b?.b || b.team !== units[0].team || b.prog < 1 || !hasTunnel(world.player(b.owner).faction, b.kind)) return false;
+    world.order(units, { k: 'tunnel', t: b.id }); return true;
   }
   if (cmd.k === 'mine') {
     const d = world.deposits.find((q) => q.id === cmd.d && q.left > 0), h = units.filter((u) => u.def.cargo);

@@ -20,6 +20,7 @@ const STYLE = {
   imperium: { wall: '#4b4e54', dark: '#26282c', trim: '#7b7f86', glow: '#ff3b30',
     roof(b, w, d, y, lod) { b.box(w * 1.06, 0.6, d * 1.06, 0, y + 0.3, 0, '#303237'); b.box(w * 0.7, 1.1, d * 0.7, 0, y + 1.1, 0, '#4b4e54', { tx: 0.8, tz: 0.8 }); b.box(w * 0.5, 0.2, d * 0.5, 0, y + 1.75, 0, T); if (lod < 2) for (const s of [-1, 1]) b.box(0.5, 1.7, 0.5, s * w * 0.45, y + 1.1, -d * 0.42, '#26282c', { tx: 0.7, tz: 0.7 }); } },
 };
+for (const f in STYLE) STYLE[f].id = f;
 const slab = (b, s, st) => b.box(s, 1.6, s, 0, -0.62, 0, st.dark, { tx: 0.97, tz: 0.97 });
 function door(b, st, w, h, z) { b.box(w + 0.5, h + 0.3, 0.3, 0, h / 2 + 0.15, z, st.dark); b.box(w, h, 0.34, 0, h / 2, z + 0.02, st.trim); }
 
@@ -68,7 +69,18 @@ const KIND = {
     for (const s of [-1, 1]) { h.box(0.5, 0.7, 1.0, s * 0.8, 0.5, 0, st.trim); for (const y of [0.35, 0.7]) h.cyl(0.08, 0.07, 1.9, lod ? 4 : 7, s * 0.8, y + 0.55, 1.15, st.dark, { axis: 'z', rx: -0.5 }); }
     return h;
   },
+  // Ničivá zbraň: každá frakce má úplně jinou siluetu
+  zbran(b, st, lod) {
+    slab(b, 9.6, st); const n = lod === 0 ? 18 : 9;
+    if (st.id === 'unie') { b.cyl(3.4, 2.6, 2.2, n, 0, 1.3, 0, st.wall); b.cyl(2.7, 2.7, 0.35, n, 0, 2.5, 0, T); b.cyl(0.6, 0.4, 2.6, 8, 0, 3.8, 0, st.dark); b.cyl(0.6, 3.5, 1.7, n, 0, 5.7, 0, st.trim, { rx: 0.35 }); b.cyl(2.9, 2.9, 0.1, n, 0, 6.55, 0.3, T, { rx: 0.35 }); b.cyl(1.9, 1.9, 0.12, n, 0, 6.6, 0.32, st.dark, { rx: 0.35 }); b.cyl(0.12, 0.05, 3.2, 6, 0, 7.4, 0.8, st.glow, { rx: 0.35 }); } else if (st.id === 'dynastie') {
+      b.box(8.4, 1.6, 8.4, 0, 0.9, 0, st.wall, { tx: 0.9, tz: 0.9 }); for (const [x, z] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) { b.cyl(1.35, 1.35, 0.5, n, x, 1.9, z, T); b.cyl(0.85, 0.85, 3.6, n, x, 3.6, z, '#e6e0cc'); b.cyl(0.85, 0.05, 1.5, n, x, 6.1, z, st.trim); b.cyl(0.88, 0.88, 0.3, n, x, 4.6, z, st.dark); }
+    } else if (st.id === 'duna') { b.cyl(4.2, 3.2, 1.8, n, 0, 1.0, 0, st.wall); b.cyl(3.3, 3.3, 0.3, n, 0, 2.0, 0, T); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.78; b.box(0.5, 7.2, 0.5, Math.cos(a) * 2.0, 4.6, Math.sin(a) * 2.0, st.dark, { rx: -Math.sin(a) * 0.28, rz: Math.cos(a) * 0.28 }); } b.cyl(0.95, 0.95, 2.4, n, 0, 5.2, 0, st.trim); b.cyl(0.05, 0.9, 2.6, n, 0, 2.9, 0, st.trim); b.box(2.2, 0.6, 2.2, 0, 8.2, 0, T); } else {
+      b.box(8.8, 2.2, 8.8, 0, 1.2, 0, st.wall, { tx: 0.86, tz: 0.86 }); b.cyl(2.8, 2.4, 1.2, n, 0, 2.9, 0, st.dark); b.box(2.8, 2.2, 3.2, 0, 4.0, -0.6, st.wall); b.box(2.9, 0.4, 3.3, 0, 4.7, -0.6, T); b.cyl(0.85, 0.62, 8.2, n, 0, 6.2, 2.2, st.dark, { axis: 'z', rx: -0.7 }); b.cyl(0.95, 0.95, 0.9, n, 0, 8.6, 5.0, T, { axis: 'z', rx: -0.7 });
+    }
+    door(b, st, 1.8, 1.5, 4.45); if (lod < 2) for (const [x, z] of [[-4.2, -4.2], [4.2, -4.2], [-4.2, 4.2], [4.2, 4.2]]) { b.box(0.5, 1.9, 0.5, x, 0.9, z, st.dark); b.box(0.36, 0.3, 0.36, x, 2.0, z, '#ff5a3c'); }
+  },
   vez(b, st, lod) {
+    if (st.id === 'duna') { b.box(2.2, 1.5, 1.8, 0, 0.55, 2.0, st.dark, { tx: 0.8 }); b.box(1.6, 1.1, 0.3, 0, 0.55, 2.85, '#120d08'); b.box(2.4, 0.25, 1.9, 0, 1.4, 2.0, T, { tx: 0.8 }); } // vchod do tunelu
     const n = lod === 0 ? 10 : 6; b.cyl(1.95, 1.75, 1.7, 8, 0, 0.1, 0, st.dark); b.cyl(1.25, 0.85, 2.4, n, 0, 2.1, 0, st.wall); b.cyl(1.35, 1.35, 0.35, n, 0, 3.2, 0, T);
     const h = new Builder(); h.box(1.7, 0.95, 1.9, 0, 0.5, -0.1, st.wall, { tx: 0.78, tz: 0.8 }); h.box(1.2, 0.12, 1.2, 0, 1.03, -0.1, T); h.box(1.1, 0.18, 0.1, 0, 0.68, 0.82, st.glow);
     for (const s of [-1, 1]) { h.cyl(0.13, 0.11, 2.1, lod ? 5 : 8, s * 0.42, 0.45, 1.75, st.dark, { axis: 'z' }); if (lod === 0) h.cyl(0.19, 0.19, 0.35, 8, s * 0.42, 0.45, 2.65, st.trim, { axis: 'z' }); }

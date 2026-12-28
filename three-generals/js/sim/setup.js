@@ -39,11 +39,14 @@ function corners(list, seed) {
 }
 
 // Impérium má od začátku elektrárnu a oblouk obranných věží směrem k protivníkům.
-function fortify(world, slot, s, towers) {
-  const a = Math.atan2(-s.x, -s.z), put = (kind, x, z) => { const c = placeCheck(world, slot, kind, x, z); if (c.ok) world.addBuilding(kind, slot, c, true); };
+function fortify(world, slot, s, towers, people) {
+  const a = Math.atan2(-s.x, -s.z), put = (kind, x, z) => { const c = placeCheck(world, slot, kind, x, z); if (c.ok || c.why === 'daleko' || c.why === 'needs') world.addBuilding(kind, slot, c, true); }; // předsunuté věže smí stát dál, než jde běžně stavět
   put('elektrarna', s.x - Math.sin(a) * 15, s.z - Math.cos(a) * 15);
   for (let i = 0; i < towers; i++) { const b = a + (i - (towers - 1) / 2) * 0.36; put('vez', s.x + Math.sin(b) * 41, s.z + Math.cos(b) * 41); }
   put('protiletadlova', s.x + Math.sin(a + 0.9) * 18, s.z + Math.cos(a + 0.9) * 18);
+  // Proti víc hráčům má rovnou i výrobu, jinak by ho společný první útok hned smetl.
+  if (people > 1) { put('elektrarna', s.x - Math.sin(a + 0.9) * 16, s.z - Math.cos(a + 0.9) * 16); put('tovarna', s.x + Math.sin(a - 0.9) * 20, s.z + Math.cos(a - 0.9) * 20); }
+  if (people > 2) { put('elektrarna', s.x - Math.sin(a - 0.9) * 16, s.z - Math.cos(a - 0.9) * 16); put('kasarna', s.x + Math.sin(a + 1.5) * 20, s.z + Math.cos(a + 1.5) * 20); }
 }
 
 // tanks = tanky na začátku, base = začíná se základnou, fog = mlha války (false jen pro testy boje)
@@ -54,7 +57,7 @@ export function createBattle(room, { tanks = 2, seed = 1, base = true, fog = bas
     p.money = base ? ECONOMY.start : 0; p.income = p.type === 'ai' ? aiIncome(p.difficulty) : 1;
     if (base && !room.empire.on && list.length === 3 && new Set(list.map((q) => q.team)).size === 3 && at[p.slot] === 1) p.money += MIDDLE; // vyrovnání nevýhody uprostřed
     // Impérium sílí s počtem protivníků
-    if (p.slot === EMPIRE) { p.income *= [0.88, 1.08, 1.38][people - 1]; p.money *= 0.6 + 0.4 * people; p.cap = 25 + 20 * people; }
+    if (p.slot === EMPIRE) { p.income *= [0.95, 1.4, 2.3][people - 1]; p.money *= [1, 1.7, 2.6][people - 1]; p.cap = 25 + 20 * people; }
   }
   const world = new World(map, list, seed, fog);
   // Víc hráčů = víc surovin
@@ -66,7 +69,7 @@ export function createBattle(room, { tanks = 2, seed = 1, base = true, fog = bas
     p.start = s;
     if (base) {
       world.addBuilding('velitelstvi', p.slot, snap('velitelstvi', s.x, s.z), true);
-      if (p.slot === EMPIRE) fortify(world, p.slot, s, people + (p.difficulty === 'tezka' ? 2 : p.difficulty === 'lehka' ? 0 : 1));
+      if (p.slot === EMPIRE) fortify(world, p.slot, s, [1, 2, 5][people - 1] + (p.difficulty === 'tezka' ? 2 : p.difficulty === 'lehka' ? 0 : 1), people);
       const h = world.spawn(typeOf(p.faction, 'sberac'), p.slot, s.x, s.z + 11, 0); h.order = { k: 'idle', wait: 0 };
     }
     const cols = Math.min(n, Math.max(5, Math.ceil(Math.sqrt(n * 1.5)))), fwd = base ? 15 : 0;

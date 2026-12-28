@@ -6,7 +6,7 @@ import { UnitsView } from './units.js';
 import { Effects } from './effects.js';
 import { BuildingsView } from './buildings.js';
 import { BUILDINGS, BUILDING_KEYS, UNITS, ALTITUDE } from '../sim/data.js';
-import { WEAPONS, unpackWreck } from '../net/snapshot.js';
+import { WEAPONS, BLASTS, POWER_KEYS, unpackWreck } from '../net/snapshot.js';
 import { cellAt } from '../sim/fog.js';
 import { updateFog } from './warfog.js';
 
@@ -23,7 +23,10 @@ export class View {
     this.cam = { x: 0, z: 0, d: 62, gx: 0, gz: 0, gd: 62 }; this.orbit = null; this.size = { w: 1, h: 1 };
     this.setMap('jezero');
     this.marks = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false })); m.visible = false; m.renderOrder = 4; m.t = 9; s.add(m); return m; }); this.markI = 0;
-    this.ray = new THREE.Raycaster(); this.tmp = new THREE.Vector3(); this.wreckN = -1; this.wreckV = -1; this.avg = 16; this.slow = 0; this.auto = true;
+    // Kruhy: mířená schopnost (bílý) a místa dopadu ničivých zbraní (rudé)
+    const ring = (c) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, depthTest: false, opacity: 0.9 })); m.visible = false; m.renderOrder = 6; m.frustumCulled = false; s.add(m); return m; };
+    this.aim = ring('#ffffff'); this.drops = Array.from({ length: 4 }, () => { const a = ring('#ff3b24'), b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 60, 6), new THREE.MeshBasicMaterial({ color: '#ff3b24', transparent: true, opacity: 0.6, depthWrite: false })); b.position.y = 30; a.add(b); return a; });
+    this.sound = null; this.ray = new THREE.Raycaster(); this.tmp = new THREE.Vector3(); this.wreckN = -1; this.wreckV = -1; this.avg = 16; this.slow = 0; this.auto = true;
     this.resize(); addEventListener('resize', () => this.resize());
   }
   setMap(id) {
@@ -79,6 +82,9 @@ export class View {
     }
     return best;
   }
+  setAim(p, r) { this.aim.visible = !!p; if (p) { this.aim.position.set(p.x, this.map.heightAt(p.x, p.z) + 0.6, p.z); this.aim.scale.set(r, 1, r); } }
+  // Hlasitost podle vzdálenosti od středu obrazu
+  noise(kind, x, z, k = 1) { if (!this.sound || !this.focus) return; const d = Math.hypot(x - this.focus.x, z - this.focus.z), far = 40 + this.focus.d; if (d < far * 1.6) this.sound.play(kind, k * Math.max(0.04, 1 - d / (far * 1.6)) ** 1.5, (x - this.focus.x) / far); }
   mark(x, z, color) { const m = this.marks[this.markI++ % 10]; m.position.set(x, this.map.heightAt(x, z) + 0.3, z); m.material.color.set(color); m.t = 0; m.visible = true; }
 
   // ---- Snímek ----
@@ -94,6 +100,9 @@ export class View {
     this.units.update(units, this.camera, dt, state, this.size);
     this.base.update(cw ? [...cw.blds.values()] : [], this.camera, dt, state, this.fx, !!cw?.paused);
     if (cw && !cw.paused) for (const u of units) if (u.speed > 2 && u.view.vis && !u.def.air && !u.def.walk && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 2.6; this.fx.dust(u.x - Math.sin(u.h) * 2, u.z - Math.cos(u.h) * 2); }
+    // Místa dopadu a písečné bouře
+    const g = cw?.g, now = cw?.renderT || 0; this.drops.forEach((m, i) => { const s = g?.st[i]; m.visible = !!s && s[3] > now; if (m.visible) { const k = 20 + Math.sin(now / 90) * 2.5; m.position.set(s[1], this.map.heightAt(s[1], s[2]) + 0.8, s[2]); m.scale.set(k, 1, k); } });
+    if (g && !cw.paused) for (const [x, z, r, until] of g.zn) if (until > now && (!this.fx.lit || this.fx.lit(x, z))) this.fx.storm(x, z, r, dt);
     for (const m of this.marks) if (m.visible) { m.t += dt; const k = m.t / 0.55; if (k >= 1) m.visible = false; else { const s = 2.6 - k * 1.7; m.scale.set(s, 1, s); m.material.opacity = 1 - k * k; } }
     if (!cw?.paused) this.fx.update(dt, (this.size.h * this.ratio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
     this.renderer.render(this.scene, this.camera); this.adapt(dt);
@@ -102,14 +111,20 @@ export class View {
     if (e[0] === 's') {
       const u = cw.units.get(e[1]) || cw.blds.get(e[1]), p = u?.view?.m.lengthSq() ? u.view.m.clone() : new THREE.Vector3(e[2] / 10, this.map.heightAt(e[2] / 10, e[3] / 10) + 1.8, e[3] / 10);
       const x = e[4] / 10, z = e[5] / 10, d = Math.hypot(x - p.x, z - p.z) || 1, t = cw.units.get(e[8]); if (u?.view) u.view.kick = 1;
-      this.fx.muzzle(p, (x - p.x) / d, (z - p.z) / d, u?.def.walk || u?.def.role === 'dzip' ? -1 : u?.type === 'tank_dynastie' ? 1 : 0); this.fx.shell(p, x, z, e[6] / 1000, { kind: u?.def.weapon, to: t, y: e[7] ? this.airY(t, x, z) : undefined });
+      this.fx.muzzle(p, (x - p.x) / d, (z - p.z) / d, u?.def.walk || u?.def.role === 'dzip' ? -1 : ['tank_dynastie', 'zvlastni_dynastie', 'zvlastni_imperium'].includes(u?.type) ? 1 : 0); this.noise(u?.def.weapon || 'granat', p.x, p.z); this.fx.shell(p, x, z, e[6] / 1000, { kind: u?.def.weapon, to: t, y: e[7] ? this.airY(t, x, z) : undefined });
     } else if (e[0] === 'h') {
       const x = e[1] / 10, z = e[2] / 10, w = WEAPONS[e[4]], t = cw.units.get(e[3]), y = e[5] ? this.airY(t, x, z) : undefined;
+      this.noise(['kulky', 'kulomet', 'protiletadlo', 'obranaletadel'].includes(w) ? 'tik' : 'zasah', x, z, 0.6);
       if (['kulky', 'kulomet', 'protiletadlo', 'obranaletadel'].includes(w)) this.fx.ping(x, y ?? this.map.heightAt(x, z) + 1.1, z, !!e[5]); else this.fx.hit(x, z, e[3] > 0, y);
     }
-    else if (e[0] === 'r') { const def = BUILDINGS[BUILDING_KEYS[e[2]]], x = e[3] / 10, z = e[4] / 10, b = cw.razed.get(e[1]); cw.razed.delete(e[1]); if (b) this.base.collapse(b, e[5]); if (!e[5]) this.fx.collapse(x, z, def.radius); else for (let i = 0; i < 14; i++) this.fx.dust(x + (Math.random() - 0.5) * def.size * 2, z + (Math.random() - 0.5) * def.size * 2); }
-    else if (e[0] === 'k' && UNITS[unpackWreck(e, 1).type].walk) this.fx.fall(e[4] / 10, e[5] / 10);
-    else if (e[0] === 'k') { const near = this.focus ? Math.hypot(e[4] / 10 - this.focus.x, e[5] / 10 - this.focus.z) : 0, s = this.fx.shake; this.fx.explode(e[4] / 10, e[5] / 10, UNITS[unpackWreck(e, 1).type].air ? this.airY(null, e[4] / 10, e[5] / 10) : undefined); if (near > 60) this.fx.shake = s; }
+    else if (e[0] === 'b') { const x = e[1] / 10, z = e[2] / 10, k = BLASTS[e[4]]; this.fx.blast(x, z, e[3] / 10, k, e[5]); if (e[5] && this.sound) this.sound.play('obri', 0.35); this.noise(k === 'paprsek' ? 'paprsek' : e[5] ? 'obri' : 'vybuch', x, z); }
+    else if (e[0] === 'g') { for (let i = 0; i < 16; i++) this.fx.dust(e[1] / 10 + (Math.random() - 0.5) * 4, e[2] / 10 + (Math.random() - 0.5) * 4); this.noise('prach', e[1] / 10, e[2] / 10); }
+    else if (e[0] === 'c') { const x = e[1] / 10, z = e[2] / 10; this.fx.sparkle(x, this.map.heightAt(x, z) + 0.5, z, [1, 0.8, 0.3], 8); this.noise('penize', x, z, 0.6); }
+    else if (e[0] === 'l') { const u = cw.units.get(e[1]); if (u) { this.fx.sparkle(u.x, (u.view?.y ?? 0) + 1, u.z, [1, 0.85, 0.35], 18); this.noise('hodnost', u.x, u.z, 0.8); } }
+    else if (e[0] === 'p') { const x = e[3] / 10, z = e[4] / 10; if (POWER_KEYS[e[2]] === 'oprava') for (let i = 0; i < 14; i++) { const a = i * 0.45, r = 3 + (i % 4) * 3.5; this.fx.sparkle(x + Math.cos(a) * r, this.map.heightAt(x, z) + 0.8, z + Math.sin(a) * r, [0.5, 1, 0.55], 5); } this.noise(['nalet', 'drony', 'pruzkum'].includes(POWER_KEYS[e[2]]) ? 'prelet' : 'signal', x, z); }
+    else if (e[0] === 'r') { this.noise(e[5] ? 'prach' : 'vybuch', e[3] / 10, e[4] / 10, 1.2); const def = BUILDINGS[BUILDING_KEYS[e[2]]], x = e[3] / 10, z = e[4] / 10, b = cw.razed.get(e[1]); cw.razed.delete(e[1]); if (b) this.base.collapse(b, e[5]); if (!e[5]) this.fx.collapse(x, z, def.radius); else for (let i = 0; i < 14; i++) this.fx.dust(x + (Math.random() - 0.5) * def.size * 2, z + (Math.random() - 0.5) * def.size * 2); }
+    else if (e[0] === 'k' && UNITS[unpackWreck(e, 1).type].walk) { this.fx.fall(e[4] / 10, e[5] / 10); this.noise('prach', e[4] / 10, e[5] / 10, 0.5); }
+    else if (e[0] === 'k') { this.noise('vybuch', e[4] / 10, e[5] / 10); const near = this.focus ? Math.hypot(e[4] / 10 - this.focus.x, e[5] / 10 - this.focus.z) : 0, s = this.fx.shake; this.fx.explode(e[4] / 10, e[5] / 10, UNITS[unpackWreck(e, 1).type].air ? this.airY(null, e[4] / 10, e[5] / 10) : undefined); if (near > 60) this.fx.shake = s; }
   }
   airY(u, x, z) { return u?.view?.fy ?? Math.max(0, this.map.heightAt(x, z)) * 0.75 + ALTITUDE; }
   // Když počítač nestíhá, sniž rozlišení, ne plynulost.

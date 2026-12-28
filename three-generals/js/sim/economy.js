@@ -5,8 +5,8 @@ import { checkPlace, edge } from './place.js';
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function placeCheck(world, owner, kind, x, z) {
-  const team = world.player(owner).team;
-  return checkPlace({ map: world.map, buildings: world.blds, units: world.list, deposits: world.deposits, owner, foe: (u) => u.team !== team }, kind, x, z);
+  const { team, faction } = world.player(owner);
+  return checkPlace({ faction, map: world.map, buildings: world.blds, units: world.list, deposits: world.deposits, owner, foe: (u) => u.team !== team }, kind, x, z);
 }
 
 export function build(world, owner, kind, x, z) {
@@ -19,8 +19,8 @@ export function build(world, owner, kind, x, z) {
 }
 
 export function train(world, b, type) {
-  const p = world.player(b.owner);
-  if (b.prog < 1 || !makes(p.faction, b.kind).includes(type) || b.queue.length >= ECONOMY.queue || p.money < UNITS[type].cost) return false;
+  const p = world.player(b.owner), need = UNITS[type].needs;
+  if (b.prog < 1 || !makes(p.faction, b.kind).includes(type) || (need && !world.blds.some((o) => o.owner === b.owner && o.kind === need && o.prog >= 1)) || b.queue.length >= ECONOMY.queue || p.money < UNITS[type].cost) return false;
   p.money -= UNITS[type].cost; b.queue.push({ type, t: 0 }); return true;
 }
 export function cancel(world, b, i) {
@@ -70,6 +70,7 @@ export function stepEconomy(world, dt) {
       if (p.money >= price) { p.money -= price; b.hp += k * b.def.hp; }
       if (b.hp >= b.def.hp - 0.01) { b.hp = b.def.hp; b.fix = false; }
     }
+    if (b.kind === 'zbran' && b.charge > 0 && p.ratio >= 1) b.charge = Math.max(0, b.charge - dt); // bez energie se nenabíjí
     const q = b.queue[0];
     if (q) {
       const need = UNITS[q.type].time; q.t = Math.min(need, q.t + dt * p.ratio);

@@ -1,12 +1,12 @@
 // Balení stavu bitvy pro klienty. Každý klient má svůj kodér a dostává jen změny
 // a jen to, co jeho tým vidí.
-import { UNIT_KEYS, BUILDING_KEYS, HOMING } from '../sim/data.js';
+import { UNIT_KEYS, BUILDING_KEYS, EFFECT, POWERS, RANKS } from '../sim/data.js';
 import { packGrid } from '../sim/fog.js';
 
 const q = (v, k) => Math.round(v * k);
 
 export class DeltaEncoder {
-  constructor(team) { this.team = team; this.last = new Map(); this.full = true; this.events = []; this.blds = new Map(); this.ore = new Map(); this.me = ''; this.gone = ''; this.wk = new Set(); this.rk = new Set(); }
+  constructor(team) { this.team = team; this.last = new Map(); this.full = true; this.events = []; this.blds = new Map(); this.ore = new Map(); this.me = ''; this.g = ''; this.gone = ''; this.wk = new Set(); this.rk = new Set(); }
 
   // Události se sbírají v každém kroku, odesílají se až se snímkem.
   collect(world) {
@@ -15,7 +15,12 @@ export class DeltaEncoder {
         if (e.team !== this.team && !world.sees(this.team, e.x0, e.z0)) continue; // střelec schovaný v mlze se neprozradí
         this.events.push(['s', e.id, q(e.x0, 10), q(e.z0, 10), q(e.x, 10), q(e.z, 10), q(e.tt, 1000), e.air, e.to]);
       } else if (e.e === 'hit') { if (world.sees(this.team, e.x, e.z)) this.events.push(['h', q(e.x, 10), q(e.z, 10), e.id, WEAPONS.indexOf(e.w), e.air]); }
+      else if (e.e === 'blast') { if (e.big || world.sees(this.team, e.x, e.z)) this.events.push(['b', q(e.x, 10), q(e.z, 10), q(e.r, 10), BLASTS.indexOf(e.k), e.big]); } // ničivou zbraň vidí a slyší všichni
+      else if (e.e === 'dig') { if (e.team === this.team || world.sees(this.team, e.x, e.z)) this.events.push(['g', q(e.x, 10), q(e.z, 10)]); }
+      else if (e.e === 'power') { if (e.team === this.team || (e.key !== 'pruzkum' && world.sees(this.team, e.x, e.z))) this.events.push(['p', e.owner, POWER_KEYS.indexOf(e.key), q(e.x, 10), q(e.z, 10)]); }
       else if (world.player(e.owner).team !== this.team && !world.sees(this.team, e.x, e.z)) continue;
+      else if (e.e === 'level') this.events.push(['l', e.id, e.lvl]);
+      else if (e.e === 'scrap') { if (world.player(e.owner).team === this.team) this.events.push(['c', q(e.x, 10), q(e.z, 10), e.n]); }
       else if (e.e === 'kill') { this.wk.add(e.id); this.events.push(['k', ...packWreck(e)]); }
       else if (e.e === 'raze') { this.rk.add(e.id); this.events.push(['r', e.id, BUILDING_KEYS.indexOf(e.kind), q(e.x, 10), q(e.z, 10), e.sold ? 1 : 0]); }
     }
@@ -28,10 +33,10 @@ export class DeltaEncoder {
     for (const u of world.list) {
       if (!world.visible(this.team, u)) continue;
       seen.add(u.id);
-      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp))];
+      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp)), u.lvl | (u.hid << 2) | (u.horde << 3) | (u.slow << 4)];
       const p = this.last.get(u.id);
       if (!p) add.push([...s, u.owner, UNIT_KEYS.indexOf(u.type)]);
-      else if (p[1] !== s[1] || p[2] !== s[2] || p[3] !== s[3] || p[4] !== s[4] || p[5] !== s[5]) upd.push(s);
+      else if (p[1] !== s[1] || p[2] !== s[2] || p[3] !== s[3] || p[4] !== s[4] || p[5] !== s[5] || p[6] !== s[6]) upd.push(s);
       else continue;
       this.last.set(u.id, s);
     }
@@ -39,7 +44,7 @@ export class DeltaEncoder {
     if (add.length) out.a = add;
     if (upd.length) out.u = upd;
     if (del.length) out.d = del;
-    this.base(world, owners, out);
+    this.base(world, owners, out); this.global(world, out);
     if (this.full) { out.full = 1; this.wk.clear(); this.rk.clear(); this.events = []; if (world.fog) out.fog = packGrid(world.fog.get(this.team).seen); }
     // Vraky a trosky, které tým objevil až teď (nebo při připojení)
     const w = world.wrecks.filter((x) => !this.wk.has(x.id) && world.sees(this.team, x.x, x.z)), rb = world.rubble.filter((x) => !this.rk.has(x.id) && world.sees(this.team, x.x, x.z));
@@ -52,6 +57,11 @@ export class DeltaEncoder {
     return out;
   }
 
+  // Věci, o kterých vědí všichni: ničivé zbraně, dopady a bouře; průzkum jen vlastní tým.
+  global(world, out) {
+    const g = { sw: world.blds.filter((b) => b.kind === 'zbran' && b.prog >= 1).map((b) => [b.owner, b.id, Math.ceil(b.charge)]), st: world.strikes.map((s) => [s.owner, q(s.x, 1), q(s.z, 1), q(s.at, 1000), s.id]), zn: world.zones.map((z) => [q(z.x, 1), q(z.z, 1), z.r, q(z.until, 1000)]), ey: world.eyes.filter((z) => z.team === this.team).map((z) => [q(z.x, 1), q(z.z, 1), z.r, q(z.until, 1000)]) };
+    const j = JSON.stringify(g); if (j !== this.g) { this.g = j; out.g = g; }
+  }
   base(world, owners, out) {
     const add = [], upd = [], del = [], seen = new Set(), ore = [], known = world.fog?.get(this.team).known;
     for (const b of world.blds) {
@@ -77,13 +87,13 @@ export class DeltaEncoder {
         if (b.queue.length) { i.q = b.queue.map((x) => UNIT_KEYS.indexOf(x.type)); i.p = Math.floor(b.queue[0].t * 10); }
         if (b.rally) i.r = [q(b.rally.x, 1), q(b.rally.z, 1)]; if (b.tech) { i.t = b.tech.key; i.tp = Math.floor(b.tech.t); }
       }
-      me[o] = { m: Math.floor(p.money), s: p.supply, d: p.demand, t: p.tech, c: p.cap, b: blds };
+      me[o] = { m: Math.floor(p.money), s: p.supply, d: p.demand, t: p.tech, c: p.cap, b: blds, pt: p.points, xp: Math.floor(p.xp), nx: RANKS[p.rank] || 0, pw: Object.fromEntries(Object.entries(p.powers).map(([k, t]) => [k, Math.max(0, Math.ceil(t - world.time))])) };
     }
     const j = JSON.stringify(me); if (j !== this.me) { this.me = j; out.me = me; }
   }
 }
 
-export const WEAPONS = ['granat', 'delo', ...HOMING];
+export const WEAPONS = Object.keys(EFFECT), POWER_KEYS = Object.keys(POWERS), BLASTS = ['bomba', 'granat', 'raketa', 'paprsek', 'otres', 'delo'];
 function packWreck(w) {
   return [w.id, w.owner, UNIT_KEYS.indexOf(w.type), q(w.x, 10), q(w.z, 10), q(w.h, 100), q(w.th, 100)];
 }

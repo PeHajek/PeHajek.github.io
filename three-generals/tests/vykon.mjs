@@ -8,7 +8,7 @@ async function run(uncapped) {
   const r = await p.evaluate(async () => {
     tg.view.auto = false; const w = tg.server.host.battle.world, n = {}; const total = w.list.length;
     // Směs všech druhů jednotek: většina tanků se vymění za pěchotu, vozidla a vrtulníky
-    const { typeOf } = await import('./js/sim/data.js'), R = ['strelec', 'raketak', 'dzip', 'tank', 'protiletadlo', 'vrtulnik']; [...w.list].filter((u) => u.def.damage).forEach((u, i) => { const r = R[i % 6]; if (r === 'tank') return; w.units.delete(u.id); w.list.splice(w.list.indexOf(u), 1); w.spawn(typeOf(w.player(u.owner).faction, r), u.owner, u.x, u.z); });
+    const { typeOf } = await import('./js/sim/data.js'), R = ['strelec', 'raketak', 'dzip', 'tank', 'protiletadlo', 'vrtulnik', 'zvlastni']; [...w.list].filter((u) => u.def.damage).forEach((u, i) => { const r = R[i % 7]; if (r === 'tank') return; w.units.delete(u.id); w.list.splice(w.list.indexOf(u), 1); w.spawn(typeOf(w.player(u.owner).faction, r), u.owner, u.x, u.z); });
     // 40 budov po okrajích bojiště
     const { checkPlace } = await import('./js/sim/place.js'), K = ['elektrarna', 'zpracovna', 'tovarna', 'vez', 'vyzkum']; let bn = 0;
     for (let z = -114; z < -48 && bn < 40; z += 11) for (let x = -96; x < 0 && bn < 40; x += 13) { if (z > -106 && z < -62 && x > -84 && x < -12) continue; const k = K[bn % 5], c = checkPlace({ map: w.map, buildings: w.blds, units: [], deposits: w.deposits, owner: 0, foe: () => false }, k, x, z); if (['teren', 'budova', 'nalez'].includes(c.why)) continue; w.addBuilding(k, bn % 3, c, true); bn++; }

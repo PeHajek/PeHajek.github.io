@@ -219,6 +219,37 @@ function heli(f) {
 }
 for (const f of Object.keys(LOOK)) { MODELS['strelec_' + f] = soldier(f, false); MODELS['raketak_' + f] = soldier(f, true); MODELS['dzip_' + f] = jeep(f); MODELS['protiletadlo_' + f] = flak(f); MODELS['vrtulnik_' + f] = heli(f); }
 
+// ---- Zvláštní jednotky frakcí ----
+// Dron Unie: ploché křídlo se dvěma rotory
+MODELS.zvlastni_unie = (lod) => {
+  const st = LOOK.unie, h = new Builder(), t = new Builder(), n = lod === 0 ? 14 : 7;
+  h.box(0.7, 0.4, 1.9, 0, 0, 0.1, st.body, { tx: 0.6, tz: 0.7 }); h.box(0.4, 0.2, 0.3, 0, 0.02, 0.95, st.glow); both((s) => { h.box(1.0, 0.1, 0.7, s * 0.75, 0.05, 0, TEAM, { tz: 0.6 }); h.cyl(0.62, 0.62, 0.16, n, s * 1.45, 0.08, 0, st.dark); h.cyl(0.52, 0.52, 0.18, n, s * 1.45, 0.08, 0, st.metal); });
+  h.box(0.08, 0.45, 0.4, 0, 0.3, -0.75, TEAM, { tz: 0.5, sz: -0.12 }); h.cyl(0.06, 0.05, 0.8, 6, 0, -0.24, 0.7, st.dark, { axis: 'z' }); t.box(0.1, 0.05, 0.9, 0, 0, 0, '#2c3034');
+  return { hull: h, turret: t, at: [0, 0.32, 0], muzzle: [0, -0.24, 1.2], spin: true };
+};
+// Samohybné dělo Dynastie: dlouhá hlaveň zvednutá k nebi
+MODELS.zvlastni_dynastie = (lod) => {
+  const st = LOOK.dynastie, h = new Builder(), t = new Builder(); tracks(h, lod, { x: 1.35, w: 0.7, h: 0.95, len: 5.2, color: st.dark, wheels: 6, wheel: '#5c5340' });
+  h.box(2.3, 0.7, 5.0, 0, 1.05, 0, st.body, { tx: 0.92, tz: 0.94 }); h.box(2.0, 0.6, 1.1, 0, 1.6, 1.8, TEAM, { tx: 0.9, tz: 0.8 }); both((s) => h.box(0.3, 0.9, 0.3, s * 0.95, 0.5, -2.7, st.metal, { rx: 0.5 }));
+  t.cyl(0.95, 0.8, 0.5, lod ? 7 : 12, 0, 0.2, 0, st.dark); t.box(1.6, 0.9, 1.5, 0, 0.75, -0.3, st.body, { tx: 0.85 }); t.box(1.3, 0.12, 1.2, 0, 1.25, -0.3, TEAM); t.cyl(0.24, 0.17, 5.4, lod ? 6 : 10, 0, 1.9, 2.4, st.dark, { axis: 'z', rx: -0.42 }); t.cyl(0.3, 0.3, 0.5, lod ? 6 : 10, 0, 2.95, 4.75, st.metal, { axis: 'z', rx: -0.42 });
+  return { hull: h, turret: t, at: [0, 1.35, -1.1], muzzle: [0, 3.05, 5.0] };
+};
+// Raketová bugina Duny: trubkový rám a dvojice raketnic
+MODELS.zvlastni_duna = (lod) => {
+  const st = LOOK.duna, h = new Builder(), t = new Builder(); wheels(h, lod, st, [-1.3, 1.45], 1.05, 0.58); h.box(1.1, 0.4, 3.3, 0, 0.8, 0, st.body, { tx: 0.8, tz: 0.85 }); h.box(0.95, 0.3, 0.9, 0, 1.1, 1.0, TEAM, { tz: 0.6 });
+  both((s) => { h.box(0.1, 0.1, 1.5, s * 0.55, 1.75, -0.1, st.metal); h.box(0.1, 0.8, 0.1, s * 0.55, 1.38, 0.6, st.metal, { rx: -0.3 }); h.box(0.1, 0.8, 0.1, s * 0.55, 1.38, -0.8, st.metal); }); h.box(0.7, 0.4, 0.1, 0, 1.3, 0.75, st.glow, { rx: -0.5 });
+  t.cyl(0.35, 0.3, 0.3, 7, 0, 0.1, 0, st.dark); both((s) => { t.box(0.5, 0.5, 1.5, s * 0.5, 0.5, 0.1, TEAM, { rx: -0.15 }); if (lod < 2) for (const y of [0.4, 0.68]) t.cyl(0.1, 0.1, 0.2, 6, s * 0.5, y + 0.08, 0.9, st.dark, { axis: 'z' }); });
+  return { hull: h, turret: t, at: [0, 1.55, -1.1], muzzle: [0.5, 0.65, 1.1] };
+};
+// Obří tank Impéria: čtyři pásy a dvě hlavně
+MODELS.zvlastni_imperium = (lod) => {
+  const st = LOOK.imperium, h = new Builder(), t = new Builder(); tracks(h, lod, { x: 2.1, w: 1.1, h: 1.35, len: 6.4, color: st.dark, wheels: 6, wheel: '#55585e' });
+  h.box(3.4, 1.5, 6.0, 0, 1.55, 0, st.body, { tx: 0.92, tz: 0.9 }); h.box(5.6, 1.3, 0.35, 0, 0.85, 3.6, '#303237', { rx: -0.25 }); h.box(5.6, 0.2, 0.4, 0, 0.3, 3.8, TEAM); both((s) => { h.box(1.2, 0.2, 5.4, s * 2.1, 1.5, 0, TEAM); h.cyl(0.32, 0.28, 1.8, lod ? 6 : 9, s * 1.1, 3.0, -2.5, st.dark); });
+  t.box(3.0, 1.4, 3.2, 0, 0.7, -0.2, st.body, { tx: 0.82, tz: 0.82 }); t.box(2.2, 0.2, 0.12, 0, 0.95, 1.3, st.glow); t.box(2.2, 0.16, 2.2, 0, 1.46, -0.2, TEAM); both((s) => { t.cyl(0.27, 0.25, 3.4, lod ? 6 : 10, s * 0.55, 0.5, 2.8, st.dark, { axis: 'z' }); t.cyl(0.36, 0.36, 0.5, lod ? 6 : 10, s * 0.55, 0.5, 4.3, st.metal, { axis: 'z' }); });
+  if (lod === 0) { t.cyl(0.4, 0.4, 0.3, 10, -0.7, 1.65, -0.6, st.dark); t.cyl(0.05, 0.05, 1.6, 5, 1.0, 2.2, -1.0, st.dark); }
+  return { hull: h, turret: t, at: [0, 2.3, -0.3], muzzle: [0.55, 0.5, 4.7] };
+};
+
 export function buildModel(type) {
   const lods = [0, 1, 2].map((lod) => { const m = MODELS[type](lod); return { hull: m.hull.build(), turret: m.turret.build(), at: m.at, muzzle: m.muzzle, spin: !!m.spin }; });
   return { lods, at: lods[0].at, muzzle: lods[0].muzzle, spin: lods[0].spin };

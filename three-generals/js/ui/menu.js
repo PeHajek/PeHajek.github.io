@@ -1,7 +1,7 @@
 // Úvodní obrazovka a místnost.
 import { el, btn } from './dom.js';
 import { emblem } from './emblems.js';
-import { FACTIONS, PLAYABLE, DIFFICULTY } from '../sim/data.js';
+import { FACTIONS, PLAYABLE, DIFFICULTY, TRAITS, UNITS } from '../sim/data.js';
 import { MODES } from '../net/room.js';
 import { VERSION } from '../version.js';
 import { listSaves, savesDialog } from './saves.js';
@@ -26,6 +26,8 @@ const seg = (cls, options, current, pick, disabled) => el('div.seg' + cls, {}, o
   el('button', { type: 'button', on: v === current, disabled, title: title || '', onclick: () => v !== current && pick(v) }, label)));
 const field = (label, body) => el('div.f', {}, el('span', {}, label), body);
 
+const traits = (f) => el('ul.traits', {}, TRAITS[f].map((t) => el('li', {}, t)), el('li', {}, 'Zvláštní jednotka: ' + UNITS['zvlastni_' + f].name.toLowerCase() + '.'));
+
 export function lobbyScreen(app) {
   const c = app.client, { room, problem } = c, boss = c.isHost, solo = room.people === 1;
   const levels = Object.entries(DIFFICULTY).map(([k, d]) => [k, d.name]);
@@ -35,7 +37,7 @@ export function lobbyScreen(app) {
     const types = [['human', 'Hráč'], ['ai', 'Počítač'], ['empty', 'Prázdné']].filter(([t]) => !solo || t !== 'human');
     return el('section.slot', { class: s.type === 'empty' ? 'off' : '', vars: { '--c': s.type === 'empty' ? '#666' : f.color }, 'data-slot': i },
       el('div.who', {}, s.type !== 'empty' && emblem(s.faction, 'big'), el('div', {}, el('h3', {}, title), s.type !== 'empty' && el('p', {}, f.name))),
-      s.type !== 'empty' && el('p.grow', {}, f.desc), s.type === 'empty' && el('div.grow'),
+      s.type !== 'empty' && el('div.grow', {}, el('p', {}, f.desc), traits(s.faction)), s.type === 'empty' && el('div.grow'),
       boss && i > 0 && !s.online && field('Kdo tu hraje', seg('.plain', types, s.type, (v) => edit({ type: v }))),
       s.type !== 'empty' && field('Frakce', seg('', PLAYABLE.map((k) => [k, el('span', { vars: { color: k === s.faction ? '#fff' : FACTIONS[k].color, display: 'grid' } }, emblem(k)), FACTIONS[k].name]), s.faction, (v) => edit({ faction: v }), !can)),
       s.type !== 'empty' && field('Tým', seg('.plain', [1, 2, 3].map((t) => [t, String(t)]), s.team, (v) => edit({ team: v }), !can)),
@@ -44,7 +46,7 @@ export function lobbyScreen(app) {
   const emp = room.empire, setE = (s) => c.send({ k: 'empire', s });
   slots.push(el('section.slot', { class: emp.on ? '' : 'off', vars: { '--c': emp.on ? FACTIONS.imperium.color : '#666' } },
     el('div.who', {}, emblem('imperium', 'big'), el('div', {}, el('h3', {}, 'Impérium'), el('p', {}, emp.on ? 'Útočí na všechny' : 'V této bitvě chybí'))),
-    el('p.grow', {}, FACTIONS.imperium.desc + ' Vždy ho řídí počítač.'),
+    el('div.grow', {}, el('p', {}, FACTIONS.imperium.desc + ' Vždy ho řídí počítač.'), traits('imperium')),
     field('Účast', seg('.plain', [[true, 'Bojuje'], [false, 'Nebojuje']], emp.on, (v) => setE({ on: v }), !boss)),
     emp.on && field('Obtížnost', seg('.plain', levels, emp.difficulty, (v) => setE({ difficulty: v }), !boss))));
   const modes = Object.entries(MODES).filter(([, m]) => m.people.includes(room.people));
