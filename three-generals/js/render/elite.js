@@ -1,6 +1,6 @@
 // Modely vrcholných jednotek: letecký bombardér Unie a dvouhlavňový tank Dynastie. Tankový pirát je v infantry.js.
 import { MODELS, LOOK, Builder, level, grille, antenna, roll, cans } from './models.js';
-import { TEAM, both, mat, slab, pad, prism, loft, turn, tube, gun, cupola, cable, drum, lampy, smokes, STEEL, BLACK, GLASS, IRON } from './shape.js';
+import { TEAM, both, mat, slab, pad, prism, loft, turn, tube, gun, horns, cupola, cable, drum, lampy, smokes, STEEL, BLACK, GLASS, IRON } from './shape.js';
 import { run, chassis, plan } from './tanks.js';
 
 const near = () => level() === 0, mid = () => level() < 2;
@@ -36,6 +36,9 @@ MODELS.elita_unie = () => {
   return { hull: h, turret: t, at: [0, 0.74, 0.9], muzzle: [0, -1.35, -1.0] };
 };
 
+// Přikoupený kulomet Overloadu: dvojče na otočném podstavci se štítem a bednou nábojů
+const minigun = () => { const b = new Builder(), K = '#1d211f', A = '#d9a934'; turn(b, [[0.36, -0.06], [0.34, 0.08], [0.14, 0.12], [0.12, 0.24]], 0, 0, 0, K, { seg: 16 }); pad(b, 0.34, 0.3, 0.8, 0, 0.36, 0.05, K, { r: 0.06 }); both((s) => { turn(b, [[0.075, 0], [0.075, 0.55], [0.05, 0.57], [0.05, 1.1], [0.08, 1.12, A], [0.08, 1.28, A], [0, 1.27, BLACK]], s * 0.1, 0.36, 0.42, STEEL, { axis: 'z', seg: 10 }); slab(b, [[0.3, 0.02], [0.18, 0.74], [0.26, 0.76], [0.4, 0.02]], 0.42, TEAM, { x: s * 0.4, r: 0.05, e: 0.03 }); }); if (mid()) { pad(b, 0.26, 0.3, 0.44, 0.34, 0.3, -0.12, '#565347', { r: 0.04 }); pad(b, 0.26, 0.05, 0.44, 0.34, 0.47, -0.12, A, { r: 0.04 }); } return b; };
+
 // Dynastie: široký podvozek, hranatá věž s plotnami a dvě dlouhé hlavně se zlatým zdobením
 MODELS.elita_dynastie = () => {
   const h = new Builder(), t = new Builder(), G = '#3f463a', K = '#1d211f', A = '#d9a934', O = '#565347', R = '#8f2f28';
@@ -58,13 +61,13 @@ MODELS.elita_dynastie = () => {
   both((s) => {
     if (mid()) loft(t, [[0.95, 0.46, 0.36, 0.36, 3.4, 0.55], [1.6, 0.42, 0.34, 0.34, 3.4, 0.55], [1.95, 0.33, 0.3, 0.3, 2.4, 0.55]], R, { M: mat(s * 0.62) });
     gun(t, s * 0.62, 0.55, 1.5, 3.7, 0.24, K, { sleeve: A, brake: 'muzzle', tip: A, evac: 0.36 });
-    // rohy a boční plotny
-    tube(t, [[s * 1.35, 0.85, 0.6], [s * 1.85, 1.0, 0.75], [s * 2.2, 1.4, 0.72], [s * 2.2, 1.9, 0.85], [s * 1.98, 2.3, 1.05]], [0.24, 0.21, 0.16, 0.1, 0.012], A, { seg: [12, 7, 4, 3][level()] });
+    // boční plotny
     if (mid()) for (const z of [-1.0, -0.25, 0.45]) pad(t, 0.16, 0.5, 0.62, s * (1.88 - Math.abs(z + 0.25) * 0.14), 0.42, z, R, { r: 0.08, e: 0.05, M: mat(0, 0, 0, 0, s * (z > 0.2 ? -0.28 : z < -0.5 ? 0.16 : 0)) });
-    if (near()) { smokes(t, s * 1.35, 1.02, 0.7, s); turn(t, [[0.3, 0], [0.3, 0.12], [0.2, 0.18]], s * 1.3, 0.83, 0.55, '#7a5426', { axis: 'x', ry: s > 0 ? -0.4 : Math.PI + 0.4, seg: 14 }); for (const z of [-1.2, -0.3, 0.4]) turn(t, [[0.06, 0], [0.06, 0.05], [0, 0.07]], s * 1.3, 1.16, z, A, { seg: 8 }); }
+    if (near()) { smokes(t, s * 1.35, 1.02, 0.7, s); for (const z of [-1.2, -0.3, 0.4]) turn(t, [[0.06, 0], [0.06, 0.05], [0, 0.07]], s * 1.3, 1.16, z, A, { seg: 8 }); }
   });
+  horns(t, 1.42, 0.85, 0.5, 1.6, A);
   if (mid()) { pad(t, 2.3, 0.6, 0.6, 0, 0.55, -2.15, O, { r: 0.12 }); slab(t, [[1.28, 0.75], [1.34, 1.0], [1.1, 1.36], [0.9, 1.3]], 0.5, A, { r: 0.05, e: 0.05 }); }
-  if (near()) { cupola(t, -0.42, 1.44, -0.5, 0.4, G, true); cupola(t, 0.46, 1.44, -0.35, 0.3, O); roll(t, 0, 0.98, -2.15, 1.7, O); antenna(t, 0.95, 1.2, -1.4, 2.4); antenna(t, -0.95, 1.2, -1.4, 1.9); tube(t, [[-1.05, 2.9, -1.45], [-1.05, 1.2, -1.45]], 0.03, IRON); }
+  if (near()) { cupola(t, -0.46, 1.44, -0.62, 0.36, G); cupola(t, 0.46, 1.44, -0.62, 0.3, O); roll(t, 0, 0.98, -2.15, 1.7, O); antenna(t, 0.95, 1.2, -1.4, 2.4); antenna(t, -0.95, 1.2, -1.4, 1.9); tube(t, [[-1.05, 2.9, -1.45], [-1.05, 1.2, -1.45]], 0.03, IRON); }
   if (mid()) { const F = (x) => t.moving([8, x, -1.45, 0.25], () => slab(t, [[-1.45, 2.3], [-1.45, 2.88], [-2.35, 2.8], [-2.35, 2.36]], 0.03, TEAM, { x, r: 0.02, e: 0.005 })); if (near()) F(-1.05); }
-  return { hull: h, turret: t, at: [0, 2.2, -0.3], muzzle: [0.62, 0.55, 5.35] };
+  return { hull: h, turret: t, at: [0, 2.2, -0.3], muzzle: [0.62, 0.55, 5.35], top: minigun(), topAt: [0, 1.5, 0.3] };
 };

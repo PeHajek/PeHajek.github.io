@@ -1,6 +1,6 @@
 // Budovy Dynastie: kamenné terasy, prohnuté střechy s rohy, sloupy a lucerny.
 import { Builder, F, level, grille, antenna, hatch } from './models.js';
-import { TEAM, pad, round, loft, tube, gun, drum, lampy, BLACK, IRON } from './shape.js';
+import { TEAM, pad, round, loft, tube, gun, flak, drum, lampy, BLACK, IRON } from './shape.js';
 import { apron } from './base-unie.js';
 import { both, near, mid, rect, ngon, hoop, fine, mat, prism, turn, slab, fan, crate, barrel } from './parts.js';
 
@@ -69,15 +69,10 @@ export const DYNASTIE = {
     roof(b, 3.8, 1.3, 0.7, 0, 2.5, 3.4, { lift: 0.5 }); pad(b, 2.6, 0.18, 0.24, 0, 2.15, 3.4, G, { r: 0.04 }); hall(b, 2.2, 1.6, 1.7, 0, 0.15, -2.8); roof(b, 3.2, 2.6, 1.3, 0, 1.95, -2.8, { lift: 0.5 }); if (mid()) { tube(b, [[0, 3.2, -2.8], [0, 5.4, -2.8]], 0.07, D); b.box(1.3, 0.8, 0.06, 0.7, 4.8, -2.8, TEAM); }
     if (near()) { for (let i = 0; i < 3; i++) { turn(b, [[0.07, 0], [0.07, 1.1], [0.16, 1.15], [0.16, 1.5], [0, 1.6]], -0.7 + i * 0.7, 0.18, -0.6, R, { seg: 8 }); b.box(0.5, 0.06, 0.06, -0.7 + i * 0.7, 1.1, -0.6, R, F); } turn(b, [[0.5, 0], [0.55, 0.14], [0.35, 0.16, D]], 0, 0.18, 1.4, G, { seg: 14 }); both((s) => lantern(b, s * 3.5, 0.15, 2.7, 0.7)); }
   },
-  // Čtyřhranná věž s krátkou střechou, nahoře čtyři hlavně
-  protiletadlova(b) {
-    prism(b, rect(3.8, 3.8), [[-1.3, 0], [0.4, 0.05], [0.5, 0.25], [0.9, 0.3]], S2); prism(b, rect(2.7, 2.7), [[0.85, 0], [2.5, 0.3]], S); roof(b, 3.6, 3.6, 0.8, 0, 2.35, 0, { ridge: 0.55, lift: 0.5 }); prism(b, ngon(1.05, 8, 0.39), [[2.9, 0], [3.2, -0.12], [3.38, -0.12]], D); if (near()) { for (let i = 0; i < 4; i++) { const a = i * 1.5708; pad(b, 0.7, 0.7, 0.12, Math.sin(a) * 1.24, 1.5, Math.cos(a) * 1.24, BLACK, { r: 0.05, M: mat(0, 0, 0, 0, a) }); b.box(0.5, 0.3, 0.08, Math.sin(a) * 1.29, 1.5, Math.cos(a) * 1.29, L, { ry: a, flat: 1 }); } }
-    const h = new Builder(1 / 6); turn(h, [[0.8, 0], [0.75, 0.24], [0.4, 0.3]], 0, 0, 0, D, { seg: 16 }); pad(h, 1.1, 0.8, 1.2, 0, 0.65, -0.15, TEAM, { r: 0.12, tx: 0.8, tz: 0.8 }); both((s) => { for (const y of [0.45, 0.8]) gun(h, s * 0.78, y, 0.0, 2.0, 0.1, D, { rx: -0.5, sleeve: G, tip: G, brake: 'muzzle' }); pad(h, 0.4, 0.75, 0.9, s * 0.78, 0.62, -0.1, W, { r: 0.08, M: mat(0, 0, 0, -0.5) }); if (near()) turn(h, [[0.3, -0.12], [0.3, 0.12], [0, 0.12]], s * 0.9, 0.5, -0.6, G, { axis: 'x', seg: 14 }); }); if (mid()) turn(h, [[0.08, 0], [0.2, 0.12], [0.04, 0.3], [0, 0.5]], 0, 1.05, -0.2, G, { seg: 10 }); return h;
-  },
   // Osmiboká bašta s cimbuřím a dvojitým těžkým dělem
   vez(b) {
     prism(b, ngon(2.05, 8, 0.39), [[-1.3, 0], [0.5, 0.08], [0.6, 0.25], [2.4, 0.55]], S, { crease: 10 }); prism(b, ngon(1.85, 8, 0.39), [[2.3, 0.35], [2.6, 0], [3.0, 0], [3.0, 0.3], [2.85, 0.3, 0, D]], TEAM, { crease: 10, cap: D }); if (mid()) for (let i = 0; i < 8; i++) { const a = i * 0.7854; pad(b, 0.6, 0.42, 0.28, Math.sin(a) * 1.58, 3.15, Math.cos(a) * 1.58, S, { r: 0.04, M: mat(0, 0, 0, 0, a) }); if (near()) { pad(b, 0.26, 0.8, 0.1, Math.sin(a) * 1.55, 1.5, Math.cos(a) * 1.55, BLACK, { r: 0.05, M: mat(0, 0, 0, -0.16 * 0, a) }); } } turn(b, [[0.9, 2.8], [0.85, 3.38], [0, 3.4]], 0, 0, 0, D, { seg: 16 });
-    const h = new Builder(1 / 6); prism(h, round([[-0.95, -1.2], [0.95, -1.2], [1.05, 0.3], [0.7, 1.0], [-0.7, 1.0], [-1.05, 0.3]], 0.12), near() ? [[0, 0.06], [0.1, 0], [0.55, 0.04], [0.8, 0.24], [0.86, 0.3]] : [[0, 0], [0.55, 0.04], [0.86, 0.3]], W); prism(h, round(rect(1.1, 1.2, 0, -0.2), 0.1), [[0.8, 0], [1.02, 0.12]], TEAM); both((s) => gun(h, s * 0.4, 0.45, 0.85, 2.05, 0.15, D, { sleeve: G, brake: 'muzzle', tip: G, evac: 0.45 })); if (near()) { both((s) => { pad(h, 0.16, 0.5, 1.0, s * 1.05, 0.4, -0.35, G, { r: 0.05 }); lampy(h, s * 0.85, 0.75, 0.55, 0.08); }); hatch(h, -0.25, 1.02, -0.4, 0.24); antenna(h, 0.6, 0.8, -0.9, 1.3); } return h;
+    const h = new Builder(1 / 6); prism(h, round([[-0.95, -1.2], [0.95, -1.2], [1.05, 0.3], [0.7, 1.0], [-0.7, 1.0], [-1.05, 0.3]], 0.12), near() ? [[0, 0.06], [0.1, 0], [0.55, 0.04], [0.8, 0.24], [0.86, 0.3]] : [[0, 0], [0.55, 0.04], [0.86, 0.3]], W); prism(h, round(rect(1.1, 1.2, 0, -0.2), 0.1), [[0.8, 0], [1.02, 0.12]], TEAM); flak(h, 0, 1.0, -0.5, S, G); both((s) => gun(h, s * 0.4, 0.45, 0.85, 2.05, 0.15, D, { sleeve: G, brake: 'muzzle', tip: G, evac: 0.45 })); if (near()) { both((s) => { pad(h, 0.16, 0.5, 1.0, s * 1.05, 0.4, -0.35, G, { r: 0.05 }); lampy(h, s * 0.85, 0.75, 0.55, 0.08); }); hatch(h, -0.25, 1.02, -0.4, 0.24); antenna(h, 0.6, 0.8, -0.9, 1.3); } return h;
   },
   // Loděnice pod velkou střechou, jeřáb s šikmým ramenem a lucerna místo majáku
   pristav(b, st, quay) {

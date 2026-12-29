@@ -27,6 +27,7 @@ export const PLAYABLE = ['unie', 'dynastie', 'duna'];
 export const SPARE_COLORS = ['#9a5be0', '#e65fa8', '#e8d23c'];
 
 export const DIFFICULTY = {
+  beta: { name: 'Beta', empire: true }, // nejlehčí, jen pro Impérium
   lehka: { name: 'Lehká' },
   stredni: { name: 'Střední' },
   tezka: { name: 'Těžká' },
@@ -53,21 +54,25 @@ export const EFFECT = {
   lodniraketa: { pechota: 0.6, lehke: 1, tezke: 0.9, vzduch: 0, budova: 0.95, vez: 1.15, lod: 1.1 },
   minomet: { pechota: 1.1, lehke: 1, tezke: 0.65, vzduch: 0, budova: 0.8, vez: 0.8, lod: 0.9 },
   plazma: { pechota: 1, lehke: 1.2, tezke: 1.15, vzduch: 0, budova: 0.4, vez: 0.5, lod: 1.1 }, // vylepšená věž Unie
-  salva: { pechota: 0.3, lehke: 0.75, tezke: 1, vzduch: 1.05, budova: 0, vez: 0, lod: 0.7 }, // raketometčíci ve střílně Duny
+  salva: { pechota: 0.55, lehke: 0.9, tezke: 1, vzduch: 1.05, budova: 0, vez: 0, lod: 0.7 }, // raketometčíci ve střílně Duny
+  vezak: { pechota: 1.4, lehke: 0.6, tezke: 0.17, vzduch: 0.9, budova: 0.1, vez: 0.1, lod: 0.2 }, // kulomet na věži Overloadu
   odstrelovac: { pechota: 1, lehke: 1, tezke: 1, vzduch: 0, budova: 0, vez: 0, lod: 0 }, // pěšáka zabije, u vozidla sestřelí řidiče
   pumy: { pechota: 0.9, lehke: 1, tezke: 0.8, vzduch: 0, budova: 1.15, vez: 1.2, lod: 0.9, ponorka: 0.3 }, // bombardér
 };
 for (const e of Object.values(EFFECT)) { e.ponorka ??= 0; e.pristav ??= e.budova; } // přístav je budova, na kterou platí i torpéda
 // Zbraně, jejichž střela letí za cílem (ostatní míří na místo a dá se jim ujet).
-export const HOMING = new Set(['kulky', 'kulomet', 'raketa', 'protiletadlo', 'strela', 'obranaletadel', 'clunove', 'torpedo', 'lodniraketa', 'salva', 'odstrelovac']);
+export const HOMING = new Set(['kulky', 'kulomet', 'raketa', 'protiletadlo', 'strela', 'obranaletadel', 'clunove', 'torpedo', 'lodniraketa', 'salva', 'odstrelovac', 'vezak']);
 // Zbraně, které zasáhnou víc cílů najednou (poloměr v metrech)
 export const SPLASH = { houfnice: 5, obridelo: 3, lodnidelo: 4.5, minomet: 6, pumy: 6.5, plazma: 2.4 };
 export const ARC = new Set(['houfnice', 'minomet', 'lodnidelo', 'lodniraketa']); // střely vysokým obloukem
-export const BLOCKED = { kulky: 0.5, kulomet: 0.5, protiletadlo: 0.5, clunove: 0.5, odstrelovac: 0.05 }; // drobné střely vyčerpávají štít méně
+export const BLOCKED = { kulky: 0.5, kulomet: 0.5, protiletadlo: 0.5, clunove: 0.5, vezak: 0.5, odstrelovac: 0.05 }; // drobné střely vyčerpávají štít méně
 // Letadlo stojící na letišti je obyčejný lehký cíl, dostřelí na něj i tanky.
 export const flying = (u) => !!u.def.air && !(u.land >= 0.5);
 export const armorOf = (u) => (u.def.air && u.land >= 0.5 ? 'lehke' : u.def.armor);
-export const effect = (def, target) => (def.weapon ? EFFECT[def.weapon][armorOf(target)] : 0);
+// Čím se střílí na daný cíl: věže mají na letadla ve vzduchu druhou zbraň (aa).
+export const gunOf = (def, target) => (def.aa && flying(target) ? def.aa : def);
+export const effect = (def, target) => { const g = gunOf(def, target); return g.weapon ? EFFECT[g.weapon][armorOf(target)] : 0; };
+export const antiAir = (def) => !!def.aa || EFFECT[def.weapon]?.vzduch > 0;
 
 // Role jednotek v pořadí, v jakém jsou v nabídce výroby.
 export const ROLES = ['strelec', 'raketak', 'karel', 'dzip', 'tank', 'tank2', 'protiletadlo', 'vrtulnik', 'sberac', 'zvlastni', 'clun', 'ponorka', 'lod', 'specialista', 'buldozer', 'elita'];
@@ -151,7 +156,7 @@ export const UNITS = {
     range: 25, damage: 35, reload: 1.4, shell: 85, spread: 0.5, radius: 1.6,
   },
   tank2_unie: {
-    ...TANK, name: 'Útočný tank', desc: 'Silnější bratr bojového tanku: větší dělo a tlustší pancíř.',
+    ...TANK, name: 'Těžký tank', desc: 'Silnější než bojový tank: větší dělo a tlustší pancíř.',
     cost: 1150, time: 16.5, hp: 545, speed: 7.8, accel: 9, turn: 2.1, turretTurn: 2.4,
     range: 32, damage: 70, reload: 2.45, shell: 100, spread: 0.25, radius: 2.05,
   },
@@ -233,12 +238,13 @@ Object.assign(UNITS, {
 const TOP = { needs: 'vyzkum', shell: 1, spread: 0 };
 Object.assign(UNITS, {
   elita_unie: {
-    ...TOP, name: 'Letecký bombardér', desc: 'Přeletí cíl a shodí řadu pum. Boří budovy, věže i celé skupiny. Na místě stát neumí a bojí se protiletadlové obrany.', from: 'letiste', max: 4, armor: 'vzduch', weapon: 'pumy', air: true, high: 5, glide: true, sight: 46,
-    cost: 1700, time: 22, hp: 920, speed: 21, accel: 9, turn: 1.25, turretTurn: 1, range: 24, damage: 205, reload: 7.5, spread: 0.8, radius: 3,
+    ...TOP, name: 'Letecký bombardér', desc: 'Přeletí cíl a shodí řadu těžkých pum. Jeden nálet zničí i několik tanků. Hodně vydrží, na místě ale stát neumí.', from: 'letiste', max: 4, armor: 'vzduch', weapon: 'pumy', air: true, high: 5, glide: true, sight: 46,
+    cost: 2200, time: 26, hp: 1700, speed: 21, accel: 9, turn: 1.25, turretTurn: 1, range: 24, damage: 280, reload: 7.5, spread: 0.8, radius: 3,
   },
   elita_dynastie: {
-    ...TOP, name: 'Dvouhlavňový tank', desc: 'Nejsilnější tank na mapě. Dvě hlavně střílejí jedna po druhé. Je drahý a pomalý, hlídej ho před letadly.', from: 'tovarna', max: 3, armor: 'tezke', weapon: 'obridelo', twin: 0.62, sight: 40,
+    ...TOP, name: 'Overload', desc: 'Nejsilnější tank na mapě se dvěma hlavněmi. Je drahý a pomalý. Kulomet proti pěchotě a letadlům mu přikoupíš tlačítkem.', from: 'tovarna', max: 3, armor: 'tezke', weapon: 'obridelo', twin: 0.62, sight: 40,
     cost: 2300, time: 30, hp: 1450, speed: 4.6, accel: 4, turn: 1, turretTurn: 1.2, range: 30, damage: 104, reload: 2, shell: 78, spread: 0.5, radius: 2.75,
+    mg: { cost: 600, weapon: 'vezak', range: 31, damage: 24, reload: 0.42, shell: 180, spread: 0 }, // přikupuje se každému tanku zvlášť
   },
   elita_duna: {
     ...TOP, name: 'Tankový pirát', desc: 'Doběhne k nepřátelskému vozidlu, vyleze na něj a od té chvíle poslouchá tebe. Nemá zbraň a málo vydrží.', from: 'kasarna', max: 3, armor: 'pechota', walk: true, seize: true, sight: 40,
@@ -247,13 +253,13 @@ Object.assign(UNITS, {
 });
 // Karel: ghost = zamaskovaný i za chůze, sniper = pěšáka zabije jednou ranou, u vozidla sestřelí řidiče
 UNITS.karel_duna = {
-  name: 'Karel', desc: 'Maskovaný odstřelovač. Každého pěšáka zabije jednou ranou. Klikni na vozidlo a sestřelí řidiče. Po výstřelu je 5 sekund vidět.', from: 'kasarna', needs: 'vyzkum', max: 2, armor: 'pechota', weapon: 'odstrelovac', walk: true, ghost: true, sniper: true, sight: 46,
+  name: 'Karel', desc: 'Maskovaný odstřelovač. Každého pěšáka zabije jednou ranou. Tlačítkem Sestřelit řidiče zastaví vozidlo. Po výstřelu je 5 sekund vidět.', from: 'kasarna', needs: 'vyzkum', max: 2, armor: 'pechota', weapon: 'odstrelovac', walk: true, ghost: true, sniper: true, sight: 46,
   cost: 1000, time: 14, hp: 110, speed: 5.6, accel: 20, turn: 7, turretTurn: 7, range: 40, damage: 1000, reload: 2.6, shell: 260, spread: 0, radius: 0.75,
 };
 export const GHOST = 5; // za jak dlouho po výstřelu nebo zásahu je Karel znovu zamaskovaný (s)
 export const BOARD = { time: 1.1 }; // za jak dlouho pěšák nastoupí do prázdného vozidla (s)
 // n = počet pum, gap = rozestup dopadů (m), fall = jak dlouho padají (s), back = odkud se vrací, near/see = na jakou dálku si najde cíl, ring = kroužení
-export const BOMB = { n: 5, gap: 4.6, fall: 1.1, glide: 0.75, turn: 30, back: 44, near: 30, see: 46, ring: 15 };
+export const BOMB = { n: 6, gap: 4.4, fall: 1.1, glide: 0.75, turn: 30, back: 44, near: 30, see: 46, ring: 15 };
 export const SEIZE = { time: 1.6 }; // za jak dlouho pirát vozidlo obsadí (s)
 // cd = nabíjení (s), r = dosah (m), dur = jak dlouho působí (s), aim = vybírá se místo na mapě
 export const SKILLS = {
@@ -286,10 +292,12 @@ export const BUILDINGS = {
   kasarna: { name: 'Kasárna', desc: 'Cvičí pěchotu.', cost: 500, time: 8, hp: 1450, size: 4, power: -10, tall: 5 },
   tovarna: { name: 'Továrna na vozidla', desc: 'Vyrábí tanky a vozidla.', cost: 1200, time: 14, hp: 2200, size: 5, power: -30, tall: 5 },
   letiste: { name: 'Letiště', desc: 'Vyrábí letadla a vrtulníky. Šest jich na něm může stát a opraví se tu.', cost: 1300, time: 15, hp: 2000, size: 8, power: -30, needs: 'tovarna', tall: 4 },
-  vez: { name: 'Obranná věž', desc: 'Dělo proti pozemním jednotkám.', cost: 700, time: 8, hp: 1300, size: 2, power: -20, tall: 5, sight: 42,
-    weapon: 'delo', range: 35, damage: 52, reload: 1.35, shell: 110, spread: 0.3, turretTurn: 3.2 },
-  protiletadlova: { name: 'Protiletadlová věž', desc: 'Střílí jen na vrtulníky.', cost: 600, time: 8, hp: 1100, size: 2, power: -20, tall: 5, sight: 44,
-    weapon: 'obranaletadel', range: 40, damage: 40, reload: 0.7, shell: 190, spread: 0, turretTurn: 6 },
+  vez: { name: 'Obranná věž', desc: 'Dělo proti pozemním jednotkám a rychlopalná zbraň proti letadlům.', cost: 700, time: 8, hp: 1300, size: 2, power: -20, tall: 5, sight: 42,
+    weapon: 'delo', range: 35, damage: 52, reload: 1.35, shell: 110, spread: 0.3, turretTurn: 3.2,
+    aa: { weapon: 'obranaletadel', range: 40, damage: 44, reload: 0.66, shell: 190, spread: 0, turretTurn: 6 } },
+  // Jen Duna; do verze 0.12 měly ostatní frakce na jejím místě protiletadlovou věž
+  protiletadlova: { name: 'Raketová střílna', desc: 'Krytý zákop s raketometčíky. Ničí vozidla i letadla.', just: 'duna', cost: 600, time: 8, hp: 1200, size: 2, power: -20, tall: 3.4, sight: 44,
+    weapon: 'salva', range: 37, damage: 25, reload: 0.45, shell: 62, spread: 0, turretTurn: 5 },
   vyzkum: { name: 'Výzkumné centrum', desc: 'Vylepšuje celou armádu.', cost: 1500, time: 16, hp: 1450, size: 4, power: -30, needs: 'tovarna', tall: 6 },
   zbran: { name: 'Ničivá zbraň', desc: 'Ničivá zbraň.', cost: 5000, time: 45, hp: 2600, size: 5, power: -70, needs: 'vyzkum', tall: 9, max: 1 },
   pristav: { name: 'Přístav', desc: 'Staví a opravuje lodě. Musí stát na břehu moře.', cost: 1000, time: 12, hp: 1900, size: 6, power: -20, tall: 6, sight: 42, coast: true, sonar: 24 },
@@ -305,20 +313,24 @@ export const BUILDINGS = {
 };
 for (const b of Object.values(BUILDINGS)) { b.radius = b.size; b.armor = b.range || b.only ? 'vez' : b.coast ? 'pristav' : 'budova'; b.sight = b.sight || 34; } // radius = polovina strany v metrech
 export const BUILDING_KEYS = Object.keys(BUILDINGS);
-export const buildable = (faction) => BUILDING_KEYS.filter((k) => !BUILDINGS[k].only || BUILDINGS[k].only === faction); // nabídka stavění
+const forWhom = (k) => BUILDINGS[k].only || BUILDINGS[k].just; // stavba jen pro jednu frakci
+export const allowed = (faction, kind) => !forWhom(kind) || forWhom(kind) === faction;
+export const buildable = (faction) => BUILDING_KEYS.filter((k) => allowed(faction, k)); // nabídka stavění
+// Klávesa v nabídce staveb (E); u všech frakcí stejná, i když některá stavba chybí
+const BKEYS = { velitelstvi: '1', elektrarna: '2', zpracovna: '3', kasarna: '4', tovarna: '5', letiste: '6', vez: '7', protiletadlova: '8', vyzkum: '9', zbran: '0', pristav: 'L' };
+export const buildKey = (kind) => BKEYS[kind] || 'K';
 export const defenseOf = (faction) => BUILDING_KEYS.find((k) => BUILDINGS[k].only === faction);
 
 // Obrana, která je u některé frakce jiná než u ostatních
 const LOCAL = {
   duna: {
-    vez: { hp: 1450, tall: 3.4 },
-    protiletadlova: { tall: 3, weapon: 'salva', range: 37, damage: 42, reload: 1.75, salvo: 2, shell: 60, turretTurn: 5 },
+    vez: { hp: 1450, tall: 3.4, aa: null }, // vstup do tunelu střílí jen po zemi
   },
 };
 // Druhá úroveň obrany: cost a time jsou navíc k první, ostatní hodnoty platí po vylepšení. twin = rozteč dvou hlavní
 const HIGHER = {
-  vez: { cost: 650, time: 10, hp: 2050, damage: 56, reload: 0.95, range: 38, power: -30, twin: 0.45 },
-  protiletadlova: { cost: 500, time: 9, hp: 1750, damage: 56, reload: 0.6, range: 47, power: -30 },
+  vez: { cost: 650, time: 10, hp: 2050, damage: 56, reload: 0.95, range: 38, power: -30, twin: 0.45, aa: { weapon: 'obranaletadel', range: 46, damage: 60, reload: 0.55, shell: 190, spread: 0, turretTurn: 6 } },
+  protiletadlova: { cost: 500, time: 9, hp: 1800, damage: 26, reload: 0.55, salvo: 2, range: 43, power: -30 },
   stit: { cost: 1100, time: 14, hp: 2900, power: -70, dome: { r: 25, hp: 6000, regen: 130, down: 11 } },
   minomet: { cost: 1100, time: 12, hp: 2300, damage: 43, salvo: 5, range: 70, power: -40 },
   vysuvna: { cost: 600, time: 9, hp: 1450, damage: 54, reload: 0.85, range: 35, twin: 0.45, power: -25 },
@@ -326,7 +338,7 @@ const HIGHER = {
 };
 const LOCAL2 = {
   unie: { vez: { weapon: 'plazma', damage: 122, reload: 1.95, range: 41, shell: 85, spread: 0.1, power: -40, twin: 0 } },
-  duna: { vez: { hp: 2200, tall: 3.8 }, protiletadlova: { hp: 1600, damage: 44, reload: 1.9, salvo: 4, range: 42, tall: 3.4 } },
+  duna: { vez: { hp: 2200, tall: 3.8, aa: null } },
 };
 export const upgradeOf = (kind) => HIGHER[kind]; // co stojí vylepšení, undefined = vylepšit nejde
 const DEFS = {};
@@ -342,16 +354,15 @@ const OWN = {
   unie: { zbran: { name: 'Bojová družice', desc: 'Po nabití spálí jedno místo paprskem z oběžné dráhy. Všichni vidí odpočet.' } },
   dynastie: { zbran: { name: 'Raketové silo', desc: 'Po nabití odpálí salvu velkých raket na širokou plochu. Všichni vidí odpočet.' } },
   duna: { zbran: { name: 'Zemětřesný stroj', desc: 'Po nabití rozboří budovy na velké ploše. Všichni vidí odpočet.' }, 
-    vez: { name: 'Vstup do tunelu', desc: 'Kryt s dělem a vjezdem do podzemí. Jednotky se schovají uvnitř a vyjedou u kteréhokoli tvého vstupu. Jde postavit i u vlastních jednotek daleko od základny.' },
-    protiletadlova: { name: 'Raketová střílna', desc: 'Zákop s raketometčíky. Sestřelují letadla a ničí i tanky a vozidla.' } },
+    vez: { name: 'Vstup do tunelu', desc: 'Kryt s dělem a vjezdem do podzemí. Jednotky se schovají uvnitř a vyjedou u kteréhokoli tvého vstupu. Na letadla nestřílí.' } },
   imperium: { zbran: { name: 'Obří dělo', desc: 'Po nabití rozstřílí širokou plochu. Všichni vidí odpočet.' } },
 };
 const OWN2 = {
-  vez: { name: 'Těžká obranná věž', desc: 'Dvě děla, delší dostřel a silnější zdi.' }, protiletadlova: { name: 'Těžká protiletadlová věž', desc: 'Střílí rychleji, silněji a dál.' },
+  vez: { name: 'Těžká obranná věž', desc: 'Dvě děla, silnější zbraň proti letadlům, delší dostřel a pevnější zdi.' }, protiletadlova: { name: 'Velká raketová střílna', desc: 'Víc raketometčíků, dvě rakety najednou a delší dostřel.' },
   stit: { name: 'Velká štítová věž', desc: 'Větší kopule, která vydrží skoro dvojnásobek.' }, minomet: { name: 'Těžká minometná pevnost', desc: 'Pět min v jedné salvě a delší dostřel.' },
   vysuvna: { name: 'Dvojité dělo v písku', desc: 'Dvě hlavně, delší dostřel a silnější pancíř.' }, magnet: { name: 'Velká magnetická věž', desc: 'Přitahuje silněji a na větší dálku.' },
-  unie: { vez: { name: 'Plazmová věž', desc: 'Místo děla střílí žhavé koule plazmy: velká síla proti tankům a delší dostřel.' } },
-  duna: { vez: { name: 'Opevněný vstup do tunelu', desc: 'Dvě děla, silnější zdi a pořád stejný tunel.' }, protiletadlova: { name: 'Velká raketová střílna', desc: 'Čtyři raketometčíci místo dvou a delší dostřel.' } },
+  unie: { vez: { name: 'Plazmová věž', desc: 'Místo děla střílí žhavé koule plazmy: velká síla proti tankům, delší dostřel a silnější zbraň proti letadlům.' } },
+  duna: { vez: { name: 'Opevněný vstup do tunelu', desc: 'Dvě děla, silnější zdi a pořád stejný tunel.' } },
 };
 export const buildingText = (faction, kind, lv = 1) => (lv > 1 && (OWN2[faction]?.[kind] || OWN2[kind])) || OWN[faction]?.[kind] || BUILDINGS[kind];
 export const hasTunnel = (faction, kind) => faction === 'duna' && kind === 'vez';
@@ -396,14 +407,13 @@ export const TECHS = {
 };
 export const TECH_KEYS = Object.keys(TECHS);
 
-export const MONEY = [3500, 5000, 10000, 20000]; // volby peněz na začátku, první je běžná
+export const MONEY = [5000, 10000, 20000]; // volby peněz na začátku, první je běžná
 export const ECONOMY = {
-  start: 3500,        // peníze na začátku
-  drip: 4,            // stálý příjem velitelství za sekundu, aby nikdo neuvízl bez peněz
+  start: 5000,        // peníze na začátku
+  crystal: 2,         // kolik peněz dá jeden díl nákladu (plný sběrač veze 160 dílů, tedy 320 peněz)
   queue: 8,           // délka fronty výroby
   cap: 45,            // nejvíc jednotek na hráče
   slow: 0.35,         // nejnižší rychlost výroby při nedostatku energie
-  reach: 24,          // jak daleko od vlastní budovy jde stavět (m)
   sell: 0.5,          // kolik se vrátí při zbourání
   repair: 0.022,      // jakou část životů opraví za sekundu
   repairCost: 0.4,    // cena opravy z nuly na plno jako část ceny budovy

@@ -27,6 +27,8 @@ export function unpackBattle(d) {
   if (![d.players, d.list, d.units, d.blds, d.bots, d.rubble, d.deposits, d.shells, d.wrecks].every(ok)) throw new Error('format');
   if (![...d.players, ...d.list].every((p) => Object.hasOwn(FACTIONS, p.faction))) throw new Error('format');
   if (!d.pads) d = { ...d, blds: d.blds.map((b) => (b.kind === 'letiste' ? { ...b, small: 1 } : b)), fog: ok(d.fog) ? d.fog.map((f) => ({ ...f, known: (f.known || []).map((k) => (k.kind === 'letiste' ? { ...k, small: 1 } : k)) })) : d.fog }; // tehdy byla letiště menší
+  // Do verze 0.12 měly všechny frakce protiletadlové věže; teď umí na letadla střílet obyčejná věž.
+  const swap = (b) => (b.kind === 'protiletadlova' && d.players.find((p) => p.slot === b.owner)?.faction !== 'duna' ? { ...b, kind: 'vez', target: 0 } : b); d = { ...d, blds: d.blds.map(swap), fog: ok(d.fog) ? d.fog.map((f) => ({ ...f, known: (f.known || []).map(swap) })) : d.fog };
   let settle = null; if (!d.big) ({ d, settle } = enlarge(d, createMap(d.map))); // bitva z doby, kdy byla mapa menší
   const w = new World(createMap(d.map), d.players, d.seed, ok(d.fog));
   if (![...d.units, ...(d.nest ?? [])].every((u) => Object.hasOwn(UNITS, u.type) && num(u, 'id', 'x', 'z', 'hp') && w.player(u.owner) && (u.load ?? []).every((q) => Object.hasOwn(UNITS, q.type) && num(q, 'id', 'hp'))) || !d.blds.every((b) => Object.hasOwn(BUILDINGS, b.kind) && num(b, 'id', 'i', 'j', 'hp') && w.player(b.owner))) throw new Error('format');

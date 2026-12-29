@@ -1,6 +1,6 @@
 // Budovy Impéria: šikmé pancéřové bunkry, opěráky, ostny, komíny a rudé průzory.
 import { Builder, F, level, grille, antenna } from './models.js';
-import { TEAM, pad, tube, gun, drum, STEEL, BLACK, IRON } from './shape.js';
+import { TEAM, pad, tube, gun, flak, drum, STEEL, BLACK, IRON } from './shape.js';
 import { apron } from './base-unie.js';
 import { both, near, mid, rect, ngon, hoop, mat, prism, turn, slab, fan, crate, barrel } from './parts.js';
 
@@ -62,15 +62,10 @@ export const IMPERIUM = {
     base(b, 7.6); block(b, 6.8, 4.6, 1.9, 0, 0.1, -1.0, { a: 0.9, top: 0.5, cc: 0.9 }); block(b, 3.0, 2.4, 1.3, 0, 1.9, -1.3, { a: 0.35, top: 0.3 }); slab(b, [[-1.2, 0], [-1.0, 0.3], [1.0, 0.3], [1.4, 0]], 5.0, TEAM, { r: 0.04, M: mat(0, 1.98, -1.0) }); both((s) => { slit(b, 1.4, s * 2.0, 1.1, 0.72, 0, -0.5); block(b, 1.7, 1.7, 1.6, s * 2.75, 0.1, 2.5, { a: 0.3, top: 0.2, cc: 0.35 }); slit(b, 0.7, s * 2.75, 1.05, 3.22); spike(b, s * 2.75, 1.6, 2.5, 1.3, 0.3); rib(b, s * 2.7, -1.2, (s * Math.PI) / 2, 1.6, 1.0, 0.8); }); gate(b, 1.2, 1.4, 1.0); slit(b, 1.4, 0, 2.7, -0.2);
     tube(b, [[0, 3.0, -1.8], [0, 6.0, -1.8]], [0.12, 0.05], K); b.box(1.2, 1.5, 0.06, 0.65, 4.9, -1.8, TEAM); if (near()) { for (const [x, z] of [[-1.2, 3.3], [1.2, 3.3]]) for (let i = 0; i < 3; i++) { const a = i * 1.047; tube(b, [[x - Math.sin(a) * 0.4, 0.1 + (i === 1 ? 0 : 0.0), z - Math.cos(a) * 0.4], [x + Math.sin(a) * 0.4, 0.8, z + Math.cos(a) * 0.4]], 0.06, S, { seg: 4 }); } fan(b, 0, 3.25, -1.0, 0.32); crate(b, -3.2, 0.9, 0.5, D); }
   },
-  // Šestiboký podstavec, hlava s drápy raketnic
-  protiletadlova(b) {
-    prism(b, ngon(2.1, 6, 0), [[-1.3, 0], [0.4, 0.05], [0.9, 0.5], [2.6, 1.05], [2.9, 0.7], [3.3, 0.7], [3.38, 0.8]], W, { crease: 10, cap: D }); for (let i = 0; i < 3; i++) { const a = i * 2.0944; rib(b, Math.sin(a) * 1.0, Math.cos(a) * 1.0, a, 2.4, 0.9, 0.42); slit(b, 0.5, Math.sin(a + 1.047) * 1.22, 1.6, Math.cos(a + 1.047) * 1.22, a + 1.047, -0.3); } hoop(b, 1.5, 0.3, 0.26, 0, 2.98, 0, TEAM, { seg: 6, crease: 10 });
-    const h = new Builder(1 / 6); prism(h, ngon(0.95, 6, 0), [[0, 0], [0.4, 0.1], [0.7, 0.4]], D, { crease: 10 }); both((s) => { const M = mat(s * 0.72, 0.95, 0.1, -0.5); slab(h, [[-1.0, -0.42], [-1.2, 0.3], [-0.6, 0.48], [0.9, 0.48], [1.15, 0.1], [0.9, -0.42]], 0.72, W, { r: 0.03, e: 0.06, M }); slab(h, [[-0.9, 0.3], [-0.6, 0.55], [0.5, 0.55], [0.7, 0.3]], 0.4, TEAM, { r: 0.03, e: 0.03, M }); for (const x of [-0.17, 0.17]) for (const y of mid() ? [-0.2, 0.18] : [0]) turn(h, [[0.12, 0.8], [0.13, 1.05], [0.1, 1.05], [0.02, 1.45, L]], x, y, 0, K, { axis: 'z', M, seg: 8 }); }); if (mid()) { spike(h, 0, 0.7, -0.4, 1.4, 0.16, -0.3); pad(h, 0.5, 0.18, 0.2, 0, 0.62, 0.55, L, { r: 0.03 }); } return h;
-  },
   // Nízká pyramida a tupé těžké dělo v klínové věži
   vez(b) {
     prism(b, cut(4.1, 4.1, 0.8), near() ? [[-1.3, 0], [0.3, 0], [0.5, 0.05, 0, D], [2.6, 1.0], [2.8, 0.8], [3.2, 0.8], [3.38, 1.0]] : [[-1.3, 0], [0.4, 0], [2.6, 1.0], [3.2, 0.8], [3.38, 1.0]], W, { crease: 10, cap: D }); for (let i = 0; i < 4; i++) { const a = i * 1.5708, q = a + 0.785; slit(b, 0.9, Math.sin(a) * 1.5, 1.7, Math.cos(a) * 1.5, a, -0.42); if (mid()) spike(b, Math.sin(q) * 2.0, 0.3, Math.cos(q) * 2.0, 1.5, 0.26, Math.cos(q) * 0.35, -Math.sin(q) * 0.35); } prism(b, cut(2.6, 2.6, 0.6), [[2.86, -0.03], [3.12, -0.03]], TEAM, { crease: 10 });
-    const h = new Builder(1 / 6); slab(h, [[-1.3, 0.05], [-1.45, 0.55], [-0.7, 1.05], [0.1, 1.05], [1.25, 0.4], [1.25, 0.05]], 2.1, W, { r: 0.03, e: 0.12, top: 0.35 }); slab(h, [[-1.1, 0.9], [-0.7, 1.16], [0.1, 1.16], [0.4, 0.95]], 0.8, TEAM, { r: 0.03, e: 0.04 }); gun(h, 0, 0.45, 0.8, 2.05, 0.24, K, { sleeve: S, brake: 'muzzle', tip: RUST, evac: 0.4 }); both((s) => { slab(h, [[0.2, 0.62], [0.2, 0.76], [0.75, 0.52], [0.7, 0.42]], 0.44, L, { x: s * 0.58, r: 0.02, e: 0.02 }); if (near()) { spike(h, s * 0.8, 0.55, -1.2, 0.9, 0.12, -0.7, -s * 0.3); pad(h, 0.14, 0.44, 1.2, s * 1.05, 0.36, -0.3, D, { r: 0.03 }); } }); if (near()) antenna(h, 0.5, 1.0, -0.8, 1.4); return h;
+    const h = new Builder(1 / 6); slab(h, [[-1.3, 0.05], [-1.45, 0.55], [-0.7, 1.05], [0.1, 1.05], [1.25, 0.4], [1.25, 0.05]], 2.1, W, { r: 0.03, e: 0.12, top: 0.35 }); slab(h, [[-1.1, 0.9], [-0.7, 1.16], [0.1, 1.16], [0.4, 0.95]], 0.8, TEAM, { r: 0.03, e: 0.04 }); flak(h, 0, 1.13, -0.35, D, RUST); gun(h, 0, 0.45, 0.8, 2.05, 0.24, K, { sleeve: S, brake: 'muzzle', tip: RUST, evac: 0.4 }); both((s) => { slab(h, [[0.2, 0.62], [0.2, 0.76], [0.75, 0.52], [0.7, 0.42]], 0.44, L, { x: s * 0.58, r: 0.02, e: 0.02 }); if (near()) { spike(h, s * 0.8, 0.55, -1.2, 0.9, 0.12, -0.7, -s * 0.3); pad(h, 0.14, 0.44, 1.2, s * 1.05, 0.36, -0.3, D, { r: 0.03 }); } }); if (near()) antenna(h, 0.5, 1.0, -0.8, 1.4); return h;
   },
   // Ocelový kryt na lodě se šikmými žebry a portálový jeřáb
   pristav(b, st, quay) {

@@ -1,7 +1,7 @@
 // Ověření příkazů od hráčů. Hostitel nikdy nevěří tomu, co přijde ze sítě.
 import { HALF } from './map.js';
 import { BUILDINGS, TECHS, UNITS, SKILLS } from './data.js';
-import { useSkill } from './special.js';
+import { useSkill, buyMg, vehicle } from './special.js';
 import { learn, usePower, strike, leaveTunnel } from './traits.js';
 import { POWERS, hasTunnel } from './data.js';
 import { build, work, train, cancel, research, sell, repair, upgrade } from './economy.js';
@@ -58,6 +58,11 @@ export function applyCommand(world, owners, cmd) {
   if (cmd.k === 'skill') {
     if (typeof cmd.s !== 'string' || !Object.hasOwn(SKILLS, cmd.s) || (SKILLS[cmd.s].aim && !inMap(cmd))) return false;
     return units.some((u) => u.def.skill === cmd.s && useSkill(world, u, cmd.x, cmd.z));
+  }
+  if (cmd.k === 'mg') return buyMg(world, units); // kulomet jednomu z vybraných Overloadů
+  if (cmd.k === 'driver') { // Karel sestřelí řidiče vybraného vozidla
+    const t = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null, l = units.filter((u) => u.def.sniper); if (!l.length || !t || t.b || t.empty || !vehicle(t) || t.team === l[0].team || !world.visible(l[0].team, t)) return false;
+    world.order(l, { k: 'attack', t: t.id, drv: 1 }); return true;
   }
   if (cmd.k === 'attack') {
     const t = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null;

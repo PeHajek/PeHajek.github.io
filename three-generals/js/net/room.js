@@ -44,7 +44,7 @@ export function editSlot(room, i, change, byHost) {
   if (PLAYABLE.includes(change.faction)) s.faction = change.faction;
   if ([1, 2, 3].includes(change.team)) s.team = change.team;
   if (byHost) {
-    if (Object.hasOwn(DIFFICULTY, change.difficulty)) s.difficulty = change.difficulty;
+    if (Object.hasOwn(DIFFICULTY, change.difficulty) && !DIFFICULTY[change.difficulty].empire) s.difficulty = change.difficulty;
     // Místo obsazené připojeným hráčem nejde přepnout na počítač.
     if (['human', 'ai', 'empty'].includes(change.type) && !s.online && i > 0 && !(room.people === 1 && change.type === 'human')) s.type = change.type;
   }

@@ -6,8 +6,8 @@ import { FOG_N, reveal, unpackGrid } from '../sim/fog.js';
 
 const lerpA = (a, b, k) => a + wrap(b - a) * k;
 
-// land = letadlo stojí na letišti, empty = vozidlo bez řidiče
-const flags = (fl) => ({ fl, land: fl & 8192 ? 1 : 0, empty: fl & 16384 ? 1 : 0 });
+// land = letadlo stojí na letišti, empty = vozidlo bez řidiče, mg = Overload má kulomet
+const flags = (fl) => ({ fl, land: fl & 8192 ? 1 : 0, empty: fl & 16384 ? 1 : 0, mg: fl & 32768 ? 1 : 0 });
 
 export class ClientWorld {
   // factions = frakce podle místa hráče, podle nich se liší hodnoty budov

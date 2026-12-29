@@ -1,6 +1,6 @@
 // Budovy Unie: současná vojenská základna z betonu, panelů a skla. Z budoucnosti zůstala jen kulová anténa a pár modrých světel.
 import { Builder, F, level, grille, antenna, hatch } from './models.js';
-import { TEAM, pad, round, loft, tube, gun, drum, lampy, wheel, BLACK, GLASS, IRON, STEEL } from './shape.js';
+import { TEAM, pad, round, loft, tube, gun, flak, drum, lampy, wheel, BLACK, GLASS, IRON, STEEL } from './shape.js';
 import { both, near, mid, rect, ngon, dome, vault, hoop, mat, prism, turn, slab, fan, crate, barrel, rail } from './parts.js';
 
 const C = '#a5a49c', C2 = '#8c8b84', W = '#b3b9b7', W2 = '#8b9496', D = '#394045', R = '#5c6366', L = '#7fdcff', WHITE = '#dfe3e2', YEL = '#d9a520', ASPH = '#53565a';
@@ -77,8 +77,6 @@ export const UNIE = {
     if (mid()) { for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) slab(b, [[-0.5, 0], [-0.5, 0.62], [-0.44, 0.62], [0.42, 0.1], [0.42, 0]], 1.0, '#1d2f4a', { x: 0, r: 0, e: 0.02, M: mat(1.0 + i * 1.15, 2.05, -2.6 + j * 1.15, 0, Math.PI) }); } both((s) => { wins(b, 2, 0.6, 0.6, 0.3, s * 2.3, 1.2, 1.12); wins(b, 4, 0.6, 0.6, 0.4, s * 3.22, 1.2, -1.2, s * 1.5708); }); if (mid()) mast(b, 2.7, 2.1, 0.5, 2.2);
     if (near()) { hvac(b, -2.5, 2.1, 0.3, 0.9, 0.7); both((s) => { turn(b, [[0.34, 0], [0.34, 1.2], [0.2, 1.42], [0, 1.45]], s * 2.9, 0.16, 2.6, W, { seg: 14 }); hoop(b, 0.36, 0.04, 0.16, s * 2.9, 0.9, 2.6, L); }); for (let i = 0; i < 4; i++) b.box(0.3, 0.012, 0.8, -0.6 + i * 0.4, 0.19, 3.1, WHITE, F); }
   },
-  // Protiletadlová věž: betonový sloup, dvě skříňové raketnice a panelový radar
-  protiletadlova(b) { pillar(b, 1.05, true); const h = new Builder(1 / 6); turn(h, [[0.8, 0], [0.8, 0.16], [0.5, 0.24]], 0, 0, 0, D, { seg: 20 }); pad(h, 0.9, 1.0, 1.0, 0, 0.62, -0.1, W, { r: 0.08 }); both((s) => boxes(h, s * 0.98, 0.85, 0.05, 0.86, 0.8, 1.9)); panel(h, 1.35); if (near()) { tube(h, [[-1.0, 0.8, 0], [1.0, 0.8, 0]], 0.13, D); antenna(h, 0.3, 1.1, -0.5, 1.2); } return h; },
   // Řízení družice: velká parabola na otočném podstavci, budova s operátory a stožáry
   zbran(b) {
     base(b, 9.8); block(b, 8.4, 1.9, 2.6, 0, 0.16, -3.2); wins(b, 6, 0.8, 0.5, 0.45, 0, 1.2, -1.9); wins(b, 6, 0.8, 0.5, 0.45, 0, 1.2, -4.52, Math.PI); turn(b, near() ? [[2.9, 0.1], [2.9, 0.7], [2.6, 0.9], [2.5, 1.1], [1.5, 1.5], [1.3, 2.9], [1.5, 3.0]] : [[2.9, 0.1], [2.5, 1.0], [1.3, 2.9]], 0, 0, 0.9, C, { seg: 28, crease: 40 }); hoop(b, 2.95, 0.2, 0.24, 0, 0.42, 0.9, TEAM);
@@ -88,7 +86,7 @@ export const UNIE = {
   },
   // Obranná věž: betonový sloup a hranatá dělová věž
   vez(b) {
-    pillar(b, 1.0); const h = new Builder(1 / 6); turn(h, [[0.95, 0], [0.95, 0.14]], 0, 0, 0, D, { seg: 22 }); const P = [[-0.72, -1.25], [0.72, -1.25], [1.0, -0.8], [1.0, 0.25], [0.42, 1.1], [-0.42, 1.1], [-1.0, 0.25], [-1.0, -0.8]]; prism(h, round(P, 0.06), near() ? [[0.12, 0.05], [0.18, 0], [0.55, 0.05], [0.95, 0.3], [0.99, 0.36]] : [[0.12, 0], [0.5, 0.04], [0.99, 0.32]], W, { crease: 14 }); prism(h, round([[-0.45, -0.85], [0.45, -0.85], [0.5, 0.1], [-0.5, 0.1]], 0.05), [[0.96, 0], [1.05, 0.03]], TEAM);
+    pillar(b, 1.0); const h = new Builder(1 / 6); turn(h, [[0.95, 0], [0.95, 0.14]], 0, 0, 0, D, { seg: 22 }); const P = [[-0.72, -1.25], [0.72, -1.25], [1.0, -0.8], [1.0, 0.25], [0.42, 1.1], [-0.42, 1.1], [-1.0, 0.25], [-1.0, -0.8]]; prism(h, round(P, 0.06), near() ? [[0.12, 0.05], [0.18, 0], [0.55, 0.05], [0.95, 0.3], [0.99, 0.36]] : [[0.12, 0], [0.5, 0.04], [0.99, 0.32]], W, { crease: 14 }); prism(h, round([[-0.45, -0.85], [0.45, -0.85], [0.5, 0.1], [-0.5, 0.1]], 0.05), [[0.96, 0], [1.05, 0.03]], TEAM); flak(h, 0, 1.03, -0.55, W2, D);
     if (mid()) { pad(h, 0.46, 0.42, 0.6, 0, 0.5, 1.05, W2, { r: 0.08 }); both((s) => pad(h, 0.06, 0.26, 0.9, s * 1.0, 0.4, -0.3, TEAM, { r: 0.03, e: 0.02, M: mat(0, 0, 0, 0, 0, s * 0.12) })); } gun(h, 0, 0.5, 1.1, 1.95, 0.13, D, { sleeve: W2, evac: 0.45 }); if (near()) { pad(h, 0.34, 0.3, 0.36, 0.52, 1.1, -0.1, D, { r: 0.05 }); pad(h, 0.24, 0.16, 0.04, 0.52, 1.12, 0.1, GLASS, { r: 0.02, e: 0.01 }); hatch(h, -0.3, 1.06, -0.5, 0.22); both((s) => lampy(h, s * 0.66, 0.74, 0.62, 0.07)); antenna(h, -0.7, 0.85, -0.9, 1.4); }
     return h;
   },

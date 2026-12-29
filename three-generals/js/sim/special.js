@@ -1,5 +1,5 @@
 // Zvláštní obranné stavby a schopnosti zvláštních jednotek. Funkce pracují nad světem (World).
-import { BLOCKED, SKILLS, UNITS, typeOf } from './data.js';
+import { BLOCKED, SKILLS, UNITS, LEVELS, EFFECT, typeOf, flying, armorOf } from './data.js';
 
 const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -58,6 +58,24 @@ function spot(w, b) {
   w.near(b.x, b.z, b.def.popup.air, (u) => { if (u.team !== b.team && u.def.air && D(u, b) < b.def.popup.air) S.add(u.team); }); b.found = [...S].sort();
 }
 
+// ---- Kulomet na věži Overloadu: kupuje se každému tanku zvlášť, míří a střílí nezávisle na dělech ----
+export function buyMg(w, units) {
+  const u = units.find((q) => q.def.mg && !q.mg), p = u && w.player(u.owner); if (!u || p.money < u.def.mg.cost) return false;
+  p.money -= u.def.mg.cost; u.mg = 1; u.mr = 0; u.mt = 0; w.events.push({ e: 'mg', id: u.id, owner: u.owner, x: u.x, z: u.z }); return true;
+}
+export function stepMg(w, u, dt) {
+  const G = u.def.mg; if (!G) return; u.mr -= dt; if (u.mr > 0) return;
+  const E = EFFECT[G.weapon], ok = (t) => t && !t.b && t.team !== u.team && !t.empty && !t.under && t.hp > 0 && D(u, t) <= G.range && E[armorOf(t)] > 0 && w.visible(u.team, t) && w.clear(u, t);
+  let t = u.mt ? w.units.get(u.mt) : null; if (u.mhold && (!t || D(u, t) > G.range + 14)) u.mhold = 0; if (!ok(t)) t = null;
+  // Nejdřív letadla, na která děla nedosáhnou, pak pěchota a nakonec vozidla
+  if (!t || (!u.mhold && w.tick % 8 === 0)) { let bs = Infinity; if (!u.mhold) u.mt = 0; w.near(u.x, u.z, G.range, (e) => { if (!ok(e)) return; const s = D(u, e) + (1 - E[armorOf(e)]) * 25 - (flying(e) ? 20 : 0); if (s < bs) { bs = s; t = e; } }); }
+  if (!t) { u.mr = 0.2; return; } if (!u.mhold) u.mt = t.id;
+  u.mr = G.reload * (0.95 + w.random() * 0.1) * (u.horde ? 0.85 : 1) * (u.slow ? 1.6 : 1) * (u.rage > w.time ? 0.65 : 1); u.rest = 0; u.hid = 0;
+  const tt = D(u, t) / G.shell, air = flying(t) ? 1 : 0;
+  w.shells.push({ at: w.time + tt, x: t.x, z: t.z, dmg: G.damage * LEVELS[u.lvl].damage * (0.8 + w.random() * 0.4) * (w.player(u.owner).tech.includes('munice') ? 1.2 : 1), team: u.team, owner: u.owner, from: u.id, w: G.weapon, to: t.id, air, sx: u.x, sz: u.z, t0: w.time, arc: 0 });
+  w.events.push({ e: 'shot', id: u.id, x: t.x, z: t.z, tt, x0: u.x, z0: u.z, team: u.team, air, to: t.id, mg: 1 });
+}
+
 // ---- Schopnosti jednotek ----
 const report = (w, u, key) => w.events.push({ e: 'skill', key, id: u.id, owner: u.owner, team: u.team, x: u.x, z: u.z });
 export function useSkill(w, u, x, z) {
@@ -99,6 +117,6 @@ function stepForge(w, u) {
 }
 // Kolik kusů jednotky hráč má, i s těmi ve výrobě
 export const owned = (w, owner, type) => w.list.filter((u) => u.owner === owner && u.type === type && !u.empty).length + w.blds.reduce((n, b) => n + (b.owner === owner ? b.queue.filter((q) => q.type === type).length : 0), 0);
-export const FRESH = { stun: 0, pull: 0, rage: 0, ready: 0, under: 0, dig: null, cast: null, load: [], in: null, run: null, drop: null, empty: 0, pad: null, land: 0 }; // výchozí hodnoty jednotky
+export const FRESH = { stun: 0, pull: 0, rage: 0, ready: 0, under: 0, dig: null, cast: null, load: [], in: null, run: null, drop: null, empty: 0, pad: null, land: 0, mg: 0, mt: 0, mr: 0, mhold: 0 }; // výchozí hodnoty jednotky
 export const freshBuilding = (def) => ({ stun: 0, quiet: 0, sh: def.dome ? def.dome.hp : 0, down: 0, up: 0, amb: 0, hid: 0, found: null });
 export const loadDefs = (u) => { u.load = (u.load || []).map((q) => ({ ...q, def: UNITS[q.type] })); return u; };

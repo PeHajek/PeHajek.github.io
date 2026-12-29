@@ -66,7 +66,7 @@ export const DUNA = {
   // Dřevěná plošina na nohách, dole pytle s pískem, nahoře čtyřče
   // Raketová střílna: zákop za pytli s pískem, v něm tři raketometčíci
   protiletadlova(b) {
-    pit(b, 1); return crew([[0, 0.62], [-0.72, -0.42], [0.72, -0.42]]);
+    pit(b, 1, true); canopy(b, 4.3, 3.0, 0.95); return crew([[0, 0.62], [-0.72, -0.42], [0.72, -0.42]]);
   },
   // Hliněná věž s trámy a vchodem do tunelu
   // Vstup do tunelu: navážka s dřevěným portálem, nahoře nízká kopule s dělem
@@ -96,6 +96,13 @@ export function pit(b, k = 1, big) {
   const R = 1.95; base(b, 4.5, 4.5, 7); turn(b, near() ? [[2.35, -0.6], [2.3, 0.1], [2.12, 0.52], [1.92, 0.66], [1.62, 0.62], [1.56, 0.12, K], [0, 0.1, K]] : [[2.35, -0.6], [2.1, 0.55], [1.62, 0.62], [1.56, 0.12, K], [0, 0.1, K]], 0, 0, 0, M2, { seg: 26, crease: 45 }); bags(b, 1.82, 14, 0.74); hoop(b, 2.3, 0.1, 0.12, 0, 0.22, 0, TEAM);
   if (mid()) { for (let i = 0; i < 5; i++) pad(b, 0.42, 0.06, 2.9 - Math.abs(i - 2) * 0.35, (i - 2) * 0.5, 0.17, 0, i % 2 ? B : '#8b5a36', { r: 0.03 }); for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785, s = Math.sin(a), c = Math.cos(a); tube(b, [[s * 1.98, -0.1, c * 1.98], [s * 1.94, big ? 3.1 : 1.5, c * 1.94]], 0.09, B); if (!big) turn(b, [[0.1, 0], [0.12, 0.05], [0, 0.24]], s * 1.94, 1.48, c * 1.94, T, { seg: 9 }); } tube(b, [[1.38, 1.3, -1.38], [1.38, 3.0, -1.38]], 0.05, B); b.moving([8, 1.38, -1.38, 0.16], () => pad(b, 0.03, 0.7, 1.1, 1.38, 2.6, -1.93, TEAM, { r: 0, e: 0.005 })); }
   if (near()) { for (const [x, z] of [[-2.05, 1.75], [2.05, 1.7]]) { pad(b, 0.95, 0.36, 0.5, x, 0.3, z, '#6b5a3a', { r: 0.04, M: mat(0, 0, 0, 0, x * 0.2) }); for (const q of [-0.13, 0.05, 0.2]) turn(b, [[0.07, 0], [0.07, 0.6], [0, 0.8, T]], x - 0.35, 0.53, z + q, '#5b6148', { axis: 'x', seg: 9 }); } void R; }
+}
+// Plátěná střecha napnutá na čtyřech kůlech: prohnuté stěny, lem v barvě hráče a provazy k zemi
+export function canopy(b, w, y, up, two) {
+  const lift = (v) => { v.y += (Math.abs(v.x * v.z) / (w * w * 0.25)) * 0.3 - 0.1; }, P = rect(w, w), C2 = '#c7ab7c', q = w / 2; prism(b, P, near() ? [[y - 0.3, 0.02], [y, 0], [y + 0.04, 0, 0, TEAM], [y + 0.12, 0.34, 0, TEAM], [y + up * 0.34, w * 0.2], [y + up * 0.62, w * 0.32], [y + up, w * 0.46]] : [[y - 0.3, 0.02], [y, 0], [y + 0.12, 0.34, 0, TEAM], [y + up * 0.5, w * 0.27], [y + up, w * 0.46]], C2, { bottom: true, crease: 14, warp: lift, cap: B });
+  if (!mid()) return; tube(b, [[0, y + up - 0.15, 0], [0, y + up + 0.45, 0]], [0.09, 0.03], B); for (const s of [-1, 1]) for (const r of [-1, 1]) { tube(b, [[s * 1.38, 0.1, r * 1.38], [s * q * 0.96, y + 0.16, r * q * 0.96]], 0.075, B, { seg: 6 }); if (near()) tube(b, [[s * q * 0.98, y + 0.18, r * q * 0.98], [s * (q + 0.55), 0.12, r * (q + 0.35)]], 0.022, C, { seg: 4 }); }
+  if (near()) both((s) => { for (const [d, z] of [[0, 0.7], [1, -0.4]]) { void d; prism(b, rect(0.62, 0.5, s * 0.95, z), [[0, 0], [0.04, 0]], s > 0 ? '#a8925f' : '#8b5a36', { warp: (v) => { const m = Math.max(Math.abs(v.x), Math.abs(v.z)); v.y += y + 0.07 + up * (1 - m / q) ** 1.35 * 1.02; } }); } });
+  if (two) { prism(b, rect(w * 0.44, w * 0.44), [[y + up + 0.02, 0], [y + up + 0.12, 0, 0, TEAM], [y + up + 0.45, w * 0.13], [y + up + 0.75, w * 0.21]], C2, { bottom: true, crease: 14, warp: (v) => { v.y += Math.abs(v.x * v.z) / (w * w * 0.05) * 0.2; } }); tube(b, [[0, y + up, 0], [0, y + up + 1.1, 0]], 0.05, B); }
 }
 // Voják pro osádku; pro každou úroveň detailů se skládá jen jednou
 const MEN = {};

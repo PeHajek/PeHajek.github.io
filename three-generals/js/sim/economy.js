@@ -73,16 +73,14 @@ export function repair(world, b) {
 }
 
 export function stepEconomy(world, dt) {
-  for (const p of world.players) { p.supply = 0; p.demand = 0; p.hq = false; }
+  for (const p of world.players) { p.supply = 0; p.demand = 0; }
   for (const b of world.blds) {
     if (b.prog < 1) continue;
     const p = world.player(b.owner);
     if (b.def.power > 0) p.supply += b.def.power; else p.demand -= b.def.power;
-    if (b.kind === 'velitelstvi') p.hq = true;
   }
   for (const p of world.players) {
     p.ratio = p.demand > p.supply ? Math.max(ECONOMY.slow, p.supply / p.demand) : 1;
-    if (p.hq) p.money += ECONOMY.drip * p.income * dt;
   }
   for (const b of [...world.blds]) {
     const p = world.player(b.owner);
@@ -172,7 +170,7 @@ export function thinkHarvester(world, u, dt) {
     const r = refinery(world, u);
     if (!r) { u.path = null; return; }
     if (o.p === 'back') { if (edge(r, u.x, u.z) < 5) { o.p = 'drop'; u.path = null; } else go(r.x, r.z, r.def.radius + 3); } else {
-      const n = Math.min((def.cargo / def.unload) * dt, u.cargo), gain = n * p.income * (p.tech.includes('tezba') ? 1.25 : 1);
+      const n = Math.min((def.cargo / def.unload) * dt, u.cargo), gain = n * ECONOMY.crystal * p.income * (p.tech.includes('tezba') ? 1.25 : 1);
       u.cargo -= n; p.money += gain; p.earned += gain; if (u.cargo <= 0.01) { u.cargo = 0; o.p = 'go'; }
     }
   }

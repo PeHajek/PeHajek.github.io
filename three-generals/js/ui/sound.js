@@ -41,7 +41,7 @@ export class Sound {
     src.onended = () => { this.live--; this.on[kind]--; o.disconnect(); w.disconnect(); };
   }
   play(kind, gain = 1, pan = 0, far = 0) {
-    if (kind === 'obranaletadel') kind = 'protiletadlo'; const s = S[kind], c = this.ctx, B = BOOM[kind];
+    if (kind === 'obranaletadel') kind = 'protiletadlo'; if (kind === 'vezak') kind = 'kulomet'; const s = S[kind], c = this.ctx, B = BOOM[kind];
     if (B) { const n = performance.now(); if (!c || c.state !== 'running' || !this.volume || gain < 0.02 || n - (this.last[kind] || 0) < B[5] || this.live >= MAX || (this.on[kind] || 0) >= B[6]) return; this.last[kind] = n; this.boom(kind, gain, pan, far, c.currentTime + 0.003); return; }
     if (!s || !c || c.state !== 'running' || !this.volume || gain < 0.02) return; const now = performance.now();
     if (now - (this.last[kind] || 0) < (GAP[kind] || 30) || this.live >= MAX) return; this.last[kind] = now;

@@ -21,7 +21,7 @@ const chunk = THREE.ShaderChunk.shadowmap_pars_fragment, cheap = chunk.replace(/
   shadow = ( texture( shadowMap, vec3( shadowCoord.xy + sa * 0.9, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy - sa * 0.75, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + sb * 0.6, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy - sb * 0.4, shadowCoord.z ) ) ) * 0.25;`);
 THREE.ShaderChunk.shadowmap_pars_fragment = cheap;
 
-const GUNS = ['kulky', 'kulomet', 'protiletadlo', 'obranaletadel', 'clunove', 'odstrelovac']; // zbraně s drobnými zásahy
+const GUNS = ['kulky', 'kulomet', 'vezak', 'protiletadlo', 'obranaletadel', 'clunove', 'odstrelovac']; // zbraně s drobnými zásahy
 export class View {
   constructor(canvas) {
     this.canvas = canvas;
@@ -140,10 +140,10 @@ export class View {
   }
   event(e, cw) {
     if (e[0] === 's') {
-      const u = cw.units.get(e[1]) || cw.blds.get(e[1]), p = u?.view?.m.lengthSq() ? u.view.m.clone() : new THREE.Vector3(e[2] / 10, this.map.topAt(e[2] / 10, e[3] / 10) + 1.8, e[3] / 10);
-      const x = e[4] / 10, z = e[5] / 10, d = Math.hypot(x - p.x, z - p.z) || 1, t = cw.units.get(e[8]); if (u?.view) u.view.kick = 1;
-      if (u?.def.twin && u.view) { u.view.gun = -(u.view.gun || 1); const k = u.def.twin * (u.view.gun - 1), a = u.th; p.x += Math.cos(a) * k; p.z -= Math.sin(a) * k; } // střídá hlavně
-      if (u?.def.glide) { /* pumy jen vypadnou z trupu */ this.noise('prelet', p.x, p.z, 0.8); } else if (u?.def.sub) this.fx.splash(p.x, p.z, 0.6); else this.fx.muzzle(p, (x - p.x) / d, (z - p.z) / d, u?.def.walk || u?.def.role === 'dzip' ? -1 : ['tank_dynastie', 'zvlastni_dynastie', 'zvlastni_imperium', 'lod_dynastie', 'lod_imperium', 'specialista_dynastie', 'elita_dynastie'].includes(u?.type) || u?.kind === 'minomet' ? 1 : 0, u?.def.weapon === 'plazma'); this.noise(u?.def.weapon || 'granat', p.x, p.z); this.fx.shell(p, x, z, e[6] / 1000, { kind: u?.def.weapon, to: t, team: e[9], y: e[7] ? this.airY(t, x, z) : undefined });
+      const u = cw.units.get(e[1]) || cw.blds.get(e[1]), mg = e[10] && u?.def.mg, W = mg ? mg.weapon : e[7] && u?.def.aa ? u.def.aa.weapon : u?.def.weapon, at = mg ? u.view?.mg : u?.view?.m, p = at?.lengthSq() ? at.clone() : new THREE.Vector3(e[2] / 10, this.map.topAt(e[2] / 10, e[3] / 10) + 1.8, e[3] / 10);
+      const x = e[4] / 10, z = e[5] / 10, d = Math.hypot(x - p.x, z - p.z) || 1, t = cw.units.get(e[8]); if (mg && u.view) u.view.mgA = { a: Math.atan2(x - p.x, z - p.z), t: 1.5 }; else if (u?.view) u.view.kick = 1;
+      if (u?.def.twin && u.view && !mg) { u.view.gun = -(u.view.gun || 1); const k = u.def.twin * (u.view.gun - 1), a = u.th; p.x += Math.cos(a) * k; p.z -= Math.sin(a) * k; } // střídá hlavně
+      if (u?.def.glide) { /* pumy jen vypadnou z trupu */ this.noise('prelet', p.x, p.z, 0.8); } else if (u?.def.sub) this.fx.splash(p.x, p.z, 0.6); else this.fx.muzzle(p, (x - p.x) / d, (z - p.z) / d, mg || u?.def.walk || u?.def.role === 'dzip' ? -1 : ['tank_dynastie', 'zvlastni_dynastie', 'zvlastni_imperium', 'lod_dynastie', 'lod_imperium', 'specialista_dynastie', 'elita_dynastie'].includes(u?.type) || u?.kind === 'minomet' ? 1 : 0, W === 'plazma'); this.noise(W || 'granat', p.x, p.z); this.fx.shell(p, x, z, e[6] / 1000, { kind: W, to: t, team: e[9], y: e[7] ? this.airY(t, x, z) : undefined });
     } else if (e[0] === 'h') {
       const x = e[1] / 10, z = e[2] / 10, w = WEAPONS[e[4]], t = cw.units.get(e[3]), y = e[5] ? this.airY(t, x, z) : undefined;
       this.noise(GUNS.includes(w) ? 'tik' : 'zasah', x, z, 0.6);
@@ -159,6 +159,7 @@ export class View {
     else if (e[0] === 'x') { const x = e[4] / 10, z = e[5] / 10; this.fx.sparkle(x, this.map.topAt(x, z) + 2, z, [1, 0.35, 0.2], 14); this.onUnman?.(e); }
     else if (e[0] === 'w') { const o = this.map.wells.find((q) => q.id === e[1]); if (o) this.noise('obsazeno', o.x, o.z); this.onWell?.(e, o); }
     else if (e[0] === 'c') { const x = e[1] / 10, z = e[2] / 10; this.fx.sparkle(x, this.map.topAt(x, z) + 0.5, z, [1, 0.8, 0.3], 8); this.noise('penize', x, z, 0.6); }
+    else if (e[0] === 'q') { const u = cw.units.get(e[1]); if (u) { this.fx.sparkle(u.x, (u.view?.y ?? 0) + 3, u.z, [1, 0.85, 0.35], 22); this.noise('hodnost', u.x, u.z, 0.8); } } // nový kulomet na Overloadu
     else if (e[0] === 'l') { const u = cw.units.get(e[1]); if (u) { this.fx.sparkle(u.x, (u.view?.y ?? 0) + 1, u.z, [1, 0.85, 0.35], 18); this.noise('hodnost', u.x, u.z, 0.8); } }
     else if (e[0] === 'p') { const x = e[3] / 10, z = e[4] / 10; if (POWER_KEYS[e[2]] === 'oprava') for (let i = 0; i < 14; i++) { const a = i * 0.45, r = 3 + (i % 4) * 3.5; this.fx.sparkle(x + Math.cos(a) * r, this.map.topAt(x, z) + 0.8, z + Math.sin(a) * r, [0.5, 1, 0.55], 5); } this.noise(['nalet', 'drony', 'pruzkum'].includes(POWER_KEYS[e[2]]) ? 'prelet' : 'signal', x, z); }
     else if (e[0] === 'r') { this.noise(e[5] ? 'prach' : 'vybuch', e[3] / 10, e[4] / 10, 1.2); const def = BUILDINGS[BUILDING_KEYS[e[2]]], x = e[3] / 10, z = e[4] / 10, b = cw.razed.get(e[1]); cw.razed.delete(e[1]); if (b) this.base.collapse(b, e[5]); if (!e[5]) this.fx.collapse(x, z, def.radius); else for (let i = 0; i < 14; i++) this.fx.dust(x + (Math.random() - 0.5) * def.size * 2, z + (Math.random() - 0.5) * def.size * 2); }

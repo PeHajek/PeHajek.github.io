@@ -55,9 +55,9 @@ MODELS.tank_duna = () => {
   return { hull: h, turret: t, at: [0, 1.12, 0.1], muzzle: [0, 0.32, 3.45] };
 };
 
-// Duna: větší tank s mřížemi proti raketám, pytli s pískem a plachtou proti slunci
+// Duna: větší tank s mřížemi proti raketám, pytli s pískem a pouštním maskováním
 MODELS.tank2_duna = () => {
-  const h = new Builder(), t = new Builder(), B = '#a4834f';
+  const h = new Builder(), t = new Builder(), B = '#b89a66', DUST = '#a88a58';
   run(h, { x: 1.36, w: 0.7, h: 0.96, len: 4.9, wheels: 6, wheel: '#8f7446' });
   chassis(h, { L: 4.9, W: 2.1, low: 0.4, deck: 1.32, nose: 0.88, color: B, fend: DUST, fx: 1.37, fw: 0.8, fy: 1.06, e: 0.06 });
   // plechové zástěny s pruhem v barvě hráče
@@ -70,13 +70,11 @@ MODELS.tank2_duna = () => {
   prism(t, plan([[0.82, -1.35], [1.14, -0.85], [1.16, 0.35], [0.56, 1.22]], 0.2), near() ? [[0.04, 0.1], [0.16, 0], [0.48, 0.05], [0.62, 0.16], [0.68, 0.26]] : [[0.04, 0], [0.45, 0.04], [0.68, 0.22]], B);
   prism(t, plan([[0.5, -1.0], [0.74, -0.7], [0.74, 0.1], [0.36, 0.6]], 0.14), [[0.64, 0], [0.71, 0.01], [0.73, 0.05]], TEAM);
   if (mid()) loft(t, [[0.85, 0.42, 0.26, 0.22, 3.4, 0.36], [1.2, 0.36, 0.25, 0.21, 3.2, 0.36], [1.5, 0.24, 0.2, 0.18, 2.4, 0.36]], DUST);
-  gun(t, 0, 0.36, 1.25, 2.7, 0.13, DARK, { sleeve: CANVAS, brake: 'muzzle', tip: WOOD, evac: 0.4 });
+  gun(t, 0, 0.36, 1.25, 2.7, 0.13, DARK, { sleeve: B, brake: 'muzzle', tip: WOOD, evac: 0.4 });
   // mříž proti raketám kolem zadní části věže
   if (near()) {
     both((s) => { for (let i = 0; i < 5; i++) tube(t, [[s * 0.55, 0.12 + i * 0.13, -1.78], [s * 1.2, 0.12 + i * 0.13, -1.45], [s * 1.46, 0.12 + i * 0.13, -0.8], [s * 1.46, 0.12 + i * 0.13, 0.3]], 0.022, IRON, { seg: 4, step: 2 }); for (const [x, z] of [[0.55, -1.78], [1.2, -1.45], [1.46, -0.8], [1.46, -0.2], [1.46, 0.3]]) tube(t, [[s * x, 0.08, z], [s * x, 0.68, z]], 0.028, IRON, { seg: 4 }); tube(t, [[s * 1.12, 0.4, 0.2], [s * 1.46, 0.4, 0.2]], 0.025, IRON, { seg: 4 }); smokes(t, s * 0.86, 0.5, 0.72, s); });
-    cupola(t, -0.42, 0.7, -0.4, 0.3, DUST, true); cupola(t, 0.42, 0.7, -0.45, 0.23, WOOD); roll(t, 0, 0.3, -1.52, 1.0, CANVAS); antenna(t, 0.8, 0.6, -0.95, 2.0);
+    cupola(t, -0.42, 0.7, -0.4, 0.3, DUST, true); cupola(t, 0.42, 0.7, -0.45, 0.23, WOOD); pad(t, 1.05, 0.3, 0.36, 0, 0.34, -1.5, B, { r: 0.08 }); antenna(t, 0.8, 0.6, -0.95, 2.0);
   } else both((s) => pad(t, 0.05, 0.5, 1.3, s * 1.44, 0.38, -0.3, IRON));
-  // plachta proti slunci na čtyřech tyčích
-  if (mid()) { both((s) => { tube(t, [[s * 0.78, 0.55, -1.2], [s * 0.82, 1.62, -1.28]], 0.03, WOOD, { seg: 5 }); tube(t, [[s * 0.8, 0.55, -0.15], [s * 0.84, 1.72, -0.1]], 0.03, WOOD, { seg: 5 }); }); prism(t, [[-0.95, -1.42], [0.95, -1.42], [0.95, 0.05], [-0.95, 0.05]], [[1.6, 0], [1.64, 0]], CANVAS, { bottom: true, warp: (v) => { v.y += (v.z + 1.4) * 0.07 + Math.abs(v.x) * 0.08; } }); }
   return { hull: h, turret: t, at: [0, 1.32, 0], muzzle: [0, 0.36, 3.95] };
 };

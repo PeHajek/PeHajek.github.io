@@ -9,6 +9,7 @@ const TEAM = 'team';
 const SURFACE = {}; const surf = (v, ...c) => c.forEach((k) => (SURFACE[k] = v));
 surf([0.4, 0, 0.75], '#7fdcff', '#ffcf5a', '#58e0d6', '#5fd0ff', '#fff3c4'); surf([0.4, 0, 2.2], '#ff3b30', '#ff5a3c'); surf([0.15, 0.3, 0.1], '#5fd6e8');
 surf([0.07, 0.75, 0], '#1d2a30', '#58d8cf'); surf([0.92, 0, 0], '#23262a', '#2a2521', '#1c1d1f'); surf([0.36, 0.8, 0], '#9fb0c2', '#7b7f86', '#55585e', '#aab6c4', '#a9b7c6', '#8d9196', '#2c3034'); surf([0.3, 0.9, 0], '#d9a934'); surf([0.5, 0.5, 0], '#39434f', '#1d211f', '#1b1c1f', '#26282c', '#303237', '#7a5426');
+surf([0.7, -1, 0], '#b89a66', '#a88a58'); // záporná kovovost = pouštní maskování (skvrny dokreslí grafická karta)
 const PAINT = [0.52, 0.12, 0], TEAMS = [0.4, 0.08, 0];
 
 let DETAIL = 1; // 0 = zkosené hrany a oblejší válce, 0.5 = detaily bez zkosení (střední vzdálenost), 1 = hrubé tvary
@@ -110,8 +111,8 @@ export function prepare(type) {
   if (ready.has(type)) return true; let q = part.get(type); if (!q) part.set(type, (q = { lods: [], raw: null, hull: null })); const i = q.lods.length;
   if (!q.raw) { setDetail(LODS[i][1], i); q.raw = MODELS[type](LODS[i][0]); if (!i) return false; }
   const m = q.raw, far = m.spin || m.sea ? 50 : 0; if (!q.hull) { q.hull = m.hull.build(far); if (!i) return false; }
-  q.lods.push({ hull: q.hull, turret: m.turret.build(far || m.at[1]), at: m.at, muzzle: m.muzzle, spin: !!m.spin }); q.raw = q.hull = null; if (i < 3) return false;
-  const lods = q.lods, box = (lods[2].hull.computeBoundingBox(), lods[2].hull.boundingBox); part.delete(type); ready.set(type, { lods, at: lods[0].at, muzzle: lods[0].muzzle, spin: lods[0].spin, half: [box.max.x, box.max.z] }); return true;
+  q.lods.push({ hull: q.hull, turret: m.turret.build(far || m.at[1]), top: m.top?.build(m.at[1] + m.topAt[1]), topAt: m.topAt, at: m.at, muzzle: m.muzzle, spin: !!m.spin }); q.raw = q.hull = null; if (i < 3) return false;
+  const lods = q.lods, box = (lods[2].hull.computeBoundingBox(), lods[2].hull.boundingBox); part.delete(type); ready.set(type, { lods, at: lods[0].at, topAt: lods[0].topAt, muzzle: lods[0].muzzle, spin: lods[0].spin, half: [box.max.x, box.max.z] }); return true;
 }
 
 // Materiál, který míchá pevné barvy modelu s barvou hráče.
@@ -136,7 +137,8 @@ export function teamMaterial(kind = 'kov') {
           else { a = aRig.x < 1.5 ? sin(aAnim) * aRig.w : aRig.x < 2.5 ? aAnim * aRig.w : mod(aAnim, fract(aRig.x)) * aRig.w; vec2 d = position.yz - c; transformed.yz = c + vec2(d.x * cos(a) - d.y * sin(a), d.y * cos(a) + d.x * sin(a)); } }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying vec4 vM; varying float vTm; vec4 pT; float pD;')
       .replace('#include <map_fragment>', 'pT = texture2D(map, vMapUv);')
-      .replace('#include <color_fragment>', `float lit = step(0.3, vM.z); diffuseColor.rgb *= vColor.rgb; vec3 base = diffuseColor.rgb; diffuseColor.rgb *= mix(pT.r * 1.12, 1.0, lit); vec4 nz = texture2D(uCl, vMapUv * 0.61 + 0.2);
+      .replace('#include <color_fragment>', `float lit = step(0.3, vM.z); diffuseColor.rgb *= vColor.rgb;
+        if (vM.y < -0.5) { vec3 c = vO + vec3(0.0, vM.w, 0.0); float a = sin(c.x * 2.3 + sin(c.z * 1.9 + c.y * 1.6) * 1.5) + sin(c.z * 2.1 + sin(c.x * 2.2 - c.y * 2.4) * 1.4), e = sin(c.x * 3.1 + 2.0 + sin(c.z * 2.6) * 1.2) + sin(c.z * 2.9 + c.y * 3.0 + sin(c.x * 2.4 + 1.0) * 1.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.175, 0.085), smoothstep(0.42, 0.52, a)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.45, 0.29), smoothstep(0.95, 1.05, e) * (1.0 - smoothstep(0.36, 0.42, a))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.12, 0.07), smoothstep(1.28, 1.36, -a)); } vec3 base = diffuseColor.rgb; diffuseColor.rgb *= mix(pT.r * 1.12, 1.0, lit); vec4 nz = texture2D(uCl, vMapUv * 0.61 + 0.2);
         float chip = pT.b * (1.0 - lit) * step(0.2, dot(base, vec3(0.4))) ; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.15, 0.14), chip * ${kind === 'zed' ? '0.35' : '0.6'});
         pD = smoothstep(${kind === 'zed' ? '1.7, 0.1' : '1.25, 0.05'}, vO.y + vM.w + (nz.g - 0.5) * 1.3) * (0.35 + 0.65 * nz.b) * (1.0 - lit); pD = clamp(pD + smoothstep(0.62, 0.85, nz.r) * 0.22 * step(vM.w, 20.0), 0.0, ${kind === 'zed' ? '0.55' : '0.72'}); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.205, 0.13) * (0.7 + 0.6 * nz.b), pD);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vM.x * (0.62 + 0.75 * pT.g) + pD * 0.45, 0.05, 1.0);')

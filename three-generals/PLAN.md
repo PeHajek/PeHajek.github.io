@@ -4,10 +4,10 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.12.0 (druhá úroveň obrany, větší letiště, nový vzhled Unie, nové tanky, Karel; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.13.0 (víc peněz z těžby, stavění kdekoli, věže i proti letadlům, silnější bombardér, Overload s kulometem, obtížnost Beta; hotová ve větvi, na webu zatím není), větev `three-generals`.
 
 ```
-Etapa 5  [#################---]  83 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
+Etapa 5  [#################---]  86 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
 Celá hra [###################-]  97 %
 ```
 
@@ -204,12 +204,29 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 66. Vstup do tunelu a raketová střílna Duny (přání hráčů)
 - [x] 67. Odstřelovač Karel a vozidla bez řidiče (přání hráčů)
 - [x] 68. Vypnutí mluvených hlášek (přání hráčů)
+- [x] 69. Víc peněz ze sběrače a z ropných vrtů, konec samovolného příjmu, začátek s 5 000 (přání hráčů)
+- [x] 70. Stavění kdekoli na mapě (přání hráčů)
+- [x] 71. Obranné věže proti zemi i letadlům, protiletadlové věže zrušené (přání hráčů)
+- [x] 72. Těžký tank a silnější bombardér Unie (přání hráčů)
+- [x] 73. Rohy tří velikostí a vlajka se znakem u tanků Dynastie (přání hráčů)
+- [x] 74. Overload s kulometem, který se kupuje každému zvlášť (přání hráčů)
+- [x] 75. Raketová střílna Duny střílí rychleji a má plátěnou střechu (přání hráčů)
+- [x] 76. Pouštní tank s kamufláží místo plachty (přání hráčů)
+- [x] 77. Karel sestřelí řidiče jen na příkaz (přání hráčů)
+- [x] 78. Obtížnost Beta pro Impérium (přání hráčů)
 
-Procenta: hotovo 54 z 65 úkolů. Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
+Procenta: hotovo 64 z 75 úkolů. Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
 
 ## Rozhodnutí
 
-- **Druhá úroveň obrany (0.12.0):** vybraná věž má tlačítko Vylepšit (klávesa K), běží 9 až 14 s a bez energie se zpomalí. Zvlášť se kreslí v `js/render/towers2.js`, hodnoty jsou v `HIGHER` a `LOCAL2` v `data.js`. Unie má plazmovou věž, Duna větší vstup do tunelu a zákop se čtyřmi raketometčíky.
+- **Peníze (0.13.0):** vydělávají jen sběrače a ropné vrty, samy peníze nepřibývají. Plný sběrač přiveze 320 (dřív 160), vrt dá 100 každých 10 s (dřív 25 každých 5 s). Začíná se s 5 000, jde zvolit i 10 000 a 20 000. Naleziště jsou konečná; kdo o sběrače a peníze přijde, má příjem už jen z vrtů.
+- **Věže (0.13.0):** obranná věž Unie, Dynastie a Impéria má dělo na zem a druhou zbraň na letadla (`aa` v `data.js`). Protiletadlová věž už není. Duna má místo toho dvě stavby: vstup do tunelu střílí jen po zemi, raketová střílna (klíč `protiletadlova`) po zemi i po letadlech. Ve starých uložených hrách se protiletadlové věže ostatních frakcí změní na obyčejné.
+- **Overload:** nové jméno dvouhlavňového tanku, přál si ho zadavatel. Kulomet za 600 se kupuje tlačítkem (klávesa K) každému tanku zvlášť, míří a střílí sám vedle děl, i na letadla.
+- **Karel:** řidiče sestřelí na tlačítko Sestřelit řidiče (klávesa J) a kliknutí na vozidlo. Když je vybraný sám, stačí kliknout na vozidlo. Sám od sebe ani ve skupině na vozidla nestřílí.
+- **Beta:** nejlehčí obtížnost, jen pro Impérium. Drží nejvýš 14 bojových jednotek a zhruba každou minutu až dvě pošle 3 až 6 z nich. Zvláštní věci, výzkum ani ničivou zbraň nepoužívá.
+- **Bombardér:** stojí 2 200, jedním náletem zničí 2 až 4 běžné tanky pohromadě. Obranná věž mu při náletu vezme zhruba šestinu životů, tři věže vedle sebe polovinu.
+
+- **Druhá úroveň obrany (0.12.0):** vybraná věž má tlačítko Vylepšit (klávesa K), běží 9 až 14 s a bez energie se zpomalí. Zvlášť se kreslí v `js/render/towers2.js`, hodnoty jsou v `HIGHER` a `LOCAL2` v `data.js`. Unie má plazmovou věž, Duna větší vstup do tunelu a zákop se čtyřmi raketometčíky pod dvojitou střechou.
 - **Letiště** má 16 × 16 m a šest stání (`js/sim/airfield.js`). Letadlo bez rozkazu tam stojí a opravuje se, na rozkaz vzlétne. Klik na letiště nebo klávesa J ho pošle zpátky. Letiště z dříve uložených bitev zůstanou malá a mají dvě stání.
 - **Štítová věž:** kopule 19 m vydrží 3 200 bodů, po vylepšení 25 m a 6 000 bodů.
 - **Tanky:** Unie i Duna mají druhý, o něco lepší tank (klávesy T a M). Dvouhlavňový tank Dynastie je slabší než v 0.11, ale zůstává nejsilnější.
@@ -228,7 +245,7 @@ Procenta: hotovo 54 z 65 úkolů. Dva úkoly s hudbou se škrtly, z přání hr�
 - **Hostitel počítá vše** 20x za sekundu a klientům posílá 10x za sekundu jen změny. Klient zobrazuje hru o 150 ms pozadu, hostitel o 70 ms, aby byl pohyb plynulý.
 - **Kdo co vidí:** hostitel posílá každému jen to, co vidí jeho tým. Cizí budovy zůstávají v paměti tak, jak byly viděny naposledy. Počítačový velitel má stejnou mlhu jako hráč.
 - **Názvy** jsou obecné vojenské výrazy (Střelec, Bojový tank, Rafinerie), aby byly hned jasné. Konkrétní jména z jiných her se nepoužívají kvůli požadavku na původnost.
-- **Protitahy:** raketometčík ničí tanky, tank vozidla, džíp pěchotu, vrtulník vozidla. Na vrtulník střílí jen raketometčík, protiletadlový vůz a protiletadlová věž.
+- **Protitahy:** raketometčík ničí tanky, tank vozidla, džíp pěchotu, vrtulník vozidla. Na vrtulník střílí jen raketometčík, protiletadlový vůz, obranné věže, raketová střílna Duny a kulomet Overloadu.
 - **Poslední budovy:** kdo má po 2 minutách nejvýš 2 budovy a méně než 5 bojových jednotek, je vidět všem, aby se nemusel hledat.
 - **Ukládání** dělá jen hostitel: samo každých 30 s, ručně klávesou U (5 míst) a do souboru. Spoluhráči se vrátí stejným kódem. Hra po načtení počká, až se připojí.
 - **Impérium** má na střední obtížnost trochu slabší příjem než jeden hráč (0,95) a proti spojeným hráčům sílí (1,4 a 2,3). Řídí se velikostí největšího týmu, protože v Příměří soupeři nespolupracují (1,1). Koho napadne, si losuje. Proti dvěma a třem má od začátku i výrobu a víc věží, jinak ho společný první útok smetl za 6 minut.
@@ -246,8 +263,8 @@ Procenta: hotovo 54 z 65 úkolů. Dva úkoly s hudbou se škrtly, z přání hr�
 - **Surovina** se jmenuje krystaly. Zásoby rostou s počtem hráčů a naleziště se vyčerpají.
 - **Prohra:** tým prohrává, když přijde o všechny budovy. Velitelství jde postavit znovu, dokud stojí jiná budova.
 - **Energie:** při nedostatku se zpomalí výroba, stavba i výzkum a věže nestřílí. Elektrárna se staví vždy plnou rychlostí.
-- **Rafinerii** jde postavit i daleko od základny, když naleziště drží vlastní tank. Tím se dobývají další naleziště.
-- **Velitelství** dává malý stálý příjem, aby nikdo neuvízl úplně bez peněz.
+- **Stavět** jde od 0.13.0 kdekoli na souši, i daleko od základny. Terén musí být rovný a buldozer na místo musí dojet.
+- **Velitelství** od 0.13.0 žádný stálý příjem nedává.
 - **Každý sám ve třech:** rohy se losují a prostřední hráč dostane o 1000 víc, protože má soupeře z obou stran.
 - **Peníze a výrobu** vidí po síti jen jejich majitel, budovy podle mlhy.
 - **Ceny tanků:** Unie dražší, Duna levnější. 
@@ -280,7 +297,7 @@ Procenta: hotovo 54 z 65 úkolů. Dva úkoly s hudbou se škrtly, z přání hr�
 - **Příprava na začátku bitvy:** modely se skládají po malých krocích a zvuky počítá samostatné vlákno (`js/ui/boomWorker.js`), aby se obraz v prvních vteřinách nezadrhával.
 - **Hudba nebude** (29. 12. 2026): zadavatel ji nechce, úkoly 17 a 18 jsou zrušené.
 - **Zvuky zbraní** (`js/ui/boom.js`) se spočítají po spuštění a mají víc podob, aby se neopakovaly. Každý má prásknutí, tělo a doznění, vzdálená střelba je tišší a tlumená.
-- **Peníze na začátku:** hostitel volí 3 500 (běžně), 5 000, 10 000 nebo 20 000, stejně pro všechny. Impérium proti dvěma a třem spojeným hráčům dostane navíc pevnou částku 2 450 nebo 5 600 jako dřív, aby s vyšší volbou jeho náskok nerostl.
+- **Peníze na začátku:** hostitel volí 5 000 (běžně), 10 000 nebo 20 000, stejně pro všechny. Impérium proti dvěma a třem spojeným hráčům dostane navíc pevnou částku 2 450 nebo 5 600 (kromě Bety).
 
 ## Známé chyby a omezení
 
@@ -306,7 +323,10 @@ Procenta: hotovo 54 z 65 úkolů. Dva úkoly s hudbou se škrtly, z přání hr�
 - Verze 0.12.0: plynulost v bitvě se 190 jednotkami i posun mapy vyšly stejně jako u 0.11.0 měřené ve stejnou chvíli (kolem 36 snímků/s, počítač byl zároveň vytížený jinými programy). První posun v rozjeté bitvě má u obou verzí asi 20 pomalejších snímků, než si hra ubere rozlišení.
 - Verze 0.12.0 na webu: scénáře jeden, dva, tri, mlha a novinky prošly napoprvé. Scénář `zakladna` jednou selhal u zrušení výroby, protože zkouška nepočítala s jednotkou dokončenou během kliknutí. Ve 40 pokusech zrušilo každé kliknutí právě jednu jednotku, zkouška je opravená.
 - Verze 0.12.0: vyvážení nových tanků, Karla a vylepšené obrany je změřené jen v bitvách počítačů, ne mezi lidmi.
-- Vyvážení a délka bitev jsou změřené s běžnou částkou 3 500. S 10 000 a 20 000 proběhly jen 3 bitvy počítačů, trvaly 5, 8 a 12 minut.
+- Vyvážení a délka bitev jsou z větší části změřené s dřívější částkou 3 500 a menšími výdělky.
+- Verze 0.13.0: plynulost v bitvě s 200 jednotkami (kolem 35 snímků/s) i posun mapy vyšly stejně jako u 0.12.0 měřené ve stejnou chvíli. První posun v rozjeté bitvě má dál asi 20 pomalejších snímků. Všech 14 scénářů v oknech prošlo. Zkouška skrytého okna jednou naměřila 95 % rychlosti hned po jiných zkouškách, dvě opakování 100 %.
+- Verze 0.13.0: s víc penězi jsou bitvy počítačů kratší, 12 zkušebních bitev trvalo 6 až 24 minut a všechny skončily (měřeno ještě s o čtvrtinu větším výdělkem sběračů). Mezi lidmi vyvážení změřené není.
+- Bombardér zničí při jednom náletu na osamělou základní věž většinou větší část jejích životů, ne celou věž.
 - Nová grafika je náročnější než stará. Na M1 má v bitvě se 187 jednotkami 60 snímků/s, na slabším Macu ani v Safari měřená není.
 - Volba Nejvyšší v plném rozlišení má na M1 ve velké bitvě méně než 60 snímků/s (změřeno kolem 40).
 - Úplně první načtení hry potřebuje internet, i pro jednoho hráče.
@@ -328,7 +348,7 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node okna.mjs zakladna` | stavění, těžba a výroba ve 3 oknech |
 | `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
 | `node vykon.mjs` | plynulost s 200 jednotkami |
-| `node okna.mjs novinky` | nabídka u buldozeru, vylepšení věže, letiště, Karel, prázdný tank a zvuky všech zbraní |
+| `node okna.mjs novinky` | obtížnost Beta, nabídka u buldozeru, vylepšení věže, letiště, Karel, prázdný tank, kulomet Overloadu a zvuky všech zbraní |
 | `node okna.mjs chat` | chat v místnosti i v bitvě ve 3 oknech |
 | `node okna.mjs oklikou` | hra tří hráčů bez přímého spojení, i při ztrátách a výpadku předávací služby |
 | `node oklika.mjs` a `verejna 60` | samotná náhradní cesta, místně a přes skutečné veřejné služby |

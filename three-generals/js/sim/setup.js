@@ -6,7 +6,7 @@ import { Bot, aiIncome } from './ai.js';
 import { snap } from './place.js';
 import { placeCheck } from './economy.js';
 
-const EMPIRE_SIZE = { lehka: 0.8, stredni: 1, tezka: 1.3 };
+const EMPIRE_SIZE = { beta: 0.6, lehka: 0.8, stredni: 1, tezka: 1.3 };
 
 // Seznam účastníků podle nastavení místnosti.
 export function participants(room) {
@@ -40,10 +40,10 @@ function corners(list, seed) {
 
 // Impérium má od začátku elektrárnu a oblouk obranných věží směrem k protivníkům.
 function fortify(world, slot, s, towers, people) {
-  const a = Math.atan2(-s.x, -s.z), put = (kind, x, z) => { const c = placeCheck(world, slot, kind, x, z); if (c.ok || c.why === 'daleko' || c.why === 'needs') world.addBuilding(kind, slot, c, true); }; // předsunuté věže smí stát dál, než jde běžně stavět
+  const a = Math.atan2(-s.x, -s.z), put = (kind, x, z) => { const c = placeCheck(world, slot, kind, x, z); if (c.ok || c.why === 'needs') world.addBuilding(kind, slot, c, true); };
   put('elektrarna', s.x - Math.sin(a) * 15, s.z - Math.cos(a) * 15);
   for (let i = 0; i < towers; i++) { const b = a + (i - (towers - 1) / 2) * 0.36; put('vez', s.x + Math.sin(b) * 41, s.z + Math.cos(b) * 41); }
-  put('protiletadlova', s.x + Math.sin(a + 0.9) * 18, s.z + Math.cos(a + 0.9) * 18);
+  put('vez', s.x + Math.sin(a + 0.9) * 18, s.z + Math.cos(a + 0.9) * 18);
   // Proti víc hráčům má rovnou i výrobu, jinak by ho společný první útok hned smetl.
   if (people > 1) { put('elektrarna', s.x - Math.sin(a + 0.9) * 16, s.z - Math.cos(a + 0.9) * 16); put('tovarna', s.x + Math.sin(a - 0.9) * 20, s.z + Math.cos(a - 0.9) * 20); }
   if (people > 2) { put('elektrarna', s.x - Math.sin(a - 0.9) * 16, s.z - Math.cos(a - 0.9) * 16); put('kasarna', s.x + Math.sin(a + 1.5) * 20, s.z + Math.cos(a + 1.5) * 20); }
@@ -59,7 +59,7 @@ export function createBattle(room, { tanks = 2, seed = 1, base = true, fog = bas
     p.money = base ? room.money || ECONOMY.start : 0; p.income = p.type === 'ai' ? aiIncome(p.difficulty) : 1;
     if (base && !room.empire.on && list.length === 3 && new Set(list.map((q) => q.team)).size === 3 && at[p.slot] === 1) p.money += MIDDLE; // vyrovnání nevýhody uprostřed
     // Impérium sílí s počtem protivníků
-    if (p.slot === EMPIRE) { p.income *= [split ? 1.1 : 0.95, 1.3, 2][united - 1]; p.money += ECONOMY.start * [0, 0.7, 1.6][united - 1]; p.cap = 25 + 20 * united; }
+    if (p.slot === EMPIRE) { p.income *= [split ? 1.1 : 0.95, 1.3, 2][united - 1]; if (p.difficulty !== 'beta') p.money += [0, 2450, 5600][united - 1]; p.cap = 25 + 20 * united; }
   }
   const world = new World(map, list, seed, fog);
   // Víc hráčů = víc surovin
@@ -71,7 +71,7 @@ export function createBattle(room, { tanks = 2, seed = 1, base = true, fog = bas
     p.start = s;
     if (base) {
       world.addBuilding('velitelstvi', p.slot, snap('velitelstvi', s.x, s.z), true);
-      if (p.slot === EMPIRE) fortify(world, p.slot, s, [1, 2, 5][united - 1] + (p.difficulty === 'tezka' ? 2 : p.difficulty === 'lehka' ? 0 : 1), united);
+      if (p.slot === EMPIRE) fortify(world, p.slot, s, [1, 2, 5][united - 1] + { beta: united > 1 ? -1 : 0, lehka: 0, stredni: 1, tezka: 2 }[p.difficulty], united);
       // Buldozer staví, sběrač hned vyráží ke krystalům
       for (const [x, role] of [[-3, 'buldozer'], [3, 'sberac']]) { const h = world.spawn(typeOf(p.faction, role), p.slot, s.x + x, s.z + 11, 0); h.order = { k: 'idle', wait: 0 }; }
     }

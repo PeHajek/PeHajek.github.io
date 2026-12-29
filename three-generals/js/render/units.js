@@ -30,7 +30,7 @@ export class UnitsView {
     this.model = (t) => {
       if (this.models[t]) return this.models[t]; const m = buildModel(t);
       for (const l of m.lods) l.hull.setAttribute('aAnim', (l.anim = new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1).setUsage(THREE.DynamicDrawUsage)));
-      m.draw = m.lods.map((l, i) => ({ anim: l.anim, hull: inst(l.hull, mat, CAP, true), turret: inst(l.turret, mat, CAP, true), n: 0 }));
+      m.draw = m.lods.map((l, i) => ({ anim: l.anim, hull: inst(l.hull, mat, CAP, true), turret: inst(l.turret, mat, CAP, true), top: l.top ? inst(l.top, mat, 40, true) : null, n: 0, k: 0 })); // top = přikoupený kulomet na věži
       m.lods[2].hull.computeBoundingBox(); m.belly = Math.max(0.1, -m.lods[0].hull.boundingBox?.min.y || -m.lods[2].hull.boundingBox.min.y);
       m.wreck = { hull: inst(m.lods[2].hull, burnt, 160, true), turret: inst(m.lods[2].turret, burnt, 160, true) };
       return (this.models[t] = m);
@@ -60,6 +60,12 @@ export class UnitsView {
   load(u, v, M, T, dt) {
     const want = [0, 0.5, 0.78, 1][(u.fl >> 11) & 3], k = (v.load = v.load === undefined ? want : v.load + Math.max(-dt * 0.7, Math.min(dt * 0.5, want - v.load))); if (k < 0.04) { T.makeScale(0, 0, 0); T.setPosition(this.p.x, this.p.y, this.p.z); return; }
     const e = T.elements, s = -(1 - k) * 1.15; T.setPosition(this.p.x + e[4] * s, this.p.y + e[5] * s, this.p.z + e[6] * s);
+  }
+
+  // Kulomet Overloadu: sedí na věži a otáčí se sám za svým cílem, chvíli po výstřelu se vrací k dělům.
+  gunner(u, v, d, model, T, col, dt) {
+    const A = v.mgA, want = A && (A.t -= dt) > 0 ? A.a : u.th, k = v.mgH ?? want; v.mgH = k + Math.atan2(Math.sin(want - k), Math.cos(want - k)) * Math.min(1, dt * 14);
+    const p = (this.mp ||= new THREE.Vector3()).fromArray(model.topAt).applyMatrix4(T), M = this.basis(v.mgH, v.up); M.setPosition(p.x, p.y, p.z); d.top.setMatrixAt(d.k, M); if (col) d.top.setColorAt(d.k, col); d.k++; (v.mg ||= new THREE.Vector3()).set(0, 0.34, 1.7).applyMatrix4(M);
   }
 
   // Pruh života nad budovou; volá se po update()
@@ -98,7 +104,7 @@ export class UnitsView {
   // selected: Set id, hover: id, own: Set vlastníků
   update(units, camera, dt, { selected, hover = 0, own, groups }, size) {
     this.time += dt; this.frustum.setFromProjectionMatrix(this.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const t in this.models) for (const d of this.models[t].draw) d.n = 0;
+    for (const t in this.models) for (const d of this.models[t].draw) d.n = d.k = 0;
     let rings = 0, bars = 0, subs = 0; const cp = camera.position;
     for (const u of units) {
       const air = u.def.air, sea = u.def.sea, g = this.map.topAt(u.x, u.z), v = u.view || (u.view = { up: air || sea ? new THREE.Vector3(0, 1, 0) : this.normal(u.x, u.z, u.h, new THREE.Vector3()), kick: 0, m: new THREE.Vector3(), dust: 0, step: 0 });
@@ -121,6 +127,7 @@ export class UnitsView {
       const T = this.basis(model.spin ? (v.spin = (v.spin ?? u.id) + dt * 26 * v.fly ** 2) : u.def.cargo || u.def.glide ? u.h : u.th, v.up); if (!model.spin && !u.def.glide) this.p.addScaledVector(this.f, -v.kick * (u.def.walk ? 0.12 : 0.35)); if (size < 1) T.scale(this.sc.setScalar(size)); T.setPosition(this.p.x, this.p.y, this.p.z); if (u.def.cargo) this.load(u, v, M, T, dt);
       if (v.deep >= 1) { /* celý pod zemí, kreslí se jen kruh a pruh */ } else if (n < CAP) { d.turret.setMatrixAt(n, T); if (col) { d.hull.setColorAt(n, col); d.turret.setColorAt(n, col); } d.n++; }
       if (!model.spin) v.m.fromArray(model.muzzle).applyMatrix4(T);
+      if (d.top && u.mg && d.k < 40) this.gunner(u, v, d, model, T, col, dt);
       if (!vis) continue;
       if (u.def.sub && subs < SUBS) { const L = model.half, i = subs++; shared.uSub.value[i].set(u.x, u.z, Math.sin(u.h), Math.cos(u.h)); shared.uSubL.value[i].set(L[0], L[1], WATER_Y - y); }
       const sel = selected?.has(u.id), hov = u.id === hover, mine = own?.has(u.owner);
@@ -139,6 +146,7 @@ export class UnitsView {
       const col = this.colors[s.owner]; if (col) { d.hull.setColorAt(n, col); d.turret.setColorAt(n, col); } d.n++;
     }
     for (const t in this.models) for (const d of this.models[t].draw) for (const i of [d.hull, d.turret]) { i.count = d.n; i.visible = d.n > 0; if (d.n) d.anim.needsUpdate = true; if (d.n) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; } }
+    for (const t in this.models) for (const d of this.models[t].draw) if (d.top) { d.top.count = d.k; d.top.visible = d.k > 0; if (d.k) { d.top.instanceMatrix.needsUpdate = true; d.top.instanceColor.needsUpdate = true; } }
     this.ring.count = rings; this.ring.visible = rings > 0; if (rings) { this.ring.instanceMatrix.needsUpdate = true; this.ring.instanceColor.needsUpdate = true; }
     this.barN = bars; this.bars.geometry.instanceCount = bars; this.bars.visible = bars > 0; this.barA.needsUpdate = this.barC.needsUpdate = this.barL.needsUpdate = true;
     this.bars.material.uniforms.uPx.value.set(84 / size.w, 36 / size.h);

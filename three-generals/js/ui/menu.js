@@ -31,7 +31,7 @@ const traits = (f) => el('ul.traits', {}, TRAITS[f].map((t) => el('li', {}, t)),
 
 export function lobbyScreen(app) {
   const c = app.client, { room, problem } = c, boss = c.isHost, solo = room.people === 1;
-  const levels = Object.entries(DIFFICULTY).map(([k, d]) => [k, d.name]);
+  const levels = Object.entries(DIFFICULTY).map(([k, d]) => [k, d.name]), usual = levels.filter(([k]) => !DIFFICULTY[k].empire);
   const slots = room.slots.map((s, i) => {
     const me = i === c.slot, f = FACTIONS[s.faction], can = me || (boss && s.type === 'ai'), edit = (ch) => (boss ? c.send({ k: 'slot', i, s: ch }) : c.send({ k: 'me', s: ch }));
     const title = s.type === 'empty' ? 'Prázdné místo' : s.type === 'ai' ? 'Počítač' : s.online ? s.name + (me ? ' (ty)' : '') : 'Čeká na hráče…';
@@ -42,7 +42,7 @@ export function lobbyScreen(app) {
       boss && i > 0 && !s.online && field('Kdo tu hraje', seg('.plain', types, s.type, (v) => edit({ type: v }))),
       s.type !== 'empty' && field('Frakce', seg('', PLAYABLE.map((k) => [k, el('span', { vars: { color: k === s.faction ? '#fff' : FACTIONS[k].color, display: 'grid' } }, emblem(k)), FACTIONS[k].name]), s.faction, (v) => edit({ faction: v }), !can)),
       s.type !== 'empty' && field('Tým', seg('.plain', [1, 2, 3].map((t) => [t, String(t)]), s.team, (v) => edit({ team: v }), !can)),
-      s.type === 'ai' && field('Obtížnost', seg('.plain', levels, s.difficulty, (v) => edit({ difficulty: v }), !boss)));
+      s.type === 'ai' && field('Obtížnost', seg('.plain', usual, s.difficulty, (v) => edit({ difficulty: v }), !boss)));
   });
   const emp = room.empire, setE = (s) => c.send({ k: 'empire', s });
   slots.push(el('section.slot', { class: emp.on ? '' : 'off', vars: { '--c': emp.on ? FACTIONS.imperium.color : '#666' } },

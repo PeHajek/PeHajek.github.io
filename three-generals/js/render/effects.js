@@ -89,7 +89,7 @@ export class Effects {
   }
   // o.y = výška cíle ve vzduchu, o.kind = druh zbraně, o.to = jednotka, za kterou střela letí
   shell(from, x, z, sec, o = {}) {
-    const kind = o.kind || 'granat', gun = kind === 'kulky' || kind === 'kulomet' || kind === 'protiletadlo' || kind === 'obranaletadel' || kind === 'clunove', torp = kind === 'torpedo', far = Math.hypot(x - from.x, z - from.z), n = !gun ? 1 : kind === 'kulky' ? 2 : 3;
+    const kind = o.kind || 'granat', gun = kind === 'kulky' || kind === 'kulomet' || kind === 'vezak' || kind === 'protiletadlo' || kind === 'obranaletadel' || kind === 'clunove', torp = kind === 'torpedo', far = Math.hypot(x - from.x, z - from.z), n = !gun ? 1 : kind === 'kulky' ? 2 : 3;
     for (let i = 0; i < n; i++) this.shells.push({ x0: from.x, y0: torp ? WATER_Y - 0.2 : from.y, z0: from.z, x: x + (gun ? Math.random() - 0.5 : 0), y: torp ? WATER_Y - 0.2 : o.y ?? this.h(x, z) + 0.9, z: z + (gun ? Math.random() - 0.5 : 0), t: -i * 0.07, T: Math.max(0.05, sec), glow: kind === 'plazma', s: torp ? 0.01 : kind === 'plazma' ? 2 : kind === 'odstrelovac' ? 0.9 : gun ? 0.6 : kind === 'pumy' ? 1.7 : 1, torp, trail: kind === 'raketa' || kind === 'salva' || kind === 'strela' || kind === 'lodniraketa' || torp ? 0.01 : 0, to: o.to, team: o.team, drop: kind === 'pumy' ? 1 : 0, arc: gun || kind === 'pumy' || kind === 'plazma' || kind === 'odstrelovac' ? 0 : torp ? 0 : kind === 'houfnice' ? 16 : kind === 'minomet' ? 13 + far * 0.18 : kind === 'lodnidelo' ? 3 + far * 0.2 : kind === 'lodniraketa' ? 2 + far * 0.14 : 0.7 });
   }
   // Drobný zásah: jiskry od kulek, obláčky protiletadlové palby

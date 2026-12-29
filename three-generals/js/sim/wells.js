@@ -1,5 +1,5 @@
 // Ropné vrty: stojí na mapě od začátku a nejdou zničit. Obsadí je pěchota a pak sypou peníze pořád dál.
-export const WELL = { r: 9, time: 8, pay: 25, every: 5 }; // dosah v metrech, sekundy na obsazení, kolik peněz a jak často
+export const WELL = { r: 9, time: 8, pay: 100, every: 10 }; // dosah v metrech, sekundy na obsazení, kolik peněz a jak často
 
 // owner = komu vrt patří (-1 nikomu), by = kdo ho právě obsazuje, k = jak pevně ho drží (0 až 1), t = čas do výplaty
 export const freshWells = (map) => map.wells.map((d) => ({ ...d, owner: -1, by: -1, k: 0, t: 0 }));

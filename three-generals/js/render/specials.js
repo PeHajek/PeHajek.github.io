@@ -1,6 +1,6 @@
 // Modely zvláštních jednotek (rušicí vůz, velitelský tank, podzemní vrták, pojízdná kovárna) a zvláštních obranných staveb.
 import { MODELS, LOOK, Builder, level, grille, antenna, roll } from './models.js';
-import { TEAM, both, mat, slab, pad, prism, loft, turn, tube, wheel, arch, gun, cupola, cable, drum, lampy, smokes, RUBBER, STEEL, BLACK, GLASS, IRON } from './shape.js';
+import { TEAM, both, mat, slab, pad, prism, loft, turn, tube, wheel, arch, gun, horns, cupola, cable, drum, lampy, smokes, RUBBER, STEEL, BLACK, GLASS, IRON } from './shape.js';
 import { run, chassis, plan, blade, chimney } from './tanks.js';
 
 const near = () => level() === 0, mid = () => level() < 2;
@@ -47,9 +47,15 @@ MODELS.specialista_dynastie = () => {
   if (mid()) loft(t, [[0.85, 0.5, 0.26, 0.24, 3, 0.42], [1.25, 0.46, 0.26, 0.24, 3, 0.42], [1.5, 0.32, 0.24, 0.22, 2.4, 0.42]], G);
   gun(t, 0, 0.42, 1.2, 2.3, 0.2, K, { sleeve: A, brake: 'muzzle', tip: A, evac: 0.45 });
   if (near()) { both((s) => { smokes(t, s * 1.0, 0.7, 0.72, s); antenna(t, s * 1.05, 0.8, -1.0, 2.0); }); cupola(t, -0.95, 0.8, 0.4, 0.26, G, true); pad(t, 1.5, 0.34, 0.4, 0, 0.5, -1.4, O, { r: 0.1 }); roll(t, 0, 0.76, -1.42, 1.1); }
-  // vlajka
-  turn(t, [[0.08, 0], [0.06, 4.3], [0.13, 4.32, A], [0.16, 4.44, A], [0, 4.7, A]], 0.62, 0.7, -0.95, K, { seg: 10 });
-  t.moving([8, 0.62, -0.98, 0.2], () => { const n = [10, 6, 3, 2][level()], L = 2.9, H = 1.75, top = 4.9; for (let i = 0; i < n; i++) { const z0 = -0.98 - (i / n) * L, z1 = -0.98 - ((i + 1) / n) * L; for (const [y0, y1, c] of [[top - H, top - H * 0.68, TEAM], [top - H * 0.68, top - H * 0.32, A], [top - H * 0.32, top, TEAM]]) slab(t, [[z1, y0], [z1, y1], [z0, y1], [z0, y0]], 0.035, c, { x: 0.62, r: 0, e: 0.004 }); } });
+  horns(t, 1.12, 0.5, 0.55, 0.95, A);
+  // široká vlajka se znakem Dynastie (drak ve zlatém kruhu)
+  const X = 0.62, Z = -0.98, FL = 4.2, FH = 2.1, y0 = 3.15, R0 = 0.84, cz = Z - 2.1, cy = y0 + FH / 2; turn(t, [[0.09, 0], [0.065, 4.75], [0.14, 4.78, A], [0.17, 4.92, A], [0, 5.2, A]], X, 0.7, -0.95, K, { seg: 10 });
+  t.moving([8, X, Z, 0.13], () => {
+    const n = [20, 12, 6, 3][level()], strip = (a, c, lo, hi, w, color) => slab(t, [[c, lo(c)], [c, hi(c)], [a, hi(a)], [a, lo(a)]], w, color, { x: X, r: 0, e: 0.004 });
+    for (let i = 0; i < n; i++) { const a = Z - (i / n) * FL, c = Z - ((i + 1) / n) * FL, k = (v) => () => v; strip(a, c, k(y0 + 0.16), k(y0 + FH - 0.16), 0.035, TEAM); strip(a, c, k(y0), k(y0 + 0.16), 0.045, A); strip(a, c, k(y0 + FH - 0.16), k(y0 + FH), 0.045, A); if (Math.abs((a + c) / 2 - cz) < R0) { const e = (z) => Math.sqrt(Math.max(0, R0 * R0 - (z - cz) ** 2)); strip(a, c, (z) => cy - e(z), (z) => cy + e(z), 0.07, K); } }
+    if (level() > 2) return; const q = (x, y) => [X, cy + ((32 - y) / 30) * R0, cz - ((x - 32) / 30) * R0], ring = Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 6.2832; return [X, cy + Math.cos(a) * R0, cz + Math.sin(a) * R0]; }); tube(t, ring, 0.07, A, { seg: 5, step: [2, 1, 1, 1][level()] });
+    tube(t, [q(47, 17), q(37, 13), q(27, 18), q(26, 26), q(35, 32), q(42, 38), q(38, 47), q(27, 48), q(17, 40)], [0.075, 0.12, 0.12, 0.13, 0.13, 0.12, 0.1, 0.07, 0.015], A, { seg: [7, 5, 4, 4][level()], step: [3, 2, 1, 1][level()] }); if (near()) for (const [x, y, u, w] of [[39, 14, 33, 7], [45, 17, 50, 22], [27, 20, 20, 17], [27, 27, 20, 30], [41, 38, 48, 38], [36, 47, 40, 53]]) tube(t, [q(x, y), q(u, w)], [0.05, 0.008], A, { seg: 4 });
+  });
   return { hull: h, turret: t, at: [0, 1.5, 0.15], muzzle: [0, 0.42, 3.6] };
 };
 

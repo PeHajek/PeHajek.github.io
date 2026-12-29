@@ -1,6 +1,6 @@
 // Modely tanků a těžkých pásových vozidel: odlévané věže, šikmé pancíře, zaoblené blatníky.
 import { MODELS, LOOK, F, Builder, tracks, level, grille, antenna, roll, cans } from './models.js';
-import { TEAM, both, mat, slab, pad, prism, round, loft, turn, tube, wheel, arch, gun, cupola, belt, smokes, cable, drum, lampy, RUBBER, STEEL, BLACK, GLASS, IRON } from './shape.js';
+import { TEAM, both, mat, slab, pad, prism, round, loft, turn, tube, wheel, arch, gun, horns, cupola, belt, smokes, cable, drum, lampy, RUBBER, STEEL, BLACK, GLASS, IRON } from './shape.js';
 
 export const run = (b, o) => (level() ? belt(b, o) : tracks(b, 0, o));
 const near = () => level() === 0, mid = () => level() < 2;
@@ -44,6 +44,7 @@ MODELS.tank_dynastie = () => {
   turn(t, near() ? [[1.36, -0.02], [1.42, 0.04], [1.42, 0.16], [1.36, 0.2]] : [[1.4, 0], [1.4, 0.18]], 0, 0, -0.1, TEAM, { seg: 30 });
   turn(t, near() ? [[1.3, 0.16], [1.34, 0.28], [1.28, 0.46], [1.12, 0.64], [0.86, 0.78], [0.5, 0.86], [0, 0.88]] : [[1.33, 0.18], [1.18, 0.6], [0.7, 0.84], [0, 0.88]], 0, 0, -0.1, G, { seg: 30, crease: 60, sz: 1.04 });
   if (mid()) loft(t, [[0.75, 0.5, 0.26, 0.22, 3, 0.42], [1.1, 0.46, 0.26, 0.22, 3, 0.42], [1.35, 0.32, 0.24, 0.22, 2.4, 0.42]], G);
+  horns(t, 1.02, 0.5, 0.45, 0.62, '#d9a934');
   gun(t, 0, 0.42, 1.1, 1.75, 0.23, K, { sleeve: K, brake: 'muzzle', tip: A, evac: 0.4 });
   // čelní radlice a břevno na boku
   blade(h, 3.7, 2.75, 0.3, 1.02, O, K); if (mid()) both((s) => { tube(h, [[s * 0.9, 0.7, 1.9], [s * 0.9, 0.62, 2.65]], 0.1, K); tube(h, [[s * 2.12, 1.28, -1.9], [s * 2.12, 1.28, 0.4]], 0.13, '#7a5426'); });

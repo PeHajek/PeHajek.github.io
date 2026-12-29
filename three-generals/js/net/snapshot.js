@@ -16,7 +16,7 @@ export class DeltaEncoder {
     for (const e of world.events) {
       if (e.e === 'shot') {
         if (e.team !== this.team && !world.sees(this.team, e.x0, e.z0)) continue; // střelec schovaný v mlze se neprozradí
-        this.events.push(['s', e.id, q(e.x0, 10), q(e.z0, 10), q(e.x, 10), q(e.z, 10), q(e.tt, 1000), e.air, e.to, e.team]);
+        this.events.push(['s', e.id, q(e.x0, 10), q(e.z0, 10), q(e.x, 10), q(e.z, 10), q(e.tt, 1000), e.air, e.to, e.team, ...(e.mg ? [1] : [])]);
       } else if (e.e === 'hit') { if (world.sees(this.team, e.x, e.z)) this.events.push(['h', q(e.x, 10), q(e.z, 10), e.id, WEAPONS.indexOf(e.w), e.air]); }
       else if (e.e === 'blast') { if (e.big || world.sees(this.team, e.x, e.z)) this.events.push(['b', q(e.x, 10), q(e.z, 10), q(e.r, 10), BLASTS.indexOf(e.k), e.big]); } // ničivou zbraň vidí a slyší všichni
       else if (e.e === 'dig') { if (e.team === this.team || world.sees(this.team, e.x, e.z)) this.events.push(['g', q(e.x, 10), q(e.z, 10)]); }
@@ -30,6 +30,7 @@ export class DeltaEncoder {
       else if (e.e === 'pay') { if (world.player(e.owner).team === this.team) this.events.push(['c', q(e.x, 10), q(e.z, 10), e.n]); }
       else if (e.e === 'power') { if (e.team === this.team || (e.key !== 'pruzkum' && world.sees(this.team, e.x, e.z))) this.events.push(['p', e.owner, POWER_KEYS.indexOf(e.key), q(e.x, 10), q(e.z, 10)]); }
       else if (world.player(e.owner).team !== this.team && !world.sees(this.team, e.x, e.z)) continue;
+      else if (e.e === 'mg') this.events.push(['q', e.id]);
       else if (e.e === 'level') this.events.push(['l', e.id, e.lvl]);
       else if (e.e === 'scrap') { if (world.player(e.owner).team === this.team) this.events.push(['c', q(e.x, 10), q(e.z, 10), e.n]); }
       else if (e.e === 'kill') { this.wk.add(e.id); this.events.push(['k', ...packWreck(e)]); }
@@ -44,7 +45,7 @@ export class DeltaEncoder {
     for (const u of world.list) {
       if (!world.visible(this.team, u)) continue;
       seen.add(u.id);
-      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp)), u.lvl | (u.hid << 2) | (u.horde << 3) | (u.slow << 4) | ((u.work || 0) << 5) | (u.stun > world.time ? 64 : 0) | (u.pull > world.time ? 128 : 0) | (u.rage > world.time ? 256 : 0) | (u.under << 9) | (u.cast ? 1024 : 0) | (cargo(u) << 11) | (u.land >= 0.5 ? 8192 : 0) | (u.empty ? 16384 : 0)];
+      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp)), u.lvl | (u.hid << 2) | (u.horde << 3) | (u.slow << 4) | ((u.work || 0) << 5) | (u.stun > world.time ? 64 : 0) | (u.pull > world.time ? 128 : 0) | (u.rage > world.time ? 256 : 0) | (u.under << 9) | (u.cast ? 1024 : 0) | (cargo(u) << 11) | (u.land >= 0.5 ? 8192 : 0) | (u.empty ? 16384 : 0) | (u.mg ? 32768 : 0)];
       const p = this.last.get(u.id); s.o = u.owner; if (p && p.o !== u.owner) own.push([u.id, u.owner]); // vozidlo změnilo majitele
       if (!p) add.push([...s, u.owner, UNIT_KEYS.indexOf(u.type)]);
       else if (p[1] !== s[1] || p[2] !== s[2] || p[3] !== s[3] || p[4] !== s[4] || p[5] !== s[5] || p[6] !== s[6] || p.o !== s.o) upd.push(s);

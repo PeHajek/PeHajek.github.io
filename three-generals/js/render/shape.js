@@ -90,3 +90,10 @@ export const cable = (b, pts, c = '#55585e') => { if (!D()) tube(b, pts, 0.028, 
 export const drum = (b, x, y, z, r, len, color, axis = 'x') => { if (D() > 1) return; const a = len / 2; turn(b, [[0, -a], [r * 0.9, -a], [r, -a * 0.93], [r, -a * 0.36], [r * 1.05, -a * 0.33], [r, -a * 0.28], [r, a * 0.28], [r * 1.05, a * 0.33], [r, a * 0.36], [r, a * 0.93], [r * 0.9, a], [0, a]], x, y, z, color, { axis, seg: 16 }); };
 export const lampy = (b, x, y, z, r = 0.1) => { if (D() > 1) return; turn(b, [[r * 0.7, -0.12], [r * 1.2, -0.03], [r * 1.2, 0.05], [r, 0.05], [r * 0.9, 0.03, '#fff3c4'], [0, 0.045, '#fff3c4']], x, y, z, IRON, { axis: 'z', seg: 14 }); };
 export { hatch };
+// Zdvojená zbraň proti letadlům na věži: hlavně míří šikmo vzhůru
+export const flak = (b, x, y, z, color, tip, k = 1) => {
+  const M = mat(x, y + 0.44 * k, z, -0.62), P = (q, w, h, d, py, pz, c) => slab(b, [[pz - d / 2, py - h / 2], [pz - d / 2, py + h / 2], [pz + d / 2, py + h / 2], [pz + d / 2, py - h / 2]], w, c, { x: q, r: 0.05, e: 0.03, M });
+  turn(b, [[0.32 * k, -0.1], [0.28 * k, 0.12], [0.13 * k, 0.17], [0.13 * k, 0.4 * k]], x, y, z, IRON, { seg: 14 }); P(0, 0.34 * k, 0.32 * k, 0.72 * k, 0, 0, color); both((s) => { P(s * 0.3 * k, 0.2 * k, 0.4 * k, 0.44 * k, -0.02, -0.06, IRON); turn(b, [[0.075 * k, 0.3 * k], [0.06 * k, 1.35 * k], [0.095 * k, 1.38 * k, tip], [0.095 * k, 1.62 * k, tip], [0, 1.6 * k, BLACK]], s * 0.13 * k, 0.03, 0, IRON, { axis: 'z', seg: 10, M }); });
+};
+// Pár prohnutých rohů na věži; k = velikost
+export const horns = (b, x, y, z, k, color) => both((s) => { tube(b, [[0, 0, 0], [0.5, 0.12, 0.12], [0.86, 0.5, 0.1], [0.92, 1.02, 0.22], [0.7, 1.5, 0.5]].map(([a, c, d]) => [s * (x + a * k), y + c * k, z + d * k]), [0.25 * k, 0.22 * k, 0.17 * k, 0.1 * k, 0.012], color, { seg: [12, 7, 4, 3][D()] }); if (D() < 2) turn(b, [[0.33 * k, -0.1 * k], [0.33 * k, 0.06 * k], [0.25 * k, 0.14 * k]], s * x, y, z, '#7a5426', { axis: 'x', ry: s > 0 ? 0 : Math.PI, seg: 14 }); });
