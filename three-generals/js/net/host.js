@@ -12,6 +12,7 @@ import { newRoom, setMode, editSlot, editEmpire, editMap, editMoney, startProble
 
 const SAVE_EVERY = 30000; // ms mezi automatickým uložením
 const cleanName = (n) => (typeof n === 'string' ? n.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) : '') || 'Velitel';
+const TALK = 5, TALK_T = 5000, TALK_LOG = 30; // nejvýš 5 zpráv za 5 sekund, 30 posledních se pamatuje
 
 export class Host {
   constructor({ people = 1, tanks = 2, base = true, fog = base, now = () => performance.now() } = {}) {
@@ -20,6 +21,7 @@ export class Host {
     this.clients = new Set(); this.tokens = [null, null, null];
     this.battle = null; this.acc = 0; this.lastTick = null; this.steps = 0;
     this.userPause = null; this.control = {}; // control[slot] = 'human' | 'ai' | číslo spojence
+    this.talk = []; // poslední zprávy chatu
   }
 
   addLink(link) {
@@ -48,6 +50,7 @@ export class Host {
         for (const o of this.clients) if (o.slot >= 0 && this.room.slots[o.slot].team === team) o.link.send({ k: 'mark', x: Math.max(-120, Math.min(120, m.x)), z: Math.max(-120, Math.min(120, m.z)), slot: c.slot });
         break;
       }
+      case 'chat': this.chat(c, m); break;
       case 'pause':
         if (this.state !== 'play') break;
         this.userPause = m.on ? this.room.slots[c.slot].name : null; this.sendStatus(); break;
@@ -63,6 +66,17 @@ export class Host {
       case 'drop': if (boss) this.dropChoice(m.slot, m.choice); break;
       default:
     }
+  }
+
+  // Zpráva pro všechny ('all'), pro vlastní tým ('team'), nebo pro jedno místo (číslo). Odesílatele určuje hostitel, nejde se vydávat za jiného.
+  chat(c, m) {
+    const t = typeof m.t === 'string' ? [...m.t.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim()].slice(0, 200).join('') : '', now = this.now(), slots = this.room.slots, to = m.to; if (!t) return;
+    // Neplatný příjemce se zahodí, nikdy se z něj nestane zpráva pro všechny.
+    if (to !== 'all' && to !== 'team' && !(Number.isInteger(to) && to !== c.slot && slots[to]?.online)) return;
+    c.said = (c.said || []).filter((x) => now - x < TALK_T); if (c.said.length >= TALK) return; c.said.push(now);
+    const team = slots[c.slot].team, msg = { slot: c.slot, name: slots[c.slot].name, t, to, ...(Number.isInteger(to) ? { toName: slots[to].name } : {}) };
+    const who = [...this.clients].filter((o) => o.slot >= 0 && (to === 'all' || o === c || (to === 'team' ? slots[o.slot].team === team : o.slot === to))); for (const o of who) o.link.send({ k: 'chat', ...msg });
+    this.talk.push({ msg, keys: who.map((o) => this.tokens[o.slot]) }); if (this.talk.length > TALK_LOG) this.talk.shift();
   }
 
   hello(c, m) {
@@ -91,6 +105,8 @@ export class Host {
       this.control[i] = 'human'; this.battle.bots.delete(i);
       this.sendRoom(); this.join(c); this.sendStatus();
     } else this.sendRoom();
+    // Po návratu dostane starší zprávy; neveřejné jen ten, komu už jednou přišly.
+    c.link.send({ k: 'chats', l: this.talk.filter((x) => x.msg.to === 'all' || (token && x.keys.includes(token))).map((x) => x.msg) });
   }
 
   // Po změně režimu nech připojené hráče na jejich místech.

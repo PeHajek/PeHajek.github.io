@@ -4,10 +4,10 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.7.1 (nové ponorky, které plují pod hladinou; na webu je zatím 0.7.0), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.8.0 (chat mezi hráči a nové ponorky pod hladinou; na webu je zatím 0.7.0), větev `three-generals`.
 
 ```
-Etapa 5  [##############------]  71 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
+Etapa 5  [##############------]  72 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
 Celá hra [###################-]  96 %
 ```
 
@@ -176,8 +176,9 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 38. Nové zvuky střelby a výbuchů (přání hráčů)
 - [x] 39. Volba peněz na začátku hry (přání hráčů)
 - [x] 40. Nové modely ponorek a plavba pod hladinou (přání hráčů)
+- [x] 41. Chat všem, spojencům nebo jednomu hráči (přání hráčů)
 
-Procenta: hotovo 27 z 38 úkolů. Dva úkoly s hudbou se škrtly, tři z přání hráčů přibyly.
+Procenta: hotovo 28 z 39 úkolů. Dva úkoly s hudbou se škrtly, čtyři z přání hráčů přibyly.
 
 ## Rozhodnutí
 
@@ -223,6 +224,7 @@ Procenta: hotovo 27 z 38 úkolů. Dva úkoly s hudbou se škrtly, tři z přán�
 - **Lodní protitahy:** velká loď ostřeluje budovy a jednotky z moře, ponorka potápí lodě a přístavy, hlídkový člun najde a potopí ponorky. Ponorku pod hladinou odhalí jen člun, ponorka a přístav. Na velké lodě platí i vrtulníky.
 - **Počítač a lodě:** přístav staví podle obtížnosti od 4 až 9 minut a jen s dost velkou pozemní armádou, na lodě šetří mimo ni. Má nejvýš 3, 6 nebo 9 lodí.
 - **Výuka odložena** (29. 12. 2026): zadavatel ji zatím nechce, úkoly 10 až 13 se nedělají, dokud si o ně neřekne.
+- **Chat** (`js/ui/chat.js`): všem, spojencům, nebo jednomu hráči. Zprávy rozesílá hostitel a pošle je jen příjemcům, neukládají se. Neplatný nebo odpojený příjemce znamená, že se zpráva zahodí, nikdy se z ní nestane zpráva všem. Nejvýš 200 znaků a 5 zpráv za 5 sekund. Po návratu do hry přijdou starší zprávy, neveřejné jen tomu, kdo je už dostal.
 - **Hudba nebude** (29. 12. 2026): zadavatel ji nechce, úkoly 17 a 18 jsou zrušené.
 - **Hlášky** (`js/ui/voice.js`) říká český hlas, který je součástí počítače (na Macu Zuzana). Nic se nestahuje a hlasy z internetu se nepoužijí. Bez českého hlasu hra mlčí a zůstávají psaná hlášení. Hlasatel má přednost před jednotkami a zprávy se neopakují příliš často. Automatické testy mají hlášky vypnuté, aby nemluvily nahlas.
 - **Hlasy frakcí:** český hlas je jen jeden, frakce se proto liší výškou, rychlostí a hlavně vlastními větami.
@@ -242,6 +244,7 @@ Procenta: hotovo 27 z 38 úkolů. Dva úkoly s hudbou se škrtly, tři z přán�
 - Po přidání moře (14 bitev počítačů) trvaly bitvy 6–33 minut a všechny skončily. Unie : Duna 4:0, Unie : Dynastie 2:2, Duna : Dynastie 3:1. Impérium nevyhrálo žádnou ze 6 bitev, proti lidem to změřené není.
 - Zvuk je ověřený měřením v Chromu, ne poslechem a ne v Safari.
 - Bitvy uložené před verzí 0.6.0 nejdou načíst, protože mapa je jiná.
+- Zprávy chatu procházejí počítačem hostitele, technicky zdatný hostitel by se k soukromým zprávám ostatních dostal. Hra mu je neukáže.
 - Výuka a další mapy chybí (zbytek etapy 5).
 - Zvuky zbraní a hlášky jsou ověřené měřením a záznamem řečených vět, ne poslechem.
 - Vyvážení a délka bitev jsou změřené s běžnou částkou 3 500. S 10 000 a 20 000 proběhly jen 3 bitvy počítačů, trvaly 5, 8 a 12 minut.
@@ -267,6 +270,7 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
 | `node vykon.mjs` | plynulost s 200 jednotkami |
 | `node okna.mjs hlasky` | mluvené hlášky, jejich hlasitost a zvuky všech zbraní (mluví velmi potichu nahlas) |
+| `node okna.mjs chat` | chat v místnosti i v bitvě ve 3 oknech |
 | `node okna.mjs more` | přístav, lodě, ostřelování z moře a ponorky ve 2 oknech |
 | `node okna.mjs sberac` | ovládání levým tlačítkem, posun u okraje, stavění sběračem |
 | `node posun.mjs [okno / bitva]` | plynulost při posunu mapy, v klidu i v rozjeté bitvě |

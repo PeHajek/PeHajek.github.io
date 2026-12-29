@@ -66,6 +66,8 @@ export class GameClient {
       case 'status': this.status = m; if (this.world) this.world.paused = m.paused; this.on.status?.(m); break;
       case 'pong': this.rtt = this.rtt ? this.rtt * 0.6 + (performance.now() - m.t) * 0.4 : performance.now() - m.t; this.on.pong?.(); break;
       case 'mark': this.on.mark?.(m); break;
+      case 'chat': this.on.chat?.(m); break;
+      case 'chats': this.on.chats?.(m.l); break;
       case 'pings': this.on.pings?.(m.p); break;
       case 'end': this.close(); this.on.end?.('host'); break;
       default:

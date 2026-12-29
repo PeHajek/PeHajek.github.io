@@ -111,4 +111,16 @@ test('objem dat v plné bitvě se základnami', () => {
   const { host, mk, run } = setup(3, {}); const a = mk('A', 'a', true), b = mk('B', 'b'), c = mk('C', 'c'); a.send({ k: 'start' }); run(0.5, [a, b, c]);
   c.drop(); a.send({ k: 'drop', slot: 2, choice: 'ai' }); run(200, [a, b]); const n = b.bytes; run(40, [a, b]); const k = (b.bytes - n) / 40 / 1024; console.log(`        ${host.battle.world.list.length} jednotek, ${host.battle.world.blds.length} budov: ${k.toFixed(1)} kB/s`); assert.ok(k < 60);
 });
+test('chat: všem, spojencům, jednomu; bez podvrhů a zahlcení', () => {
+  const { host, mk, run } = setup(3); const a = mk('A', 'a', true), b = mk('B', 'b'), c = mk('C', 'c'); a.send({ k: 'mode', mode: 'dva' }); // A a B proti C
+  const said = (p) => p.got.filter((m) => m.k === 'chat').map((m) => m.name + ':' + m.t).join(), clear = () => { for (const p of [a, b, c]) p.got = []; run(6, [a, b, c]); };
+  b.send({ k: 'chat', t: 'ahoj', to: 'all', name: 'A', slot: 0 }); for (const p of [a, b, c]) assert.equal(said(p), 'B:ahoj'); clear();
+  a.send({ k: 'chat', t: 'plán', to: 'team' }); assert.deepEqual([a, b, c].map(said), ['A:plán', 'A:plán', '']); clear();
+  c.send({ k: 'chat', t: 'tajné', to: 0 }); assert.deepEqual([a, b, c].map(said), ['C:tajné', '', 'C:tajné']); clear();
+  for (const to of [undefined, null, 7, -1, 2, '1', {}, true]) c.send({ k: 'chat', t: 'x', to }); c.send({ k: 'chat', t: '  ', to: 'all' }); c.send({ k: 'chat', t: { a: 1 }, to: 'all' }); assert.deepEqual([a, b, c].map(said), ['', '', '']); clear();
+  c.send({ k: 'chat', t: 'y'.repeat(900), to: 'all' }); assert.equal(a.got.find((m) => m.k === 'chat').t.length, 200); for (let i = 0; i < 20; i++) c.send({ k: 'chat', t: 'z' + i, to: 'all' }); assert.equal(a.got.filter((m) => m.k === 'chat').length, 5); clear();
+  a.send({ k: 'start' }); run(0.2, [a, b, c]); a.send({ k: 'pause', on: true }); b.send({ k: 'chat', t: 'v pauze', to: 'all' }); assert.equal(said(a), 'B:v pauze'); a.send({ k: 'pause', on: false });
+  const old = (p) => p.got.find((m) => m.k === 'chats').l.map((m) => m.t); b.drop(); const b2 = mk('B', 'b'); assert.ok(old(b2).includes('plán') && old(b2).includes('ahoj') && !old(b2).includes('tajné')); assert.ok(!('keys' in b2.got.find((m) => m.k === 'chats').l[0]));
+  b2.drop(); a.send({ k: 'chat', t: 'pozdě', to: 1 }); assert.ok(!said(a).includes('pozdě'), 'odpojenému nejde psát'); const x = mk('B', 'cizi'); assert.equal(x.slot, 1); assert.ok(old(x).includes('ahoj') && !old(x).includes('plán'), 'náhradník nečte cizí neveřejné zprávy');
+});
 console.log(`\nSíť: ${ok} testů v pořádku`);

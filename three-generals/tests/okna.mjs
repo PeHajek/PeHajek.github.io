@@ -1,18 +1,18 @@
 // Automatické testy v prohlížeči Chrome: 1, 2 a 3 okna.
 //   node okna.mjs            všechny scénáře souběžně, místní seznamovací server
-//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri | zakladna | ulozeni | mlha | velitel | sberac | more | hlasky)
+//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri | zakladna | ulozeni | mlha | velitel | sberac | more | hlasky | chat)
 //   node okna.mjs dva verejny   přes skutečný internetový server PeerJS
 import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { mkdirSync } from 'node:fs'; import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core'; import { PeerServer } from 'peer'; import { serve } from './server.mjs';
 
 const me = fileURLToPath(import.meta.url), OUT = fileURLToPath(new URL('./vystup/', import.meta.url)); mkdirSync(OUT, { recursive: true });
-const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103, zakladna: 9104, ulozeni: 9105, mlha: 9106, velitel: 9107, sberac: 9108, more: 9109, hlasky: 9110 };
+const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103, zakladna: 9104, ulozeni: 9105, mlha: 9106, velitel: 9107, sberac: 9108, more: 9109, hlasky: 9110, chat: 9111 };
 if (!which) { const codes = await Promise.all(Object.keys(PORTS).map((k) => new Promise((r) => fork(me, [k]).on('exit', r)))); process.exit(codes.some(Boolean) ? 1 : 0); }
 
 const pub = net === 'verejny', web = await serve(), base = `http://localhost:${web.address().port}/three-generals/`;
 if (!pub) await new Promise((r) => PeerServer({ port: PORTS[which], host: '127.0.0.1', path: '/' }, r));
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
-const errors = [], url = (q = {}) => { const p = new URLSearchParams(['zakladna', 'ulozeni', 'mlha', 'velitel', 'sberac', 'more', 'hlasky'].includes(which) ? q : { tanky: 5, zaklad: 0, ...q }); // boj se zkouší bez základen
+const errors = [], url = (q = {}) => { const p = new URLSearchParams(['zakladna', 'ulozeni', 'mlha', 'velitel', 'sberac', 'more', 'hlasky', 'chat'].includes(which) ? q : { tanky: 5, zaklad: 0, ...q }); // boj se zkouší bez základen
   if (!pub) p.set('signal', 'localhost:' + PORTS[which]); return base + '?' + p; };
 async function open(name, q, prep) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); await prep?.(p);
@@ -244,6 +244,23 @@ const S = {
     await step('zvuky zbraní hrají a nepřebuzují', async () => { await p.waitForTimeout(3500); const r = await ev(async () => { const S = tg.sound, d = new Float32Array(S.meter.fftSize), out = {}; const { BOOM } = await import('./js/ui/boom.js'); for (const k in BOOM) { S.last = {}; S.live = 0; S.on = {}; S.play(k, 1, 0, 0); let m = 0; for (let i = 0; i < 9; i++) { await new Promise((q) => setTimeout(q, 20)); S.meter.getFloatTimeDomainData(d); for (const v of d) m = Math.max(m, Math.abs(v)); } out[k] = +m.toFixed(2); } return { out, made: Object.values(S.bufs).flat().filter(Boolean).length, all: Object.values(BOOM).reduce((a, b) => a + b[3], 0) }; }); for (const k in r.out) assert.ok(r.out[k] > 0.03 && r.out[k] < 1.3, k + ' ' + r.out[k]); assert.equal(r.made, r.all, 'všechny zvuky předem připravené'); });
     await step('klávesa I a volba Vypnuto hlášky umlčí', async () => { await p.keyboard.press('Escape'); await p.keyboard.press('i'); await p.waitForTimeout(300); await ev(() => { tg.voice.log = []; tg.voice.last = {}; }); assert.equal(await ev(() => tg.voice.say('Zkouška')), false); await p.keyboard.press('i'); await ev(() => tg.voice.setVolume(0)); assert.equal(await ev(() => tg.voice.say('Zkouška')), false); assert.equal(await n(), 0); });
     await step('bez českého hlasu hra běží dál jen s psaným hlášením', async () => { const q = await open('Bez', {}, (x) => x.addInitScript(() => { speechSynthesis.getVoices = () => []; localStorage.setItem('tg-hlas', '0.02'); })); await q.click('text=Nastavení'); await q.waitForSelector('text=není český hlas'); await q.click('button:has-text("Hotovo")'); await q.click('#hraci1'); await q.click('#start'); await playing(q); await q.keyboard.press('q'); await q.waitForTimeout(500); assert.equal(await q.evaluate(() => tg.voice.log.length), 0); await q.ctx.close(); });
+  },
+  // Chat skutečnou klávesnicí a myší ve třech oknech, dva proti jednomu
+  async chat() {
+    const a = await open('Petr'), code = await createRoom(a, 3), b = await open('Filip', { room: code }), c = await open('Samuel', { room: code }); for (const p of [b, c]) { await p.click('#pripojit'); await p.waitForSelector('.lobby', { timeout: 20000 }); }
+    const text = (p) => p.evaluate(() => [...document.querySelectorAll('#chat .zpravy p')].map((e) => e.textContent).join('|')), sees = (p, t) => p.waitForFunction((x) => [...document.querySelectorAll('#chat .zpravy p')].some((e) => e.textContent === x && getComputedStyle(e).display !== 'none'), t, { timeout: 5000 });
+    await step('v místnosti: zpráva všem a jen jednomu', async () => {
+      await b.click('#chat-text'); await b.keyboard.type('Ahoj, hrajeme?'); await b.keyboard.press('Enter'); await Promise.all([a, b, c].map((p) => sees(p, 'Filip: Ahoj, hrajeme?')));
+      await a.click('#chat-text'); await a.keyboard.type('Rozepsaná'); await a.click('#chat [data-komu="1"]'); await b.click('[data-slot="1"] button[title="Duna"]'); await a.waitForFunction(() => tg.client.room.slots[1].faction === 'duna'); assert.equal(await a.inputValue('#chat-text'), 'Rozepsaná', 'překreslení místnosti text nesmaže'); await a.screenshot({ path: OUT + 'chat-mistnost.png' }); await a.keyboard.press('Enter');
+      await sees(b, 'Petr (jen tobě): Rozepsaná'); await sees(a, 'Petr (jen pro: Filip): Rozepsaná'); await c.waitForTimeout(400); assert.ok(!(await text(c)).includes('Rozepsaná'));
+    });
+    await step('v bitvě: Enter otevře řádek, písmena neovládají armádu', async () => {
+      await a.click('[data-mode=dva]'); await a.click('#start'); await Promise.all([a, b, c].map(playing)); await a.evaluate(() => tg.server.host.battle.bots.clear()); await b.mouse.move(640, 400); await b.keyboard.press('Enter'); await b.waitForSelector('#chat-text:focus'); await b.keyboard.type('qpehtx <b>útok</b> 1'); assert.deepEqual(await b.evaluate(() => [tg.input.sel.size, tg.input.menu, !!tg.client.status.by, !!tg.modal]), [0, '', false, false]);
+      await b.click('#chat [data-komu="team"]'); await b.screenshot({ path: OUT + 'chat-psani.png' }); await b.keyboard.press('Enter'); await sees(a, 'Filip (jen spojencům): qpehtx <b>útok</b> 1'); await c.waitForTimeout(400); assert.ok(!(await text(c)).includes('útok')); assert.ok(await b.evaluate(() => document.activeElement.tagName !== 'INPUT')); await b.keyboard.press('q'); assert.ok(await b.evaluate(() => tg.input.sel.size) > 0, 'po odeslání zase platí klávesy'); await a.screenshot({ path: OUT + 'chat-bitva.png' });
+      await a.keyboard.press('Enter'); await a.click('#chat [data-komu="all"]'); await a.keyboard.press('Tab'); await a.keyboard.press('Tab'); assert.equal(await a.getAttribute('#chat .komu .on', 'data-komu'), '1'); await a.keyboard.press('Escape'); assert.ok(await a.evaluate(() => !tg.modal && !document.querySelector('#chat.psat')), 'Esc zavře jen řádek');
+    });
+    await step('když vybraný hráč vypadne, zpráva nejde sama všem', async () => { await a.keyboard.press('Enter'); await a.click('#chat [data-komu="2"]'); await a.keyboard.type('Jen pro Samuela'); await c.ctx.close(); await a.waitForFunction(() => tg.locked === 'drop', null, { timeout: 15000 }); await a.click('#pockat'); await a.focus('#chat-text'); await a.keyboard.press('Enter'); await a.waitForTimeout(500); assert.ok(!(await text(b)).includes('Samuela')); assert.match(await text(a), /příjemce už tu není/); await a.keyboard.press('Enter'); await sees(b, 'Petr: Jen pro Samuela'); });
+    await step('ve hře jednoho hráče chat není', async () => { const s = await open('Sam'); await s.click('#hraci1'); await s.waitForSelector('#start'); assert.ok(await s.isHidden('#chat')); await s.click('#start'); await playing(s); await s.keyboard.press('Enter'); assert.ok(await s.isHidden('#chat')); await s.ctx.close(); });
   },
 };
 await S[which](); await step('bez chyb v konzoli', async () => assert.deepEqual(errors.filter((e) => !/Failed to load resource|Could not connect to peer/.test(e)), []));
