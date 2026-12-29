@@ -12,7 +12,7 @@ export const isField = (b) => b.kind === 'letiste' && b.prog >= 1;
 // Volné stání na letišti, pro přilétající letadlo to nejbližší
 export function freePad(w, b, u) {
   const S = taken(w, b); let l = padsOf(b).map((_, i) => i).filter((i) => !S.has(i)); if (!l.length) return null;
-  if (u?.def.glide) { const far = l.filter((i) => i % 2 === 0); if (far.length) l = far; } // bombardér má široká křídla, stojí ob jedno místo
+  if (u?.def.glide && !u.def.jet) { const far = l.filter((i) => i % 2 === 0); if (far.length) l = far; } // bombardér má široká křídla, stojí ob jedno místo
   const i = u ? l.reduce((p, q) => (D(at(b, q), u) < D(at(b, p), u) ? q : p)) : l[0]; return { b: b.id, i };
 }
 export const padSpot = (w, pad) => { const b = pad && w.units.get(pad.b); return b ? at(b, pad.i) : null; };

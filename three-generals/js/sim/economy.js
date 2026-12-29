@@ -64,7 +64,7 @@ export function upgrade(world, b) {
   p.money -= U.cost; b.lift = { t: 0 }; return true;
 }
 function lift(world, b, dt) {
-  b.lift.t += dt; if (b.lift.t < upgradeOf(b.kind).time) return; const k = b.hp / b.def.hp, sh = b.def.dome && b.sh / b.def.dome.hp; b.lift = null; b.lv = 2; b.def = defOf(world.player(b.owner).faction, b.kind, 2); b.hp = b.def.hp * k; if (b.def.dome) b.sh = b.def.dome.hp * sh;
+  b.lift.t += dt; if (b.lift.t < upgradeOf(b.kind).time) return; const k = b.hp / b.def.hp, sh = b.def.dome && b.sh / b.def.dome.hp; b.lift = null; b.lv = 2; b.def = defOf(b.f || world.player(b.owner).faction, b.kind, 2); b.hp = b.def.hp * k; if (b.def.dome) b.sh = b.def.dome.hp * sh;
 }
 // Oprava budovy se zapíná a vypíná; peníze se strhávají průběžně.
 export function repair(world, b) {
@@ -169,9 +169,10 @@ export function thinkHarvester(world, u, dt) {
   } else {
     const r = refinery(world, u);
     if (!r) { u.path = null; return; }
-    if (o.p === 'back') { if (edge(r, u.x, u.z) < 5) { o.p = 'drop'; u.path = null; } else go(r.x, r.z, r.def.radius + 3); } else {
-      const n = Math.min((def.cargo / def.unload) * dt, u.cargo), gain = n * ECONOMY.crystal * p.income * (p.tech.includes('tezba') ? 1.25 : 1);
-      u.cargo -= n; p.money += gain; p.earned += gain; if (u.cargo <= 0.01) { u.cargo = 0; o.p = 'go'; }
+    if (o.p === 'back') { if (edge(r, u.x, u.z) < 5) { o.p = 'drop'; o.g = 0; u.path = null; } else go(r.x, r.z, r.def.radius + 3); } else {
+      // Celý náklad se zaplatí najednou při příjezdu, pak sběrač ještě chvíli vykládá.
+      if (u.cargo > 0) { const n = u.cargo * ECONOMY.crystal * p.income * (p.tech.includes('tezba') ? 1.25 : 1); u.cargo = 0; p.money += n; p.earned += n; world.events.push({ e: 'pay', owner: u.owner, x: r.x, z: r.z, n: Math.round(n) }); }
+      if ((o.g = (o.g || 0) + dt) >= def.unload) { o.p = 'go'; o.g = 0; }
     }
   }
 }

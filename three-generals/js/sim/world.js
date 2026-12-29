@@ -1,5 +1,5 @@
 // Svět bitvy: pohyb, střelba, zásahy. Počítá ho jen hostitel.
-import { UNITS, ECONOMY, EFFECT, HOMING, SPLASH, ARC, LEVELS, SUPER, effect, defOf, flying, armorOf, gunOf } from './data.js';
+import { UNITS, ECONOMY, EFFECT, HOMING, SPLASH, ARC, LEVELS, SUPER, WRECK, effect, defOf, flying, armorOf, gunOf } from './data.js';
 import { HALF } from './map.js';
 import { Pathfinder } from './path.js';
 import { edge } from './place.js';
@@ -7,6 +7,7 @@ import { stepEconomy, thinkHarvester, thinkDozer, leaveSite } from './economy.js
 import { gain, stepTraits, stepBlasts, splash, sendTunnel, stepTunnels, closeTunnel } from './traits.js';
 import { stepSpecial, stunned, popup, blocked, vehicle, FRESH, freshBuilding, stepMg } from './special.js';
 import { thinkBomber, fly, thinkPirate, seizable, thinkBoard, boardable, unman } from './elite.js';
+import { thinkJet, thinkCharge, thinkHacker, hackable, detonate } from './raiders.js';
 import { stepAir, sendLand } from './airfield.js';
 import { freshWells, stepWells } from './wells.js';
 import { FOG_N, reveal, cellAt } from './fog.js';
@@ -108,6 +109,7 @@ export class World {
     return this.sees(team, u.x - r, u.z) || this.sees(team, u.x + r, u.z) || this.sees(team, u.x, u.z - r) || this.sees(team, u.x, u.z + r);
   }
   // Cizí budovy, o kterých tým ví (i když je zrovna nevidí a možná už nestojí)
+  memory(b) { return { id: b.id, b: true, kind: b.kind, lv: b.lv, small: b.small, f: b.f, def: b.def, owner: b.owner, team: b.team, x: b.x, z: b.z }; }
   forts(team) { return this.fog ? [...this.fog.get(team).known.values()] : this.blds.filter((b) => b.team !== team); }
   updateFog() {
     if (!this.fog) return;
@@ -119,7 +121,7 @@ export class World {
     for (const [team, f] of this.fog) {
       reveal(f.now, [...this.list.filter((u) => u.team === team && !u.under && !u.empty), ...this.blds.filter((b) => b.team === team), ...this.eyes.filter((e) => e.team === team).map((e) => ({ x: e.x, z: e.z, def: { sight: e.r } }))]);
       for (let i = 0; i < f.now.length; i++) if (f.now[i]) f.seen[i] = 1;
-      for (const b of this.blds) if (b.team !== team && this.visible(team, b)) f.known.set(b.id, { id: b.id, b: true, kind: b.kind, lv: b.lv, small: b.small, def: b.def, owner: b.owner, team: b.team, x: b.x, z: b.z });
+      for (const b of this.blds) if (b.team !== team && this.visible(team, b)) f.known.set(b.id, this.memory(b));
       for (const k of f.known.values()) if (!this.units.has(k.id) && this.visible(team, k)) f.known.delete(k.id);
     }
   }
@@ -131,7 +133,7 @@ export class World {
     if (cmd.k === 'mine') { for (const u of units) { u.order = { k: 'mine', p: u.cargo >= u.def.cargo ? 'back' : 'go', d: cmd.d }; u.path = null; u.mt = 0; } return; }
     if (cmd.k === 'attack') { const t = this.units.get(cmd.t); if (t && !cmd.drv && !t.b && !t.def.walk && units.some((u) => !u.def.sniper)) units = units.filter((u) => !u.def.sniper); // ve skupině Karel na řidiče nestřílí, dokud to nedostane výslovně za úkol
       if (t && flying(t)) for (const u of units) if (u.mg) { u.mt = t.id; u.mhold = 1; }
-      for (const u of units) if (u.def.seize && seizable(u, t)) { u.order = { k: 'seize', t: t.id }; u.path = null; u.tries = 0; } units = units.filter((u) => t && effect(u.def, t) > 0); }
+      for (const u of units) if (u.def.seize && seizable(u, t)) { u.order = { k: 'seize', t: t.id }; u.path = null; u.tries = 0; } else if (u.def.hack && hackable(u, t)) { u.order = { k: 'hack', t: t.id }; u.path = null; u.target = 0; u.tries = 0; } units = units.filter((u) => t && effect(u.def, t) > 0); }
     if (cmd.k === 'land') { sendLand(this, units, this.units.get(cmd.t)); return; }
     if (cmd.k === 'board') { const t = this.units.get(cmd.t); if (boardable(units[0], t)) { u0(units, t).forEach((u) => { u.order = { k: 'board', t: t.id }; u.path = null; u.target = 0; u.tries = 0; }); } return; }
     if (cmd.k === 'tunnel') { const b = this.units.get(cmd.t); if (b) sendTunnel(this, units, b, cmd.pass); return; }
@@ -147,7 +149,7 @@ export class World {
     const sea = units.filter((u) => u.def.sea), slots = !sea.length || sea.length === units.length ? this.formation(units, cmd.x, cmd.z, cmd.wide) : new Map([...this.formation(units.filter((u) => !u.def.sea), cmd.x, cmd.z, cmd.wide), ...this.formation(sea, cmd.x, cmd.z)]);
     units.forEach((u) => {
       const s = slots.get(u.id);
-      u.order = { k: u.def.damage ? cmd.k : 'move', x: s.x, z: s.z };
+      u.order = { k: u.def.damage || u.def.boom ? cmd.k : 'move', x: s.x, z: s.z };
       if (u.order.k === 'patrol') { u.order.bx = u.x; u.order.bz = u.z; }
       u.target = 0; u.run = null; u.tries = 0; u.still = 0;
       this.route(u, s.x, s.z);
@@ -189,9 +191,10 @@ export class World {
     if (this.blds.length) stepEconomy(this, dt); stepWells(this, dt);
     stepSpecial(this, dt);
     for (const b of this.blds) if (b.def.range && b.prog >= 1) this.thinkTower(b, dt);
-    for (const u of this.list) { if (u.under || u.cast || stunned(this, u)) continue; if (u.order.k === 'board') thinkBoard(this, u, dt); else if (u.def.glide) thinkBomber(this, u, dt); else if (u.def.damage) { this.think(u, dt); if (u.mg) stepMg(this, u, dt); } else if (u.def.seize) thinkPirate(this, u, dt); else if (u.def.cargo) thinkHarvester(this, u, dt); else if (u.def.dozer) thinkDozer(this, u, dt); else u.th = u.h; }
+    for (const u of this.list) { if (u.under || u.cast || stunned(this, u)) continue; if (u.order.k === 'board') thinkBoard(this, u, dt); else if (u.def.jet) thinkJet(this, u, dt); else if (u.def.glide) thinkBomber(this, u, dt); else if (u.def.damage) { this.think(u, dt); if (u.mg) stepMg(this, u, dt); } else if (u.def.seize) thinkPirate(this, u, dt); else if (u.def.hack) thinkHacker(this, u, dt); else if (u.def.boom) thinkCharge(this, u, dt); else if (u.def.cargo) thinkHarvester(this, u, dt); else if (u.def.dozer) thinkDozer(this, u, dt); else u.th = u.h; }
     for (const u of this.list) this.move(u, dt);
     stepAir(this, dt); this.separate(); stepTunnels(this, dt); stepTraits(this, dt);
+    if (this.wrecks.length && this.wrecks[0].at + WRECK < this.time) this.wrecks = this.wrecks.filter((q) => q.at + WRECK >= this.time);
     this.updateShells(); if (this.strikes.length || this.blasts.length) stepBlasts(this);
     this.checkEnd();
   }
@@ -218,7 +221,7 @@ export class World {
       const d = dist(u, e), k = effect(u.def, e);
       const R = gunOf(u.def, e).range; if (d > r || !k || d < (u.def.min || 0) || (d > R && this.apart(u, e))) return;
       // Přednost mají blízké a poškozené cíle a ty, na které zbraň platí.
-      let s = d + (e.hp / e.def.hp) * 5 + Math.max(0, 1 - k) * 14 + (e.def.damage || e.def.skill || e.def.seize ? 0 : 12);
+      let s = d + (e.hp / e.def.hp) * 5 + Math.max(0, 1 - k) * 14 + (e.def.damage || e.def.skill || e.def.seize || e.def.hack ? 0 : 12);
       if (d > R || !this.clear(u, e)) s += 25;
       if (s < bs) { bs = s; best = e.id; }
     });
@@ -288,7 +291,7 @@ export class World {
 
   thinkTower(b, dt) {
     b.reload -= dt; b.scan -= dt;
-    if (this.player(b.owner).ratio < 1 || stunned(this, b)) { b.target = 0; if (b.def.popup) popup(this, b, dt); return; } // bez energie obrana stojí
+    if ((b.def.power < 0 && this.player(b.owner).ratio < 1) || stunned(this, b) || b.blind > this.time) { b.target = 0; if (b.def.popup) popup(this, b, dt); return; } // bez energie a v písečné bouři obrana stojí
     let t = b.target ? this.units.get(b.target) : null; if (t && (t.team === b.team || t.empty)) { t = null; b.target = 0; }
     if (b.scan <= 0) { b.scan = 0.3; if (!t || t.b || !this.canShoot(b, t)) { b.target = this.acquire(b, b.def.popup && !b.up ? b.def.popup.near : Math.max(b.def.range, b.def.aa?.range || 0)); t = this.units.get(b.target); } }
     if (b.def.popup && !popup(this, b, dt)) return;
@@ -397,7 +400,7 @@ export class World {
       if (s.at > this.time) { keep.push(s); continue; }
       if (SPLASH[s.w]) { const n = splash(this, s, s.x, s.z, SPLASH[s.w], s.dmg, s.w); this.events.push({ e: 'hit', x: s.x, z: s.z, id: n ? -1 : 0, w: s.w, air: 0 }); continue; }
       let hit = null, bd = Infinity;
-      if (s.to) { hit = this.units.get(s.to) || null; if (hit?.under) hit = null; if (hit && !hit.b) { s.x = hit.x; s.z = hit.z; } } else this.near(s.x, s.z, 4.6, (u) => {
+      if (s.to) { hit = this.units.get(s.to) || null; if (hit?.under || hit?.team === s.team) hit = null; /* mezitím přešel k nám (hacker, pirát) */ if (hit && !hit.b) { s.x = hit.x; s.z = hit.z; } } else this.near(s.x, s.z, 4.6, (u) => {
         if (u.team === s.team || u.hp <= 0 || flying(u) || !EFFECT[s.w][armorOf(u)]) return;
         const d = Math.hypot(u.x - s.x, u.z - s.z) - u.def.radius;
         if (d < 1 && d < bd) { bd = d; hit = u; }
@@ -421,12 +424,12 @@ export class World {
       if (foe && u.order.k === 'idle' && !u.target && effect(u.def, foe) > 0 && !(u.def.sniper && !foe.def.walk)) { u.target = by.from; u.chaseT = 0; }
       return;
     }
-    const w = { id: u.id, owner: u.owner, type: u.type, x: u.x, z: u.z, h: u.h, th: u.th };
-    if (!u.def.walk && !u.def.sea) { this.wrecks.push(w); if (this.wrecks.length > 150) this.wrecks.shift(); } // po pěchotě vrak nezůstává, loď se potopí
+    const w = { id: u.id, owner: u.owner, type: u.type, x: u.x, z: u.z, h: u.h, th: u.th, at: this.time };
+    if (!u.def.walk && !u.def.sea && !u.def.boom) { this.wrecks.push(w); if (this.wrecks.length > 150) this.wrecks.shift(); } // po pěchotě vrak nezůstává, loď se potopí, výbušný vůz se rozletí
     this.events.push({ e: 'kill', ...w });
     this.units.delete(u.id); this.list.splice(this.list.indexOf(u), 1);
     const c = this.grid[this.hashOf(u.x, u.z)], i = c.indexOf(u); if (i >= 0) c.splice(i, 1);
-    this.player(u.owner).lost++;
+    this.player(u.owner).lost++; if (u.def.boom && by.owner >= 0) detonate(this, u, 0.5); // náklad vybuchne, i když ho někdo rozstřílí
     if (k) k.kills++;
   }
 

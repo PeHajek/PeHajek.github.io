@@ -1,4 +1,4 @@
-// Silová pole a schopnosti: kopule štítové věže, vlny výpadku a povelu, výboje, prach podkopu.
+// Silová pole a schopnosti: kopule štítové věže, vlny výpadku a povelu, výboje, hackování a montáž.
 import * as THREE from 'three';
 import { SKILLS } from '../sim/data.js';
 import { SKILL_KEYS } from '../net/snapshot.js';
@@ -37,11 +37,10 @@ export class Fields {
     const k = SKILL_KEYS[i], y = this.h(x, z), F = this.fx;
     if (k === 'vypadek') { this.pulse(x, z, SKILLS.vypadek.r, COL.vypadek, 0.8); F.light(x, y + 4, z, 900, 0.6, '#7fd0ff'); F.wave(x, z, SKILLS.vypadek.r); F.burst(26, (a, q, v) => F.add(x, y + 2, z, Math.cos(a) * (8 + q * 22), v * 6, Math.sin(a) * (8 + q * 22), 0.5 + q * 0.3, 0.5, 0.08, 0.45, 0.8, 1, 1, 1, 1.5, 5)); }
     else if (k === 'povel') { this.pulse(x, z, SKILLS.povel.r, COL.povel, 1.1); F.light(x, y + 5, z, 420, 0.9, '#ffc860'); F.sparkle(x, y + 3, z, [1, 0.8, 0.3], 26); }
-    else if (k === 'podkop') { F.burst(34, (a, q, v) => F.add(x + Math.cos(a) * q * 2.5, y + 0.4, z + Math.sin(a) * q * 2.5, Math.cos(a) * 6 * v, 2 + v * 7, Math.sin(a) * 6 * v, 1 + q * 1.3, 1.4, 5.5, 0.6, 0.5, 0.35, 0.5, 0, 1.6, 6)); F.scar(x, z, 5); }
     else { F.light(x, y + 3, z, 260, 0.8, '#ff7a3a'); F.sparkle(x, y + 3, z, [1, 0.5, 0.15], 24); }
   }
-  // Prach nad vrtákem; k = těsně před výjezdem se země třese
-  mole(x, z, k) { const F = this.fx, y = this.h(x, z); F.burst(k ? 7 : 4, (a, q, v) => F.add(x + Math.cos(a) * q * (k ? 3.2 : 1.6), y + 0.3, z + Math.sin(a) * q * (k ? 3.2 : 1.6), Math.cos(a) * 1.5, 1 + v * (k ? 5 : 2.5), Math.sin(a) * 1.5, 0.9 + q, 0.9, k ? 4 : 3, 0.62, 0.52, 0.37, k ? 0.5 : 0.42, 0, 1.4, 3)); }
+  // Ovládnutá budova: zelené výboje kolem dokola
+  hack(b) { const F = this.fx, y = b.y ?? this.h(b.x, b.z), r = b.def.radius; F.light(b.x, y + 4, b.z, 500, 0.9, '#4dff86'); F.wave(b.x, b.z, r * 2); F.burst(60, (a, q, v) => F.add(b.x + Math.cos(a) * r, y + v * 5, b.z + Math.sin(a) * r, Math.cos(a) * 2, 2 + q * 5, Math.sin(a) * 2, 0.7 + q * 0.8, 0.5, 0.1, 0.3, 1, 0.5, 1, 1, 1)); }
   forge(x, z) { const F = this.fx, y = this.h(x, z); F.light(x, y + 3, z, 600, 0.9, '#ff8a3a'); F.wave(x, z, 6); F.burst(46, (a, q, v) => F.add(x + Math.cos(a) * 1.5, y + 0.8 + v, z + Math.sin(a) * 1.5, Math.cos(a) * (2 + q * 8), 4 + v * 9, Math.sin(a) * (2 + q * 8), 0.6 + q * 0.9, 0.35, 0.06, 1, 0.55, 0.15, 1, 1, 0.8, 14)); F.burst(8, (a, q) => F.add(x, y + 1, z, Math.cos(a) * 3, 2 + q * 2, Math.sin(a) * 3, 1.6, 2, 6, 0.3, 0.28, 0.26, 0.45)); }
 
   // blds a units z obrazu bitvy, teams = místo → tým
@@ -62,6 +61,8 @@ export class Fields {
       if (u.fl & 64 && P(8)) spark(u.x, y + 0.7, u.z, r);
       if (u.fl & 256 && P(7)) F.add(u.x + R() * r * 2, y + 0.4, u.z + R() * r * 2, 0, 2.6, 0, 0.8, 0.5, 0.12, 1, 0.76, 0.28, 0.9, 1);
       if (u.fl & 1024 && P(26)) F.add(u.x + Math.sin(u.h) * 1.6 + R(), y + 2.4, u.z + Math.cos(u.h) * 1.6 + R(), R() * 9, 3 + Math.random() * 6, R() * 9, 0.7, 0.32, 0.06, 1, 0.55, 0.15, 1, 1, 0.8, 14);
+      if (u.fl & 512 && P(9)) F.ping(u.x + R() * r, y + 2.6, u.z + R() * r); // montuje se kulomet
+      if (u.fl & 32 && u.def.hack && P(20)) { const d = 6 + Math.random() * 8, s = Math.sin(u.h), c = Math.cos(u.h); F.add(u.x + s + R() * 0.4, y + 1.5, u.z + c + R() * 0.4, s * d * 1.4, 0.8 + Math.random(), c * d * 1.4, 1, 0.42, 0.3, 0.25, 1, 0.45, 1, 1, 0.3); } // proud dat do budovy
       if (u.fl & 128 && P(12)) { let m = null, bd = 1e9; for (const b of blds) if (b.def.pull && b.st) { const d = Math.hypot(b.x - u.x, b.z - u.z); if (d < bd) { bd = d; m = b; } } if (m) { const v = 1.6; F.add(u.x + R() * 2, y + 1.4, u.z + R() * 2, (m.x - u.x) * v, (6 - y) * v * 0.6, (m.z - u.z) * v, 0.55, 0.55, 0.15, 1, 0.32, 0.22, 0.9, 1, 0.4); } }
     }
   }

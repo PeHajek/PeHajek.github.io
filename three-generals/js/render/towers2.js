@@ -3,14 +3,23 @@ import { Builder, F, level, antenna } from './models.js';
 import { TEAM, pad, round, tube, gun, flak, drum, lampy, STEEL, BLACK, IRON } from './shape.js';
 import { both, near, mid, rect, ngon, hoop, mat, prism, turn, slab } from './parts.js';
 import { SPECIAL } from './specials.js';
-import { pillar, boxes } from './base-unie.js';
-import { roof, lantern } from './base-dynastie.js';
-import { mound, cap, pit, crew, canopy } from './base-duna.js';
-import { cut, spike, slit, rib } from './base-imperium.js';
+import { pillar, boxes, UNIE } from './base-unie.js';
+import { roof, lantern, DYNASTIE } from './base-dynastie.js';
+import { mound, cap, pit, crew, canopy, DUNA } from './base-duna.js';
+import { cut, spike, slit, rib, IMPERIUM } from './base-imperium.js';
 
 const L = '#7fdcff', head = () => new Builder(1 / 6), ring = (n, r, fn, a0 = 0) => { for (let i = 0; i < n; i++) { const a = a0 + (i / n) * 6.2832; fn(Math.sin(a) * r, Math.cos(a) * r, a, i); } };
 
 export const LEVEL2 = {
+  // Velká elektrárna: k původní stavbě přibudou v rozích čtyři svítící cívkové stožáry spojené vedením
+  elektrarna(b, st) {
+    ({ unie: UNIE, dynastie: DYNASTIE, duna: DUNA, imperium: IMPERIUM })[st.id].elektrarna(b, st); const Q = 3.55, H = 4.3;
+    ring(4, Q * 1.4142, (x, z, a) => {
+      pad(b, 1.0, 0.5, 1.0, x, 0.35, z, st.dark, { r: 0.12 }); turn(b, near() ? [[0.34, 0.5], [0.2, 0.7], [0.17, H - 0.5], [0.3, H - 0.35], [0.34, H - 0.1, TEAM], [0.34, H + 0.1, TEAM], [0.2, H + 0.25]] : [[0.3, 0.5], [0.18, H - 0.5], [0.34, H, TEAM], [0.2, H + 0.25]], x, 0, z, st.trim, { seg: 14 });
+      turn(b, near() ? [[0.1, 0], [0.3, 0.1], [0.38, 0.32], [0.3, 0.55], [0, 0.66]] : [[0.1, 0], [0.38, 0.32], [0, 0.66]], x, H + 0.2, z, st.glow, { seg: 14, crease: 80 }); for (const y of mid() ? [1.2, 1.75, 2.3, 2.85, 3.4] : [1.6, 2.8]) hoop(b, 0.46, 0.22, mid() ? 0.2 : 0.5, x, y, z, y % 1.1 < 0.6 ? '#b0593a' : st.glow, { seg: 16 });
+      if (mid()) { const c = a + 1.5708, X = Math.sin(c) * Q * 1.4142, Z = Math.cos(c) * Q * 1.4142; tube(b, [[x, H + 0.05, z], [(x + X) / 2, H - 0.75, (z + Z) / 2], [X, H + 0.05, Z]], 0.045, BLACK, { seg: 4 }); }
+    }, 0.7854);
+  },
   unie: {
     // Plazmová věž: urychlovač s cívkami a modrým jádrem na betonovém sloupu
     vez(b) {

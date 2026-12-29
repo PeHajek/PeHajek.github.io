@@ -58,10 +58,13 @@ export const EFFECT = {
   vezak: { pechota: 1.4, lehke: 0.6, tezke: 0.17, vzduch: 0.9, budova: 0.1, vez: 0.1, lod: 0.2 }, // kulomet na věži Overloadu
   odstrelovac: { pechota: 1, lehke: 1, tezke: 1, vzduch: 0, budova: 0, vez: 0, lod: 0 }, // pěšáka zabije, u vozidla sestřelí řidiče
   pumy: { pechota: 0.9, lehke: 1, tezke: 0.8, vzduch: 0, budova: 1.15, vez: 1.2, lod: 0.9, ponorka: 0.3 }, // bombardér
+  letecka: { pechota: 0.5, lehke: 0.8, tezke: 0.45, vzduch: 1.3, budova: 0.15, vez: 0.2, lod: 0.5 }, // rakety stíhačky
+  naloz: { pechota: 1, lehke: 1, tezke: 1, vzduch: 0, budova: 1.2, vez: 1.2, lod: 0.8 }, // výbušný vůz
+  pisek: { pechota: 0.75, lehke: 1, tezke: 1, vzduch: 1, budova: 0.8, vez: 0.8, lod: 0.6 }, // písečná bouře
 };
 for (const e of Object.values(EFFECT)) { e.ponorka ??= 0; e.pristav ??= e.budova; } // přístav je budova, na kterou platí i torpéda
 // Zbraně, jejichž střela letí za cílem (ostatní míří na místo a dá se jim ujet).
-export const HOMING = new Set(['kulky', 'kulomet', 'raketa', 'protiletadlo', 'strela', 'obranaletadel', 'clunove', 'torpedo', 'lodniraketa', 'salva', 'odstrelovac', 'vezak']);
+export const HOMING = new Set(['kulky', 'kulomet', 'raketa', 'protiletadlo', 'strela', 'obranaletadel', 'clunove', 'torpedo', 'lodniraketa', 'salva', 'odstrelovac', 'vezak', 'letecka']);
 // Zbraně, které zasáhnou víc cílů najednou (poloměr v metrech)
 export const SPLASH = { houfnice: 5, obridelo: 3, lodnidelo: 4.5, minomet: 6, pumy: 6.5, plazma: 2.4 };
 export const ARC = new Set(['houfnice', 'minomet', 'lodnidelo', 'lodniraketa']); // střely vysokým obloukem
@@ -75,11 +78,11 @@ export const effect = (def, target) => { const g = gunOf(def, target); return g.
 export const antiAir = (def) => !!def.aa || EFFECT[def.weapon]?.vzduch > 0;
 
 // Role jednotek v pořadí, v jakém jsou v nabídce výroby.
-export const ROLES = ['strelec', 'raketak', 'karel', 'dzip', 'tank', 'tank2', 'protiletadlo', 'vrtulnik', 'sberac', 'zvlastni', 'clun', 'ponorka', 'lod', 'specialista', 'buldozer', 'elita'];
+export const ROLES = ['strelec', 'raketak', 'karel', 'hacker', 'dzip', 'tank', 'tank2', 'protiletadlo', 'vrtulnik', 'stihac', 'sberac', 'zvlastni', 'clun', 'ponorka', 'lod', 'specialista', 'buldozer', 'elita'];
 export const typeOf = (faction, role) => role + '_' + faction;
 export const rolesOf = (faction) => ROLES.filter((r) => UNITS[typeOf(faction, r)]); // každá frakce má jen některé
 // Klávesa, kterou se jednotka vyrobí v nabídce (T)
-export const ROLE_KEY = { strelec: '1', raketak: '2', dzip: '3', tank: '4', protiletadlo: '5', vrtulnik: '6', sberac: '7', zvlastni: '8', clun: '9', ponorka: '0', lod: 'L', specialista: 'K', buldozer: 'J', elita: 'O', tank2: 'M', karel: 'N' };
+export const ROLE_KEY = { strelec: '1', raketak: '2', dzip: '3', tank: '4', protiletadlo: '5', vrtulnik: '6', sberac: '7', zvlastni: '8', clun: '9', ponorka: '0', lod: 'L', specialista: 'K', buldozer: 'J', elita: 'O', tank2: 'M', karel: 'N', hacker: 'N', stihac: 'M' };
 
 // Vzdálenosti v herních metrech, rychlosti za sekundu, časy v sekundách.
 const BASE = {
@@ -226,8 +229,8 @@ Object.assign(UNITS, {
     cost: 1500, time: 20, hp: 620, speed: 6.6, accel: 7, turn: 1.7, turretTurn: 1.9, range: 28, damage: 56, reload: 2.7, shell: 80, spread: 0.5, radius: 2.15,
   },
   specialista_duna: {
-    ...SPEC, name: 'Podzemní vrták', desc: 'Schopnost Podkop převeze pod zemí až 5 pěšáků, třeba za skály nebo za záda soupeře.', skill: 'podkop', armor: 'tezke', sight: 34,
-    cost: 1000, time: 15, hp: 460, speed: 9, accel: 9, turn: 2.2, radius: 1.95,
+    ...SPEC, name: 'Výbušný vůz', desc: 'Rychlý náklaďák plný výbušnin. Jakmile narazí na nepřítele, vybouchne a zničí všechno kolem.', skill: 'naloz', weapon: 'naloz', armor: 'lehke', sight: 36, max: 4,
+    cost: 1000, time: 10, hp: 300, speed: 15, accel: 15, turn: 3, radius: 1.7, boom: { dmg: 800, r: 9 },
   },
   specialista_imperium: {
     ...SPEC, name: 'Pojízdná kovárna', desc: 'Schopnost Překování udělá ze tří vraků nový tank.', skill: 'prekovani', armor: 'tezke', sight: 34,
@@ -238,13 +241,13 @@ Object.assign(UNITS, {
 const TOP = { needs: 'vyzkum', shell: 1, spread: 0 };
 Object.assign(UNITS, {
   elita_unie: {
-    ...TOP, name: 'Letecký bombardér', desc: 'Přeletí cíl a shodí řadu těžkých pum. Jeden nálet zničí i několik tanků. Hodně vydrží, na místě ale stát neumí.', from: 'letiste', max: 4, armor: 'vzduch', weapon: 'pumy', air: true, high: 5, glide: true, sight: 46,
-    cost: 2200, time: 26, hp: 1700, speed: 21, accel: 9, turn: 1.25, turretTurn: 1, range: 24, damage: 280, reload: 7.5, spread: 0.8, radius: 3,
+    ...TOP, name: 'Letecký bombardér', desc: 'Přeletí cíl a shodí řadu těžkých pum. Jeden nálet zničí i několik tanků. Hodně vydrží, na místě ale stát neumí.', from: 'letiste', max: 2, armor: 'vzduch', weapon: 'pumy', air: true, high: 5, glide: true, sight: 46,
+    cost: 2200, time: 26, hp: 1275, speed: 21, accel: 9, turn: 1.25, turretTurn: 1, range: 24, damage: 280, reload: 7.5, spread: 0.8, radius: 3,
   },
   elita_dynastie: {
     ...TOP, name: 'Overload', desc: 'Nejsilnější tank na mapě se dvěma hlavněmi. Je drahý a pomalý. Kulomet proti pěchotě a letadlům mu přikoupíš tlačítkem.', from: 'tovarna', max: 3, armor: 'tezke', weapon: 'obridelo', twin: 0.62, sight: 40,
     cost: 2300, time: 30, hp: 1450, speed: 4.6, accel: 4, turn: 1, turretTurn: 1.2, range: 30, damage: 104, reload: 2, shell: 78, spread: 0.5, radius: 2.75,
-    mg: { cost: 600, weapon: 'vezak', range: 31, damage: 24, reload: 0.42, shell: 180, spread: 0 }, // přikupuje se každému tanku zvlášť
+    mg: { cost: 600, time: 10, weapon: 'vezak', range: 31, damage: 24, reload: 0.42, shell: 180, spread: 0 }, // přikupuje se každému tanku zvlášť
   },
   elita_duna: {
     ...TOP, name: 'Tankový pirát', desc: 'Doběhne k nepřátelskému vozidlu, vyleze na něj a od té chvíle poslouchá tebe. Nemá zbraň a málo vydrží.', from: 'kasarna', max: 3, armor: 'pechota', walk: true, seize: true, sight: 40,
@@ -256,6 +259,17 @@ UNITS.karel_duna = {
   name: 'Karel', desc: 'Maskovaný odstřelovač. Každého pěšáka zabije jednou ranou. Tlačítkem Sestřelit řidiče zastaví vozidlo. Po výstřelu je 5 sekund vidět.', from: 'kasarna', needs: 'vyzkum', max: 2, armor: 'pechota', weapon: 'odstrelovac', walk: true, ghost: true, sniper: true, sight: 46,
   cost: 1000, time: 14, hp: 110, speed: 5.6, accel: 20, turn: 7, turretTurn: 7, range: 40, damage: 1000, reload: 2.6, shell: 260, spread: 0, radius: 0.75,
 };
+// Hacker: hack = umí ovládnout cizí budovu
+UNITS.hacker_dynastie = {
+  name: 'Hacker', desc: 'Přijde blízko k cizí budově a za 10 sekund ji ovládne. Od té chvíle patří tobě. Nemá zbraň, potřebuje ochranu.', from: 'kasarna', needs: 'vyzkum', max: 1, armor: 'pechota', walk: true, hack: true, sight: 40,
+  cost: 1200, time: 16, hp: 130, speed: 5.8, accel: 20, turn: 7, turretTurn: 7, range: 0, damage: 0, reload: 1, shell: 1, spread: 0, radius: 0.75,
+};
+export const HACK = { range: 14, time: 10 }; // na jakou dálku od zdi budovy (m) a za jak dlouho (s)
+// Stíhačka: jet = pořád letí a střílí rakety dopředu
+UNITS.stihac_dynastie = {
+  name: 'Stíhačka', desc: 'Rychlé letadlo s raketami. Sestřeluje vrtulníky, drony i bombardéry, na zemi ničí hlavně lehká vozidla.', from: 'letiste', armor: 'vzduch', weapon: 'letecka', air: true, high: 3, glide: true, jet: true, sight: 50,
+  cost: 1250, time: 16, hp: 340, speed: 25, accel: 13, turn: 2.2, turretTurn: 1, range: 32, damage: 40, salvo: 2, reload: 2, shell: 75, spread: 0, radius: 2.2,
+};
 export const GHOST = 5; // za jak dlouho po výstřelu nebo zásahu je Karel znovu zamaskovaný (s)
 export const BOARD = { time: 1.1 }; // za jak dlouho pěšák nastoupí do prázdného vozidla (s)
 // n = počet pum, gap = rozestup dopadů (m), fall = jak dlouho padají (s), back = odkud se vrací, near/see = na jakou dálku si najde cíl, ring = kroužení
@@ -265,7 +279,7 @@ export const SEIZE = { time: 1.6 }; // za jak dlouho pirát vozidlo obsadí (s)
 export const SKILLS = {
   vypadek: { name: 'Výpadek', desc: 'Na 6 sekund vypne nepřátelská vozidla a věže v okolí. Na pěchotu, lodě a letadla neplatí.', cd: 60, r: 26, dur: 6 },
   povel: { name: 'Bojový povel', desc: 'Na 10 sekund zrychlí střelbu všem tvým jednotkám v okolí a trochu je ochrání.', cd: 60, r: 24, dur: 10 },
-  podkop: { name: 'Podkop', desc: 'Naloží až 5 pěšáků z okolí a vyjede tam, kam klikneš.', cd: 50, r: 13, max: 5, speed: 15, warn: 2.5, aim: true },
+  naloz: { name: 'Odpálit nálož', desc: 'Vůz hned vybouchne tam, kde stojí. Sám vybouchne, jakmile narazí na nepřítele.', cd: 0, r: 9 },
   prekovani: { name: 'Překování', desc: 'Udělá ze tří vraků v okolí nový tank.', cd: 60, r: 18, dur: 3.5, need: 3 },
 };
 const SUBS = { unie: 'Tichá ponorka', dynastie: 'Útočná ponorka', duna: 'Miniponorka', imperium: 'Těžká ponorka' };
@@ -296,7 +310,7 @@ export const BUILDINGS = {
     weapon: 'delo', range: 35, damage: 52, reload: 1.35, shell: 110, spread: 0.3, turretTurn: 3.2,
     aa: { weapon: 'obranaletadel', range: 40, damage: 44, reload: 0.66, shell: 190, spread: 0, turretTurn: 6 } },
   // Jen Duna; do verze 0.12 měly ostatní frakce na jejím místě protiletadlovou věž
-  protiletadlova: { name: 'Raketová střílna', desc: 'Krytý zákop s raketometčíky. Ničí vozidla i letadla.', just: 'duna', cost: 600, time: 8, hp: 1200, size: 2, power: -20, tall: 3.4, sight: 44,
+  protiletadlova: { name: 'Raketová střílna', desc: 'Krytý zákop s raketometčíky. Ničí vozidla i letadla.', just: 'duna', cost: 600, time: 8, hp: 1200, size: 2, power: 0, tall: 3.4, sight: 44,
     weapon: 'salva', range: 37, damage: 25, reload: 0.45, shell: 62, spread: 0, turretTurn: 5 },
   vyzkum: { name: 'Výzkumné centrum', desc: 'Vylepšuje celou armádu.', cost: 1500, time: 16, hp: 1450, size: 4, power: -30, needs: 'tovarna', tall: 6 },
   zbran: { name: 'Ničivá zbraň', desc: 'Ničivá zbraň.', cost: 5000, time: 45, hp: 2600, size: 5, power: -70, needs: 'vyzkum', tall: 9, max: 1 },
@@ -305,7 +319,7 @@ export const BUILDINGS = {
   stit: { name: 'Štítová věž', desc: 'Kopule zastaví střely, granáty i rakety zvenku, dokud ji nepřetíží. Sama nestřílí.', only: 'unie', cost: 1250, time: 14, hp: 1800, size: 2, power: -50, needs: 'vyzkum', tall: 6, sight: 42,
     dome: { r: 19, hp: 3200, regen: 75, down: 16 } },
   minomet: { name: 'Minometná pevnost', desc: 'Střílí přes skály daleko před základnu a zasáhne celou skupinu. Zblízka neumí střílet.', only: 'dynastie', cost: 1500, time: 15, hp: 1500, size: 3, power: -30, needs: 'vyzkum', tall: 4, sight: 44,
-    weapon: 'minomet', arc: true, min: 22, range: 62, damage: 40, salvo: 3, reload: 6.5, shell: 32, spread: 3.2, turretTurn: 1.1 },
+    weapon: 'minomet', arc: true, min: 22, range: 57, damage: 36, salvo: 3, reload: 7, shell: 32, spread: 3.2, turretTurn: 1.1 },
   vysuvna: { name: 'Dělo v písku', desc: 'Pod pískem ji soupeř nevidí. Vyjede, až když je blízko, a první rána je extra silná.', only: 'duna', cost: 750, time: 9, hp: 900, size: 2, power: -15, needs: 'vyzkum', tall: 3.5, sight: 36,
     weapon: 'delo', range: 31, damage: 50, reload: 1.3, shell: 110, spread: 0.3, turretTurn: 4, popup: { near: 25, rise: 0.8, sink: 1.6, wait: 6, first: 2.4, air: 15 } },
   magnet: { name: 'Magnetická věž', desc: 'Přitahuje a brzdí nepřátelská vozidla. Na pěchotu a letadla neplatí.', only: 'imperium', cost: 1200, time: 13, hp: 1600, size: 2, power: -40, needs: 'vyzkum', tall: 7, sight: 42,
@@ -324,21 +338,22 @@ export const defenseOf = (faction) => BUILDING_KEYS.find((k) => BUILDINGS[k].onl
 // Obrana, která je u některé frakce jiná než u ostatních
 const LOCAL = {
   duna: {
-    vez: { hp: 1450, tall: 3.4, aa: null }, // vstup do tunelu střílí jen po zemi
+    vez: { hp: 1450, tall: 3.4, aa: null, power: 0 }, // vstup do tunelu střílí jen po zemi a energii nepotřebuje
   },
 };
 // Druhá úroveň obrany: cost a time jsou navíc k první, ostatní hodnoty platí po vylepšení. twin = rozteč dvou hlavní
 const HIGHER = {
+  elektrarna: { cost: 300, time: 8, hp: 1500, power: 150 },
   vez: { cost: 650, time: 10, hp: 2050, damage: 56, reload: 0.95, range: 38, power: -30, twin: 0.45, aa: { weapon: 'obranaletadel', range: 46, damage: 60, reload: 0.55, shell: 190, spread: 0, turretTurn: 6 } },
-  protiletadlova: { cost: 500, time: 9, hp: 1800, damage: 26, reload: 0.55, salvo: 2, range: 43, power: -30 },
+  protiletadlova: { cost: 500, time: 9, hp: 1800, damage: 26, reload: 0.55, salvo: 2, range: 43 },
   stit: { cost: 1100, time: 14, hp: 2900, power: -70, dome: { r: 25, hp: 6000, regen: 130, down: 11 } },
-  minomet: { cost: 1100, time: 12, hp: 2300, damage: 43, salvo: 5, range: 70, power: -40 },
+  minomet: { cost: 1100, time: 12, hp: 2300, damage: 43, salvo: 4, reload: 7, range: 63, power: -40 },
   vysuvna: { cost: 600, time: 9, hp: 1450, damage: 54, reload: 0.85, range: 35, twin: 0.45, power: -25 },
   magnet: { cost: 900, time: 12, hp: 2500, power: -55, pull: { r: 36, force: 2.4 } },
 };
 const LOCAL2 = {
   unie: { vez: { weapon: 'plazma', damage: 122, reload: 1.95, range: 41, shell: 85, spread: 0.1, power: -40, twin: 0 } },
-  duna: { vez: { hp: 2200, tall: 3.8, aa: null } },
+  duna: { vez: { hp: 2200, tall: 3.8, aa: null, power: 0 } },
 };
 export const upgradeOf = (kind) => HIGHER[kind]; // co stojí vylepšení, undefined = vylepšit nejde
 const DEFS = {};
@@ -352,14 +367,15 @@ export function defOf(faction, kind, lv = 1, small = 0) {
 // Vzhled názvů podle frakce: ničivá zbraň má každá jinou, Duna má ve věžích tunely.
 const OWN = {
   unie: { zbran: { name: 'Bojová družice', desc: 'Po nabití spálí jedno místo paprskem z oběžné dráhy. Všichni vidí odpočet.' } },
-  dynastie: { zbran: { name: 'Raketové silo', desc: 'Po nabití odpálí salvu velkých raket na širokou plochu. Všichni vidí odpočet.' } },
-  duna: { zbran: { name: 'Zemětřesný stroj', desc: 'Po nabití rozboří budovy na velké ploše. Všichni vidí odpočet.' }, 
+  dynastie: { zbran: { name: 'Jaderné silo', desc: 'Po nabití odpálí jadernou hlavici. V místě dopadu zničí všechno, dál od něj výbuch slábne. Všichni vidí odpočet.' } },
+  duna: { zbran: { name: 'Raketová smršť', desc: 'Po nabití zasype velký kruh raketami. Všude uvnitř ničí stejně silně. Všichni vidí odpočet.' },
     vez: { name: 'Vstup do tunelu', desc: 'Kryt s dělem a vjezdem do podzemí. Jednotky se schovají uvnitř a vyjedou u kteréhokoli tvého vstupu. Na letadla nestřílí.' } },
   imperium: { zbran: { name: 'Obří dělo', desc: 'Po nabití rozstřílí širokou plochu. Všichni vidí odpočet.' } },
 };
 const OWN2 = {
+  elektrarna: { name: 'Velká elektrárna', desc: 'Dodává 150 energie místo 100 a víc vydrží.' },
   vez: { name: 'Těžká obranná věž', desc: 'Dvě děla, silnější zbraň proti letadlům, delší dostřel a pevnější zdi.' }, protiletadlova: { name: 'Velká raketová střílna', desc: 'Víc raketometčíků, dvě rakety najednou a delší dostřel.' },
-  stit: { name: 'Velká štítová věž', desc: 'Větší kopule, která vydrží skoro dvojnásobek.' }, minomet: { name: 'Těžká minometná pevnost', desc: 'Pět min v jedné salvě a delší dostřel.' },
+  stit: { name: 'Velká štítová věž', desc: 'Větší kopule, která vydrží skoro dvojnásobek.' }, minomet: { name: 'Těžká minometná pevnost', desc: 'Čtyři miny v jedné salvě a delší dostřel.' },
   vysuvna: { name: 'Dvojité dělo v písku', desc: 'Dvě hlavně, delší dostřel a silnější pancíř.' }, magnet: { name: 'Velká magnetická věž', desc: 'Přitahuje silněji a na větší dálku.' },
   unie: { vez: { name: 'Plazmová věž', desc: 'Místo děla střílí žhavé koule plazmy: velká síla proti tankům, delší dostřel a silnější zbraň proti letadlům.' } },
   duna: { vez: { name: 'Opevněný vstup do tunelu', desc: 'Dvě děla, silnější zdi a pořád stejný tunel.' } },
@@ -367,7 +383,16 @@ const OWN2 = {
 export const buildingText = (faction, kind, lv = 1) => (lv > 1 && (OWN2[faction]?.[kind] || OWN2[kind])) || OWN[faction]?.[kind] || BUILDINGS[kind];
 export const hasTunnel = (faction, kind) => faction === 'duna' && kind === 'vez';
 export const TUNNEL = { cap: 10, gap: 0.35, heal: 0.015, speed: 32 }; // kolik jednotek hráče se vejde dovnitř, rozestup ve dveřích (s), léčení za sekundu, rychlost pod zemí
+export const WRECK = 15; // za jak dlouho zmizí vrak (s)
 export const SUPER = { charge: 240, warn: 9 }; // nabíjení a varování před dopadem (s)
+// Dopad ničivé zbraně podle frakce: n = počet zásahů, gap = rozestup (s), r = poloměr (m), dmg = síla jednoho zásahu, area = rozptyl (m)
+// fade: jak poškození slábne k okraji (0 = všude stejné), aim = kruh při míření
+export const STRIKE = {
+  unie: { k: 'paprsek', n: 12, gap: 0.35, r: 12, dmg: 320, aim: 14 },
+  dynastie: { k: 'hlavice', n: 1, gap: 0, r: 38, dmg: 7000, fade: 1.7, aim: 38 },
+  duna: { k: 'smrst', n: 12, gap: 0.35, r: 24, dmg: 225, fade: 0, aim: 24 },
+  imperium: { k: 'delo', n: 10, gap: 0.32, r: 10, dmg: 430, area: 16, aim: 24 },
+};
 
 // Vlastnosti frakcí (co dělají, je v traits.js)
 export const TRAITS = {
@@ -394,7 +419,7 @@ export const POWERS = {
   drony: { name: 'Roj dronů', desc: 'Na místo přiletí tři útočné drony.', cost: 2, cd: 200, r: 6, see: true },
   palba: { name: 'Dělostřelecká palba', desc: 'Pět sekund buší do širokého okolí.', cost: 1, cd: 140, r: 17 },
   posily: { name: 'Tanková posila', desc: 'Na místo dorazí dva tanky a tři střelci.', cost: 2, cd: 240, r: 7, see: true },
-  boure: { name: 'Písečná bouře', desc: 'Nepřátelé uvnitř jsou pomalí a střílí méně často.', cost: 1, cd: 120, r: 22 },
+  boure: { name: 'Písečná bouře', desc: 'Na 16 sekund: písek nepřátele obrušuje, zpomalí je a věže uvnitř přestanou střílet.', cost: 1, cd: 120, r: 24, dur: 16, hurt: 16 },
   prepad: { name: 'Přepad', desc: 'Ze země vyjedou čtyři raketometčíci a bugina.', cost: 2, cd: 200, r: 6, see: true },
 };
 const SPECIAL = { unie: ['nalet', 'drony'], dynastie: ['palba', 'posily'], duna: ['boure', 'prepad'], imperium: ['palba', 'posily'] };

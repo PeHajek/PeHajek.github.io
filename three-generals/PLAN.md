@@ -4,10 +4,10 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.13.0 (víc peněz z těžby, stavění kdekoli, věže i proti letadlům, silnější bombardér, Overload s kulometem, obtížnost Beta; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.14.0 (oddělený panel výroby, jaderná hlavice, smršť raket, hacker, stíhačky, výbušný vůz, nové vzhledy a znaky; hotová ve větvi, na web zatím nenahraná; na webu je 0.13.0), větev `three-generals`.
 
 ```
-Etapa 5  [#################---]  86 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
+Etapa 5  [##################--]  88 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
 Celá hra [###################-]  97 %
 ```
 
@@ -214,11 +214,36 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 76. Pouštní tank s kamufláží místo plachty (přání hráčů)
 - [x] 77. Karel sestřelí řidiče jen na příkaz (přání hráčů)
 - [x] 78. Obtížnost Beta pro Impérium (přání hráčů)
+- [x] 79. Peníze ze sběrače se připíšou najednou v rafinerii (přání hráčů)
+- [x] 80. Oddělený panel „Ve výrobě“, tlačítka nákupu se nehýbou (přání hráčů)
+- [x] 81. Vraky zmizí po 15 sekundách (přání hráčů)
+- [x] 82. Druhá úroveň elektrárny (přání hráčů)
+- [x] 83. Nový buldozer a protiletadlový vůz Unie (přání hráčů)
+- [x] 84. Bombardér: 75 % životů, nejvýš dva (přání hráčů)
+- [x] 85. Silnější družice (přání hráčů)
+- [x] 86. Nový znak draka i na vlajce velitelského tanku, tank bez střechy s černým pruhem (přání hráčů)
+- [x] 87. Hacker Dynastie (přání hráčů)
+- [x] 88. Montáž kulometu Overloadu trvá 10 s (přání hráčů)
+- [x] 89. Stíhačky Dynastie (přání hráčů)
+- [x] 90. Slabší minová pevnost (přání hráčů)
+- [x] 91. Jaderná hlavice místo raketového sila (přání hráčů)
+- [x] 92. Nový znak škorpióna, střílny a tunely Duny bez energie (přání hráčů)
+- [x] 93. Nový protiletadlový vůz Duny a maskovací oblek Karla (přání hráčů)
+- [x] 94. Výbušný vůz místo vrtáku (přání hráčů)
+- [x] 95. Silnější písečná bouře (přání hráčů)
+- [x] 96. Smršť raket místo zemětřesného stroje (přání hráčů)
 
-Procenta: hotovo 64 z 75 úkolů. Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
+Procenta: hotovo 82 z 93 úkolů (s novými přáními pro 0.14.0 přibylo 18 úkolů, procenta proto nejdřív klesla a po jejich dokončení jsou na 88 %). Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
 
 ## Rozhodnutí
 
+- **Poškození budov (0.14.0 beze změny, čeká na rozhodnutí zadavatele):** děla tanků mají proti budovám 35 % účinku, proti věžím 60 %, proti tankům 100 %. Budovy mají navíc víc životů (1 150–4 150, tank 386–545, Overload 1 450). Bombardér má proti budovám 115 %, proti tankům 80 %.
+- **Hacker:** jen jeden, 1 200, hackuje na 14 m od zdi budovy, 10 s. Vzdálenost určí zadavatel. Budova si nechá vzhled, ale vyrábí jednotky nového majitele.
+- **Stíhačky Dynastie:** 1 250, 340 životů, dostřel 32 m. Silné proti letadlům (130 %), slabé proti tankům (45 %) a budovám (15 %).
+- **Výbušný vůz Duny:** 1 000, nejvýš 4, výbuch 800 v okruhu 9 m. Za 700 vyhrávala Duna v bitvách počítačů s Dynastií 5:0, za 1 000 je to 6:4.
+- **Ničivé zbraně:** jaderná hlavice dá uprostřed 7 000 a do 38 m slábne; smršť raket Duny dá asi 2 700 stejně všude do 24 m; družice Unie v místě dopadu 3 840.
+- **Vraky** mizí po 15 s. **Sběrač** dostane zaplaceno najednou po příjezdu do rafinerie.
+- **Panel „Ve výrobě“** je oddělený od nákupu a má pevnou velikost na všech šířkách okna.
 - **Peníze (0.13.0):** vydělávají jen sběrače a ropné vrty, samy peníze nepřibývají. Plný sběrač přiveze 320 (dřív 160), vrt dá 100 každých 10 s (dřív 25 každých 5 s). Začíná se s 5 000, jde zvolit i 10 000 a 20 000. Naleziště jsou konečná; kdo o sběrače a peníze přijde, má příjem už jen z vrtů.
 - **Věže (0.13.0):** obranná věž Unie, Dynastie a Impéria má dělo na zem a druhou zbraň na letadla (`aa` v `data.js`). Protiletadlová věž už není. Duna má místo toho dvě stavby: vstup do tunelu střílí jen po zemi, raketová střílna (klíč `protiletadlova`) po zemi i po letadlech. Ve starých uložených hrách se protiletadlové věže ostatních frakcí změní na obyčejné.
 - **Overload:** nové jméno dvouhlavňového tanku, přál si ho zadavatel. Kulomet za 600 se kupuje tlačítkem (klávesa K) každému tanku zvlášť, míří a střílí sám vedle děl, i na letadla.
@@ -291,7 +316,7 @@ Procenta: hotovo 64 z 75 úkolů. Dva úkoly s hudbou se škrtly, z přání hr�
 - **Zvláštní jednotky** (klávesy T a K, schopnost J, nejvýš 2 najednou, dražší než tank):
   - Unie, Rušicí vůz: Výpadek vypne na 6 s nepřátelská vozidla a věže, pěchotu ne.
   - Dynastie, Velitelský tank: Bojový povel zrychlí na 10 s palbu vlastních jednotek a trochu je chrání.
-  - Duna, Podzemní vrták: Podkop převeze až 5 pěšáků pod zemí na vybrané místo. Soupeř vidí prach a před výjezdem dostane varování.
+  - Duna, Výbušný vůz (od 0.14.0 místo Podzemního vrtáku): když narazí na nepřítele, vybouchne a poškodí všechno kolem. Rozstřílený vybuchne slaběji.
   - Impérium, Pojízdná kovárna: Překování udělá ze tří vraků tank.
 - **Počítač a zvláštní věci:** střední a těžký je staví a používá, lehký ne. Výzkum staví podle času, s více než 7 000 hned po druhé továrně.
 - **Příprava na začátku bitvy:** modely se skládají po malých krocích a zvuky počítá samostatné vlákno (`js/ui/boomWorker.js`), aby se obraz v prvních vteřinách nezadrhával.
@@ -326,6 +351,9 @@ Procenta: hotovo 64 z 75 úkolů. Dva úkoly s hudbou se škrtly, z přání hr�
 - Vyvážení a délka bitev jsou z větší části změřené s dřívější částkou 3 500 a menšími výdělky.
 - Verze 0.13.0: plynulost v bitvě s 200 jednotkami (kolem 35 snímků/s) i posun mapy vyšly stejně jako u 0.12.0 měřené ve stejnou chvíli. První posun v rozjeté bitvě má dál asi 20 pomalejších snímků. Všech 14 scénářů v oknech prošlo. Zkouška skrytého okna jednou naměřila 95 % rychlosti hned po jiných zkouškách, dvě opakování 100 %.
 - Verze 0.13.0 na webu: scénáře jeden, dva, tri, novinky a vrty prošly napoprvé. U scénáře `mlha` se jednomu oknu do 30 s nenačetla stránka, dvě opakování prošla celá.
+- Opraveno v 0.14.0: poslední zbylá výsuvná věž zůstala bez energie pod pískem a bitva nemohla skončit (starší chyba, byla i v 0.13.0). Střela letící na právě hacknutou budovu ji už novému majiteli nepoškodí.
+- Verze 0.14.0, bitvy počítačů: Dynastie : Duna 4:6, Unie : Duna 1:3, Unie : Dynastie 1:5 (ve 0.13.0 stejně 1:5, Unie je tedy v rukou počítače slabší už déle). Je to málo bitev a mezi lidmi vyvážení změřené není.
+- Verze 0.14.0: plynulost 60 snímků/s se 198 jednotkami na M1, posun mapy i skrytá karta v pořádku, všech 14 scénářů v oknech prošlo.
 - Verze 0.13.0: s víc penězi jsou bitvy počítačů kratší, 12 zkušebních bitev trvalo 6 až 24 minut a všechny skončily (měřeno ještě s o čtvrtinu větším výdělkem sběračů). Mezi lidmi vyvážení změřené není.
 - Bombardér zničí při jednom náletu na osamělou základní věž většinou větší část jejích životů, ne celou věž.
 - Nová grafika je náročnější než stará. Na M1 má v bitvě se 187 jednotkami 60 snímků/s, na slabším Macu ani v Safari měřená není.

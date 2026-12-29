@@ -1,5 +1,5 @@
 // Vlastnosti frakcí, zkušenosti jednotek, schopnosti velitele a ničivé zbraně. Funkce pracují nad světem (World).
-import { EFFECT, LEVELS, RANKS, POWERS, SUPER, TUNNEL, UNITS, GHOST, powersOf, typeOf, hasTunnel, armorOf } from './data.js';
+import { EFFECT, LEVELS, RANKS, POWERS, SUPER, STRIKE, TUNNEL, UNITS, GHOST, powersOf, typeOf, hasTunnel, armorOf } from './data.js';
 import { edge } from './place.js';
 import { blockedBlast } from './special.js';
 
@@ -24,7 +24,9 @@ export function stepTraits(w, dt) {
   w.zones = w.zones.filter((z) => z.until > w.time); w.eyes = w.eyes.filter((z) => z.until > w.time);
   for (const u of w.list) { u.calm = u.v > 0.4 ? 0 : u.calm + dt; u.rest += dt; if (u.def.sub) u.hid = u.rest >= DIVE ? 1 : 0; else if (u.def.ghost) u.hid = u.rest >= GHOST ? 1 : 0; else if (u.calm < HIDE) u.hid = 0; }
   if (w.tick++ % TICK) return;
-  const t = dt * TICK;
+  const t = dt * TICK, sand = [];
+  // Písečná bouře: obrušuje a zpomaluje nepřátele, věže uvnitř nevidí na cíl.
+  for (const z of w.zones) { for (const b of w.blds) if (b.team !== z.team && edge(b, z.x, z.z) < z.r) { b.blind = w.time + t + 0.2; sand.push([b, z]); } for (const u of w.list) if (u.team !== z.team && D(z, u) < z.r) sand.push([u, z]); }
   for (const u of w.list) {
     if (u.empty) { u.horde = u.home = u.slow = 0; continue; } const f = facOf(w, u); let heal = LEVELS[u.lvl].heal; u.horde = u.home = u.slow = 0;
     for (const z of w.zones) if (z.team !== u.team && D(z, u) < z.r) u.slow = 1;
@@ -41,6 +43,7 @@ export function stepTraits(w, dt) {
     // Zamaskovanou jednotku odhalí jen nepřítel, který přijde blízko, ponorku jen sonar (člun, ponorka, přístav).
     if (u.def.sub) { const S = new Set(); w.near(u.x, u.z, 34, (q) => { if (q.team !== u.team && q.def.sonar && D(q, u) < q.def.sonar) S.add(q.team); }); for (const b of w.blds) if (b.team !== u.team && b.def.sonar && b.prog >= 1 && edge(b, u.x, u.z) < b.def.sonar) S.add(b.team); u.found = u.hid ? [...S].sort() : null; } else u.found = u.hid ? [...new Set(w.players.filter((p) => p.team !== u.team).map((p) => p.team))].filter((team) => { let s = false; w.near(u.x, u.z, SPOT, (q) => { if (q.team === team && D(q, u) < SPOT) s = true; }); return s || w.blds.some((b) => b.team === team && edge(b, u.x, u.z) < SPOT); }) : null;
   }
+  for (const [u, z] of sand) if (w.units.has(u.id)) w.damage(u, POWERS.boure.hurt * t, { owner: z.owner ?? -1, team: z.team, from: 0, w: 'pisek' });
 }
 // Duna rozebírá vraky: část ceny zničeného stroje si vezme ten, kdo k němu dojede první.
 function scrap(w, u) {
@@ -98,7 +101,7 @@ export function stepTunnels(w, dt) {
   }
 }
 // Padla poslední věž: kdo byl uvnitř, vyleze z trosek.
-export function closeTunnel(w, b) { if (hasTunnel(w.player(b.owner).faction, b.kind) && !tunnels(w, b.team).length) for (const u of w.nest.filter((q) => q.team === b.team)) emerge(w, u, { x: b.x + (w.random() - 0.5) * 5, z: b.z + (w.random() - 0.5) * 5 }, 4); }
+export function closeTunnel(w, b, team = b.team) { if ((team !== b.team || hasTunnel(w.player(b.owner).faction, b.kind)) && !tunnels(w, team).length) for (const u of w.nest.filter((q) => q.team === team)) emerge(w, u, { x: b.x + (w.random() - 0.5) * 5, z: b.z + (w.random() - 0.5) * 5 }, 4); }
 
 // ---- Schopnosti velitele ----
 export function learn(w, p, key) {
@@ -115,7 +118,7 @@ export function usePower(w, p, key, x, z) {
   } else if (key === 'nalet') {
     const home = w.blds.find((b) => b.owner === p.slot) || { x: 0, z: 0 }, a = Math.atan2(x - home.x, z - home.z); for (let i = 0; i < 4; i++) salvo(w, p, { at: at + 3 + i * 0.22, x: x + Math.sin(a) * (i - 1.5) * 6, z: z + Math.cos(a) * (i - 1.5) * 6, r: 7, dmg: 300, k: 'bomba' });
   } else if (key === 'palba') for (let i = 0; i < 15; i++) salvo(w, p, { at: at + 2.5 + i * 0.34, ...scatter(14), r: 5.5, dmg: 125, k: 'granat' });
-  else if (key === 'boure') w.zones.push({ team: p.team, x, z, r: P.r, until: at + 14 });
+  else if (key === 'boure') w.zones.push({ owner: p.slot, team: p.team, x, z, r: P.r, until: at + P.dur });
   else drop(key === 'drony' ? Array(3).fill('zvlastni_unie') : key === 'posily' ? [...Array(2).fill(typeOf(p.faction, 'tank')), ...Array(3).fill(typeOf(p.faction, 'strelec'))] : [...Array(4).fill('raketak_duna'), 'zvlastni_duna']);
   p.powers[key] = at + P.cd; w.events.push({ e: 'power', owner: p.slot, team: p.team, key, x, z }); return true;
 }
@@ -123,24 +126,22 @@ export function usePower(w, p, key, x, z) {
 // ---- Ničivé zbraně ----
 export function strike(w, b, x, z) {
   if (b.kind !== 'zbran' || b.prog < 1 || b.charge > 0) return false; const p = w.player(b.owner); if (p.ratio < 1) return false;
-  b.charge = SUPER.charge; w.strikes.push({ id: w.nextId++, owner: b.owner, team: b.team, f: p.faction, x, z, at: w.time + SUPER.warn }); return true;
+  b.charge = SUPER.charge; w.strikes.push({ id: w.nextId++, owner: b.owner, team: b.team, f: b.f || p.faction, x, z, at: w.time + SUPER.warn }); return true;
 }
 export function stepBlasts(w) {
   for (const s of w.strikes) if (s.at <= w.time) {
     s.done = 1; const p = { slot: s.owner, team: s.team }, t = w.time, add = (o) => salvo(w, p, { big: 1, x: s.x, z: s.z, ...o }), at = (r) => { const a = w.random() * 6.283, q = Math.sqrt(w.random()) * r; return { x: s.x + Math.sin(a) * q, z: s.z + Math.cos(a) * q }; };
-    if (s.f === 'unie') for (let i = 0; i < 12; i++) add({ at: t + i * 0.35, r: 12, dmg: 230, k: 'paprsek' });
-    else if (s.f === 'dynastie') for (let i = 0; i < 9; i++) add({ at: t + i * 0.3, ...(i ? at(17) : {}), r: 11, dmg: 450, k: 'raketa' });
-    else if (s.f === 'duna') for (let i = 0; i < 4; i++) add({ at: t + i * 0.8, r: 25, dmg: 520, k: 'otres', soft: 0.35 });
-    else for (let i = 0; i < 10; i++) add({ at: t + i * 0.32, ...(i ? at(16) : {}), r: 10, dmg: 430, k: 'delo' });
+    const S = STRIKE[s.f]; for (let i = 0; i < S.n; i++) add({ at: t + i * S.gap, ...(i && S.area ? at(S.area) : {}), r: S.r, dmg: S.dmg, k: S.k, fade: S.fade });
   }
   w.strikes = w.strikes.filter((s) => !s.done);
   if (!w.blasts.length) return; const due = w.blasts.filter((b) => b.at <= w.time); if (!due.length) return; w.blasts = w.blasts.filter((b) => b.at > w.time);
-  for (const b of due) { if (w.domes.length && blockedBlast(w, b)) continue; w.events.push({ e: 'blast', x: b.x, z: b.z, r: b.r, k: b.k, big: b.big ? 1 : 0 }); splash(w, b, b.x, b.z, b.r, b.dmg, 'vybuch', b.soft); }
+  for (const b of due) { if (w.domes.length && blockedBlast(w, b)) continue; w.events.push({ e: 'blast', x: b.x, z: b.z, r: b.r, k: b.k, big: b.big ? 1 : 0 }); splash(w, b, b.x, b.z, b.r, b.dmg, 'vybuch', b.fade); }
 }
-// Výbuch zasáhne všechny nepřátele v okruhu, na kraji slaběji. soft = násobek proti jednotkám
-export function splash(w, by, x, z, r, dmg, weapon, soft = 1) {
-  const hit = []; w.near(x, z, r + 3.6, (u) => { if (u.team !== by.team && EFFECT[weapon][armorOf(u)]) { const d = Math.max(0, Math.hypot(u.x - x, u.z - z) - u.def.radius); if (d < r) hit.push([u, (1 - (d / r) * 0.6) * soft]); } });
-  for (const b of w.blds) if (b.team !== by.team) { const d = edge(b, x, z); if (d < r) hit.push([b, 1 - (d / r) * 0.6]); }
+// Výbuch zasáhne všechny nepřátele v okruhu, na kraji slaběji. fade = jak rychle slábne: 0 vůbec, víc než 1 prudce; bez něj na kraji zbude 40 %
+export function splash(w, by, x, z, r, dmg, weapon, fade) {
+  const power = (d) => (fade === undefined ? 1 - (d / r) * 0.6 : (1 - d / r) ** fade);
+  const hit = []; w.near(x, z, r + 3.6, (u) => { if (u.team !== by.team && EFFECT[weapon][armorOf(u)]) { const d = Math.max(0, Math.hypot(u.x - x, u.z - z) - u.def.radius); if (d < r) hit.push([u, power(d)]); } });
+  for (const b of w.blds) if (b.team !== by.team) { const d = edge(b, x, z); if (d < r) hit.push([b, power(d)]); }
   for (const [u, k] of hit) if (w.units.has(u.id)) w.damage(u, dmg * k, { ...by, w: weapon });
   return hit.length;
 }

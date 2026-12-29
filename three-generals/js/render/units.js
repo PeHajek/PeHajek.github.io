@@ -112,7 +112,6 @@ export class UnitsView {
       let y = g; if (air) { y = this.flightY(u, g); const L = (v.land = Math.max(0, Math.min(1, (v.land ?? u.land) + (u.land ? dt : -dt) * 1.1))); if (L > 0) { const e = L * L * (3 - 2 * L), d = this.deck?.(u.x, u.z) ?? g; y += (d + this.model(u.type).belly * 0.8 - y) * e; v.fly = 1 - e; } else v.fly = 1; const k = u.def.glide ? -0.02 : Math.min(0.3, u.speed * 0.016); if (v.fly < 0.5) this.up.set(0, 1, 0); else if (u.def.glide) this.bank(u, v, k, dt); else this.up.set(Math.sin(u.h) * k, 1, Math.cos(u.h) * k).normalize(); } else if (sea) y = this.float(u, dt); else this.normal(u.x, u.z, u.h, this.up);
       if (u.def.walk) { v.step += dt * Math.min(12, u.speed * 2.4); if (u.speed > 0.6) { y += Math.abs(Math.sin(v.step)) * 0.22; const s = Math.sin(v.step) * 0.09; this.up.x = Math.cos(u.h) * s; this.up.z = -Math.sin(u.h) * s; this.up.y = 1; this.up.normalize(); } else this.up.set(0, 1, 0); }
       const lvl = u.fl & 3, hid = (u.fl & 4) > 0; v.hid = (v.hid || 0) + ((hid ? 1 : 0) - (v.hid || 0)) * Math.min(1, dt * 3); if (v.hid > 0.02) y -= v.hid * (sea ? 0 : u.def.walk ? 0.9 : 0.75); // zamaskovaná jednotka se zahrabe
-      const under = (u.fl & 512) > 0; if (under || v.deep) { v.deep = Math.max(0, Math.min(1, (v.deep || 0) + (under ? dt * 1.6 : -dt * 2.2))); y -= v.deep * 4.5; } // vrták pod zemí
       if (u.def.sub) { const w = this.dive(u, v.hid); v.dive = v.dive === undefined ? w : v.dive + (w - v.dive) * Math.min(1, dt * 2.5); y -= v.dive; }
       v.up.lerp(this.up, Math.min(1, dt * 9)).normalize(); v.kick = Math.max(0, v.kick - dt * 3.2);
       const model = this.model(u.type); this.sph.center.set(u.x, y + 1, u.z); v.y = y;
@@ -125,7 +124,7 @@ export class UnitsView {
       // věž se zákluzem
       if (model.spin) v.m.fromArray(model.muzzle).applyMatrix4(M);
       const T = this.basis(model.spin ? (v.spin = (v.spin ?? u.id) + dt * 26 * v.fly ** 2) : u.def.cargo || u.def.glide ? u.h : u.th, v.up); if (!model.spin && !u.def.glide) this.p.addScaledVector(this.f, -v.kick * (u.def.walk ? 0.12 : 0.35)); if (size < 1) T.scale(this.sc.setScalar(size)); T.setPosition(this.p.x, this.p.y, this.p.z); if (u.def.cargo) this.load(u, v, M, T, dt);
-      if (v.deep >= 1) { /* celý pod zemí, kreslí se jen kruh a pruh */ } else if (n < CAP) { d.turret.setMatrixAt(n, T); if (col) { d.hull.setColorAt(n, col); d.turret.setColorAt(n, col); } d.n++; }
+      if (n < CAP) { d.turret.setMatrixAt(n, T); if (col) { d.hull.setColorAt(n, col); d.turret.setColorAt(n, col); } d.n++; }
       if (!model.spin) v.m.fromArray(model.muzzle).applyMatrix4(T);
       if (d.top && u.mg && d.k < 40) this.gunner(u, v, d, model, T, col, dt);
       if (!vis) continue;
@@ -135,7 +134,7 @@ export class UnitsView {
         const s = u.def.radius * 1.5; T.makeBasis(this.r.set(s, 0, 0), this.f.copy(v.up).multiplyScalar(1), this.p.set(0, 0, s)); T.setPosition(u.x, (air ? Math.max(y - 1.3, u.land ? (this.deck?.(u.x, u.z) ?? g) + 0.12 : -9) : g + (sea ? 0.3 : 0.18)), u.z); this.ring.setMatrixAt(rings, T);
         const a = this.ring.instanceColor.array; a.set(sel ? [0.55, 1, 0.45] : mine ? [1, 1, 1] : [1, 0.2, 0.12], rings * 3); rings++;
       }
-      const full = sel || hov || u.hp < u.maxHp, num = groups?.get(u.id) || 0; if ((full || lvl || num) && bars < CAP) { this.barL.array[bars] = lvl + (full ? 10 : 0) + num * 100; this.barA.array.set([u.x, (u.def.sub || v.deep ? g + 3.2 : y + (air ? 2.4 : u.def.walk ? 3 : sea ? 2.6 + u.def.radius : 3.6)), u.z, u.hp / u.maxHp], bars * 4); if (col) this.barC.array.set([col.r, col.g, col.b], bars * 3); bars++; }
+      const full = sel || hov || u.hp < u.maxHp, num = groups?.get(u.id) || 0; if ((full || lvl || num) && bars < CAP) { this.barL.array[bars] = lvl + (full ? 10 : 0) + num * 100; this.barA.array.set([u.x, (u.def.sub ? g + 3.2 : y + (air ? 2.4 : u.def.walk ? 3 : sea ? 2.6 + u.def.radius : 3.6)), u.z, u.hp / u.maxHp], bars * 4); if (col) this.barC.array.set([col.r, col.g, col.b], bars * 3); bars++; }
     }
     for (let i = subs; i < SUBS; i++) shared.uSubL.value[i].z = 0; // voda pozná, kde je pod ní ponorka
     // Potápějící se lodě: nakloní se a pomalu zmizí pod hladinou.

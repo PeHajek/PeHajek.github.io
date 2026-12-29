@@ -1,12 +1,16 @@
-// Modely zvláštních jednotek (rušicí vůz, velitelský tank, podzemní vrták, pojízdná kovárna) a zvláštních obranných staveb.
+// Modely zvláštních jednotek (rušicí vůz, velitelský tank, pojízdná kovárna) a zvláštních obranných staveb. Výbušný vůz Duny je v cars.js.
 import { MODELS, LOOK, Builder, level, grille, antenna, roll } from './models.js';
-import { TEAM, both, mat, slab, pad, prism, loft, turn, tube, wheel, arch, gun, horns, cupola, cable, drum, lampy, smokes, RUBBER, STEEL, BLACK, GLASS, IRON } from './shape.js';
+import { V, TEAM, both, mat, slab, pad, prism, loft, turn, tube, wheel, arch, gun, horns, cupola, cable, drum, lampy, smokes, RUBBER, STEEL, BLACK, GLASS, IRON } from './shape.js';
 import { run, chassis, plan, blade, chimney } from './tanks.js';
+import { DRAGON } from '../ui/emblems.js';
 
 const near = () => level() === 0, mid = () => level() < 2;
 const ringAt = (b, r, w, x, y, z, color, o = {}) => turn(b, near() ? [[r - w, -w], [r + w * 0.6, -w], [r + w, 0], [r + w * 0.6, w], [r - w, w], [r - w, -w]] : [[r - w, -w], [r + w, -w], [r + w, w], [r - w, w], [r - w, -w]], x, y, z, color, { seg: 26, crease: 50, ...o });
 // Prohnutá anténa: miska s vnitřní stěnou
 const dish = (b, r, x, y, z, out, inn, o) => turn(b, near() ? [[0, 0], [r * 0.45, r * 0.05], [r * 0.8, r * 0.2], [r, r * 0.42], [r * 1.03, r * 0.46], [r * 0.97, r * 0.46, inn], [r * 0.77, r * 0.25, inn], [r * 0.43, r * 0.11, inn], [0, r * 0.07, inn]] : [[0, 0], [r * 0.8, r * 0.2], [r, r * 0.44], [r * 0.75, r * 0.26, inn], [0, r * 0.08, inn]], x, y, z, out, { axis: 'z', seg: 24, crease: 60, ...o });
+
+// Kde svislá přímka x protíná obrys (dvojice horní a dolní okraj)
+const spans = (p, x) => { const r = []; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; if (a[0] <= x !== b[0] <= x) r.push(a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])); } return r.sort((q, w) => q - w); };
 
 // Unie: rušicí vůz – šestikolová dodávka s otáčivou miskou a svítícími cívkami
 MODELS.specialista_unie = () => {
@@ -30,56 +34,38 @@ MODELS.specialista_unie = () => {
   return { hull: h, turret: t, at: [0, 1.9, -0.95], muzzle: [0, 1.15, 1.1] };
 };
 
-// Dynastie: velitelský tank – hranatá věž pod prohnutou stříškou, radar a velká vlajka, která je vidět zdálky
+// Dynastie: velitelský tank – hranatá věž s kabinou, černý pruh přes celý pancíř a velká vlajka, která je vidět zdálky
 MODELS.specialista_dynastie = () => {
   const h = new Builder(), t = new Builder(), G = '#55643f', K = '#1d211f', A = '#d9a934', O = '#6d6650', P = '#b9ae8c', R = '#7a3a2a';
   run(h, { x: 1.62, w: 0.95, h: 1.16, len: 5.2, color: K, wheels: 7, wheel: '#5c5340' });
   chassis(h, { L: 5.2, W: 2.42, low: 0.46, deck: 1.52, nose: 1.0, color: G, fend: TEAM, fx: 1.63, fw: 1.04, fy: 1.24, skirt: P, sy: 0.7, e: 0.07 });
   both((s) => { if (mid()) { tube(h, [[s * 2.18, 0.98, -2.2], [s * 2.2, 0.98, 0], [s * 2.18, 0.98, 2.1]], 0.05, A, { seg: 5 }); for (const z of [-1.75, -0.6, 0.55, 1.7]) turn(h, [[0.15, 0], [0.15, 0.03], [0.07, 0.1], [0, 0.1]], s * 2.18, 0.98, z, A, { axis: 'x', ry: s > 0 ? 0 : Math.PI, seg: 12 }); } });
   slab(h, [[-2.4, 1.44], [-2.3, 1.92], [-1.15, 1.92], [-0.95, 1.48]], 2.1, G, { r: 0.12, e: 0.09, top: 0.1 });
-  if (near()) { grille(h, 0, 1.95, -1.75, 1.5, 0.7, 7); both((s) => { lampy(h, s * 0.9, 1.36, 2.0, 0.13); drum(h, s * 1.62, 1.56, 0.2, 0.18, 1.0, O, 'z'); pad(h, 0.56, 0.24, 0.9, s * 1.62, 1.48, -1.4, G, { r: 0.08 }); turn(h, [[0.12, 0], [0.12, 0.6], [0.16, 0.63], [0.16, 0.85], [0.1, 0.85], [0.09, 0.6, BLACK]], s * 1.12, 1.44, -2.2, K, { rx: -0.6, seg: 12 }); }); pad(h, 0.8, 0.1, 0.5, 0, 1.55, 1.0, O, { r: 0.18 }); pad(h, 0.36, 0.1, 0.08, 0, 1.6, 1.24, GLASS, { r: 0.03 }); cable(h, [[-1.05, 1.55, 0.9], [-1.12, 1.55, 0.1], [-1.05, 1.55, -0.8]]); }
-  // věž: hranatá velitelská kabina s okny, nad ní stříška se zvednutými rohy
+  if (near()) { grille(h, 0, 1.98, -1.75, 0.86, 0.7, 7); both((s) => { lampy(h, s * 0.9, 1.36, 2.0, 0.13); drum(h, s * 1.62, 1.56, 0.2, 0.18, 1.0, O, 'z'); pad(h, 0.56, 0.24, 0.9, s * 1.62, 1.48, -1.4, G, { r: 0.08 }); turn(h, [[0.12, 0], [0.12, 0.6], [0.16, 0.63], [0.16, 0.85], [0.1, 0.85], [0.09, 0.6, BLACK]], s * 1.12, 1.44, -2.2, K, { rx: -0.6, seg: 12 }); }); pad(h, 0.8, 0.1, 0.5, 0, 1.55, 1.0, K, { r: 0.18 }); pad(h, 0.36, 0.1, 0.08, 0, 1.6, 1.24, GLASS, { r: 0.03 }); cable(h, [[-1.05, 1.55, 0.9], [-1.12, 1.55, 0.1], [-1.05, 1.55, -0.8]]); }
+  // černý pruh od přídě až po záď, na věži pokračuje
+  slab(h, [[-0.95, 1.2], [-0.95, 1.56], [1.1, 1.56], [2.64, 1.045], [2.67, 0.96], [2.55, 0.66], [2.3, 0.6]], 1.0, K, { r: 0.02, e: 0.015 }); slab(h, [[-2.48, 1.3], [-2.35, 1.96], [-1.12, 1.96], [-0.9, 1.4]], 1.0, K, { r: 0.05, e: 0.015 }); slab(h, [[-2.64, 0.7], [-2.6, 1.42], [-2.3, 1.42], [-2.3, 0.7]], 1.0, K, { r: 0.02, e: 0.015 });
+  // věž: hranatá velitelská kabina s okny
   turn(t, [[1.4, -0.02], [1.4, 0.16]], 0, 0, 0, TEAM, { seg: 30 });
   prism(t, plan([[1.0, -1.35], [1.28, -1.05], [1.28, 0.55], [0.85, 1.0]], 0.1), near() ? [[0.12, 0.08], [0.22, 0], [0.62, 0.04], [0.8, 0.16], [0.84, 0.24]] : [[0.12, 0], [0.62, 0.04], [0.84, 0.2]], G);
   prism(t, plan([[0.72, -1.05], [0.82, -0.95], [0.82, 0.18], [0.66, 0.36]], 0.06), [[0.7, 0], [1.0, 0.02], [1.02, 0.03, 0, GLASS], [1.24, 0.05, 0, GLASS], [1.26, 0.02], [1.42, 0.02]], P);
-  prism(t, [[-1.2, -1.45], [0, -1.45], [1.2, -1.45], [1.2, -0.35], [1.2, 0.75], [0, 0.75], [-1.2, 0.75], [-1.2, -0.35]], near() ? [[1.36, 0.3, 0, K], [1.4, 0, 0, K], [1.47, 0, 0, A], [1.6, 0.34], [1.8, 0.62], [2.0, 0.86]] : [[1.38, 0.1, 0, K], [1.46, 0, 0, A], [2.0, 0.86]], TEAM, { crease: 26, bottom: true, warp: (v) => { v.y += 0.34 * (Math.min(1, Math.abs(v.x) / 1.2) * Math.min(1, Math.abs(v.z + 0.35) / 1.1)) ** 3; } }); if (mid()) turn(t, [[0.1, 0], [0.18, 0.12], [0.05, 0.3], [0, 0.55]], 0, 1.98, -0.35, A, { seg: 10 });
-  if (near()) both((s) => { for (const z of [-0.95, 0.2]) turn(t, [[0.07, 0.72], [0.07, 1.4]], s * 0.84, 0, z, R, { seg: 8 }); for (const z of [-0.6, -0.15]) pad(t, 0.04, 0.3, 0.04, s * 0.83, 1.12, z, A, { r: 0.01, e: 0.01 }); });
-  if (mid()) loft(t, [[0.85, 0.5, 0.26, 0.24, 3, 0.42], [1.25, 0.46, 0.26, 0.24, 3, 0.42], [1.5, 0.32, 0.24, 0.22, 2.4, 0.42]], G);
+  slab(t, [[-1.39, 0.14], [-1.39, 0.64], [-1.2, 0.88], [0.72, 0.88], [1.03, 0.64], [1.04, 0.14]], 1.0, K, { r: 0.04, e: 0.015 }); slab(t, [[-1.09, 0.7], [-1.07, 1.42], [-1.02, 1.46], [0.32, 1.46], [0.39, 1.42], [0.42, 0.7]], 0.62, K, { r: 0.03, e: 0.015 });
+  // na kabině poklop, dalekohled a zlaté lišty podél pruhu
+  if (mid()) both((s) => { tube(t, [[s * 0.42, 1.46, -0.98], [s * 0.42, 1.46, 0.24]], 0.035, A, { seg: 5 }); pad(t, 0.3, 0.3, 0.34, s * 0.62, 1.5, 0.05, G, { r: 0.05 }); pad(t, 0.2, 0.16, 0.05, s * 0.62, 1.53, 0.22, GLASS, { r: 0.02, e: 0.01 }); }); if (near()) cupola(t, 0, 1.44, -0.5, 0.3, G, true);
+  if (mid()) loft(t, [[0.85, 0.5, 0.26, 0.24, 3, 0.42], [1.25, 0.46, 0.26, 0.24, 3, 0.42], [1.5, 0.32, 0.24, 0.22, 2.4, 0.42]], K);
   gun(t, 0, 0.42, 1.2, 2.3, 0.2, K, { sleeve: A, brake: 'muzzle', tip: A, evac: 0.45 });
-  if (near()) { both((s) => { smokes(t, s * 1.0, 0.7, 0.72, s); antenna(t, s * 1.05, 0.8, -1.0, 2.0); }); cupola(t, -0.95, 0.8, 0.4, 0.26, G, true); pad(t, 1.5, 0.34, 0.4, 0, 0.5, -1.4, O, { r: 0.1 }); roll(t, 0, 0.76, -1.42, 1.1); }
+  if (near()) { both((s) => { smokes(t, s * 1.0, 0.7, 0.72, s); antenna(t, s * 1.05, 0.8, -1.0, 2.0); }); cupola(t, -0.95, 0.8, 0.4, 0.26, G, true); both((s) => { pad(t, 0.44, 0.34, 0.4, s * 0.76, 0.5, -1.4, O, { r: 0.1 }); }); }
   horns(t, 1.12, 0.5, 0.55, 0.95, A);
   // široká vlajka se znakem Dynastie (drak ve zlatém kruhu)
-  const X = 0.62, Z = -0.98, FL = 4.2, FH = 2.1, y0 = 3.15, R0 = 0.84, cz = Z - 2.1, cy = y0 + FH / 2; turn(t, [[0.09, 0], [0.065, 4.75], [0.14, 4.78, A], [0.17, 4.92, A], [0, 5.2, A]], X, 0.7, -0.95, K, { seg: 10 });
+  const X = 0.62, Z = -0.98, FL = 4.2, FH = 2.1, y0 = 3.15, R0 = 0.92, cz = Z - 2.1, cy = y0 + FH / 2; turn(t, [[0.09, 0], [0.065, 4.75], [0.14, 4.78, A], [0.17, 4.92, A], [0, 5.2, A]], X, 0.7, -0.95, K, { seg: 10 });
   t.moving([8, X, Z, 0.13], () => {
     const n = [20, 12, 6, 3][level()], strip = (a, c, lo, hi, w, color) => slab(t, [[c, lo(c)], [c, hi(c)], [a, hi(a)], [a, lo(a)]], w, color, { x: X, r: 0, e: 0.004 });
     for (let i = 0; i < n; i++) { const a = Z - (i / n) * FL, c = Z - ((i + 1) / n) * FL, k = (v) => () => v; strip(a, c, k(y0 + 0.16), k(y0 + FH - 0.16), 0.035, TEAM); strip(a, c, k(y0), k(y0 + 0.16), 0.045, A); strip(a, c, k(y0 + FH - 0.16), k(y0 + FH), 0.045, A); if (Math.abs((a + c) / 2 - cz) < R0) { const e = (z) => Math.sqrt(Math.max(0, R0 * R0 - (z - cz) ** 2)); strip(a, c, (z) => cy - e(z), (z) => cy + e(z), 0.07, K); } }
-    if (level() > 2) return; const q = (x, y) => [X, cy + ((32 - y) / 30) * R0, cz - ((x - 32) / 30) * R0], ring = Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * 6.2832; return [X, cy + Math.cos(a) * R0, cz + Math.sin(a) * R0]; }); tube(t, ring, 0.07, A, { seg: 5, step: [2, 1, 1, 1][level()] });
-    tube(t, [q(47, 17), q(37, 13), q(27, 18), q(26, 26), q(35, 32), q(42, 38), q(38, 47), q(27, 48), q(17, 40)], [0.075, 0.12, 0.12, 0.13, 0.13, 0.12, 0.1, 0.07, 0.015], A, { seg: [7, 5, 4, 4][level()], step: [3, 2, 1, 1][level()] }); if (near()) for (const [x, y, u, w] of [[39, 14, 33, 7], [45, 17, 50, 22], [27, 20, 20, 17], [27, 27, 20, 30], [41, 38, 48, 38], [36, 47, 40, 53]]) tube(t, [q(x, y), q(u, w)], [0.05, 0.008], A, { seg: 4 });
+    if (level() > 2) return; const ring = Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * 6.2832; return [X, cy + Math.cos(a) * R0, cz + Math.sin(a) * R0]; }); tube(t, ring, 0.07, A, { seg: 5, step: [2, 1, 1, 1][level()] });
+    // drak je stejný jako ve znaku frakce: tvary se rozřežou na svislé proužky, aby se vlnily s vlajkou
+    const cols = [64, 40, 20, 0][level()], cw = 56 / cols, px = (x) => cz - ((x - 32) / 31.5) * R0, py = (y) => cy + ((32 - y) / 31.5) * R0;
+    for (const { pts, c: tone } of DRAGON) for (let i = 0; i < cols; i++) { const x0 = 4 + i * cw, x1 = x0 + cw, a = spans(pts, x0 + 0.01), c = spans(pts, x1 - 0.01), m = spans(pts, (x0 + x1) / 2), P = a.length === m.length && c.length === m.length ? [a, c] : [m, m]; for (let k = 0; k + 1 < P[0].length; k += 2) { const q = [[px(x0), py(P[0][k])], [px(x1), py(P[1][k])], [px(x1), py(P[1][k + 1])], [px(x0), py(P[0][k + 1])]]; for (const s of [1, -1]) { const f = q.map(([z, y]) => V(X + s * (tone === 'currentColor' ? 0.06 : 0.05), y, z)), g = s < 0 ? f : f.reverse(), nn = V(s, 0, 0), N3 = [nn, nn, nn], C = tone === 'currentColor' ? A : '#d2452f'; t.tri([g[0], g[1], g[2]], N3, C); t.tri([g[0], g[2], g[3]], N3, C); } } }
   });
   return { hull: h, turret: t, at: [0, 1.5, 0.15], muzzle: [0, 0.42, 3.6] };
-};
-
-// Duna: podzemní vrták – kuželová hlavice se šroubovicí na pásovém podvozku
-MODELS.specialista_duna = () => {
-  const h = new Builder(), t = new Builder(), O = '#b8915c', B = '#7a5426', K = '#2a2521', S = '#8d9196';
-  run(h, { x: 1.16, w: 0.62, h: 0.92, len: 3.9, color: RUBBER, wheels: 5, wheel: '#8a6a3c' });
-  loft(h, [[-2.2, 0.55, 0.42, 0.4, 3, 1.1], [-1.95, 0.92, 0.68, 0.6, 3, 1.12], [-0.6, 1.08, 0.86, 0.66, 2.8, 1.16], [0.7, 1.08, 0.86, 0.66, 2.6, 1.16], [1.25, 0.98, 0.8, 0.64, 2.2, 1.16], [1.4, 0.92, 0.76, 0.62, 2.1, 1.16]], (z, c) => (z < -0.35 && c > 0.55 ? TEAM : O), { sub: [2, 1, 1, 1][level()] });
-  both((s) => slab(h, [[-2.0, 0.92], [-1.96, 1.08], [-1.8, 1.14], [1.5, 1.14], [1.86, 1.0], [1.95, 0.8], [1.8, 0.84], [-1.85, 0.98]], 0.74, TEAM, { x: s * 1.17, r: 0.08, e: 0.04 }));
-  for (const z of [-1.5, -0.2, 0.95]) if (mid()) ringAt(h, 1.0, 0.07, 0, 1.18, z, B, { axis: 'z', sx: 1.08, sz: 0.88 });
-  // hlavice: točí se při jízdě i stání
-  const zz = 1.42, tip = [0, 1.16, zz]; turn(h, [[1.02, 0], [1.08, 0.06], [1.08, 0.24], [1.0, 0.3]], ...tip, K, { axis: 'z', seg: 26 });
-  h.moving([7, 0, 1.16, 2.2], () => {
-    turn(h, near() ? [[0.98, 0], [0.96, 0.14], [0.72, 0.8], [0.46, 1.5], [0.18, 2.2], [0.03, 2.55], [0, 2.56]] : [[0.98, 0], [0.5, 1.4], [0, 2.56]], tip[0], tip[1], tip[2] + 0.26, S, { axis: 'z', seg: 24 });
-    const n = [44, 24, 10, 0][level()], P = []; for (let j = 0; j < 2 && n; j++) { P.length = 0; for (let i = 0; i <= n; i++) { const k = i / n, a = k * 11 + j * Math.PI, r = 0.98 * (1 - k) + 0.05; P.push([Math.sin(a) * r, 1.16 + Math.cos(a) * r, zz + 0.32 + k * 2.42]); } tube(h, P, Array.from({ length: 6 }, (_, i) => 0.13 - i * 0.018), j ? B : IRON, { seg: [7, 5, 3, 3][level()], step: 1 }); }
-    if (near()) for (let i = 0; i < 9; i++) { const a = i * 0.698; turn(h, [[0.09, 0], [0.07, 0.16], [0, 0.3]], Math.sin(a) * 0.93, 1.16 + Math.cos(a) * 0.93, zz + 0.3, STEEL, { axis: 'z', seg: 7 }); }
-  });
-  both((s) => { if (mid()) { tube(h, [[s * 0.85, 0.72, 0.7], [s * 0.98, 0.62, 1.5], [s * 0.72, 0.58, 1.75]], 0.09, K); turn(h, [[0.13, 0], [0.13, 0.62], [0.17, 0.65], [0.17, 0.86], [0.11, 0.86], [0.1, 0.62, BLACK]], s * 0.62, 1.7, -1.7, K, { rx: -0.5, seg: 12 }); }
-    if (near()) { lampy(h, s * 0.78, 1.72, 1.24, 0.12); cable(h, [[s * 0.95, 1.5, -1.3], [s * 1.12, 1.42, -0.4], [s * 0.98, 1.5, 0.6]], K); pad(h, 0.5, 0.24, 0.8, s * 1.17, 1.24, -1.25, O, { r: 0.08 }); drum(h, s * 1.17, 1.28, 0.1, 0.14, 0.8, B, 'z'); for (const z of [-0.9, -0.5, 0.3, 0.65]) turn(h, [[0.045, 0], [0.045, 0.03], [0, 0.05]], s * 1.05, 1.25, z, S, { axis: 'x', ry: s > 0 ? 0 : Math.PI, seg: 8 }); } });
-  if (near()) { pad(h, 0.9, 0.7, 0.08, 0, 1.06, -2.2, B, { r: 0.1 }); for (const x of [-0.2, 0.2]) pad(h, 0.05, 0.6, 0.05, x, 1.06, -2.25, K, { r: 0.01, e: 0.01 }); grille(h, 0, 1.92, -1.1, 0.8, 0.5, 5); }
-  // kupole řidiče
-  turn(t, near() ? [[0.5, 0], [0.52, 0.06], [0.5, 0.16], [0.47, 0.2, GLASS], [0.4, 0.4, GLASS], [0.3, 0.46], [0.12, 0.54], [0, 0.55]] : [[0.5, 0], [0.47, 0.18], [0.4, 0.4, GLASS], [0, 0.55]], 0, 0, 0, B, { seg: 20 });
-  if (near()) { for (let i = 0; i < 6; i++) { const a = i * 1.047; tube(t, [[Math.sin(a) * 0.49, 0.16, Math.cos(a) * 0.49], [Math.sin(a) * 0.4, 0.42, Math.cos(a) * 0.4]], 0.025, B, { seg: 5 }); } antenna(t, -0.3, 0.42, -0.25, 1.5); turn(t, [[0.05, 0], [0.09, 0.05], [0.09, 0.16, '#ff5a3c'], [0, 0.2, '#ff5a3c']], 0, 0.52, 0, K, { seg: 10 }); }
-  return { hull: h, turret: t, at: [0, 1.94, 0.45], muzzle: [0, 0.2, 0.6] };
 };
 
 // Impérium: pojízdná kovárna – pec se žhavým hrdlem, komíny a kladivo na jeřábu

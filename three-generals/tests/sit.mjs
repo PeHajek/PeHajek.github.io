@@ -41,8 +41,8 @@ for (const n of [1, 2, 3]) test(`stav u ${n} hráčů je po boji stejný jako u 
   const { host, mk, run } = setup(n); const cs = [mk('A', 'a', true)]; if (n > 1) cs.push(mk('B', 'b')); if (n > 2) cs.push(mk('C', 'c'));
   cs[0].send({ k: 'start' }); assert.equal(host.state, 'play'); assert.equal(host.battle.world.list.length, n * 5 + n * 5);
   for (const c of cs) { const ids = [...c.world.units.values()].filter((u) => u.owner === c.slot).map((u) => u.id); assert.equal(ids.length, 5); c.send({ k: 'cmd', c: { k: 'amove', ids, x: 100, z: 115 } }); }
-  run(75, cs); assert.ok(host.battle.world.wrecks.length > 0, 'bojovalo se');
-  if (host.steps % 2) run(0.05, cs); for (const c of cs) { same(host, c); assert.equal(c.world.wrecks.length + c.world.queue.filter((x) => x.e[0] === 'k').length, host.battle.world.wrecks.length); }
+  run(75, cs); assert.ok(host.battle.world.list.length < n * 10, 'bojovalo se'); /* vraky mizí po 15 s, proto se počítají ztráty */
+  if (host.steps % 2) run(0.05, cs); for (const c of cs) { same(host, c); const late = host.battle.world.time - 14.5, fresh = (l) => l.filter((x) => x.at > late).length; /* starší právě mizí */ assert.equal(fresh(c.world.wrecks) + c.world.queue.filter((x) => x.e[0] === 'k').length, fresh(host.battle.world.wrecks)); }
   if (n > 1) console.log(`        po síti ${(cs[1].bytes / 75 / 1024).toFixed(1)} kB/s, ${(cs[1].snaps / 75).toFixed(1)} snímků/s`);
 });
 test('výpadek zastaví hru, počítač převezme, hráč se vrátí', () => {

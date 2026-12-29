@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Builder, MODELS, detail, setDetail, F, level, antenna } from './models.js';
 import { apron } from './base-unie.js';
 import { TEAM, pad, round, tube, gun, drum, lampy, wheel, BLACK, IRON } from './shape.js';
-import { both, near, mid, rect, ngon, dome, vault, hoop, mat, prism, turn, crate, barrel } from './parts.js';
+import { both, near, mid, rect, ngon, dome, vault, hoop, mat, prism, turn, slab, crate, barrel } from './parts.js';
 
 const M1 = '#c2a27a', M2 = '#b09266', SAND = '#b39a70', T = '#2f9c93', B = '#7a5426', K = '#2a2521', C = '#e0cda4', L = '#58e0d6';
 // Udusaný písek s oblými okraji
@@ -22,6 +22,18 @@ const mill = (b, x, y, z, r, h, sp) => { tube(b, [[x, 0.1, z], [x, y + h + 0.5, 
 export const bags = (b, r, n, y, x = 0, z = 0, skip = 0) => { if (!near()) { hoop(b, r + 0.2, 0.4, 0.5, x, y - 0.1, z, '#a08a66'); return; } for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) { const a = ((i + j * 0.5) / n) * 6.2832; if (Math.cos(a) > 1 - skip) continue; pad(b, (6.2 * r) / n, 0.26, 0.36, x + Math.sin(a) * r, y + j * 0.24, z + Math.cos(a) * r, (i + j) % 3 ? '#a08a66' : '#8a7350', { r: 0.12, e: 0.1, M: mat(0, 0, 0, 0, a) }); } };
 
 export const DUNA = {
+  // Raketová baterie: šikmý rošt se čtyřiadvaceti raketami na otočném kruhu, kolem pytle s pískem a zásoba střel
+  zbran(b) {
+    const RD = '#b5402f', W = '#e8dcc0'; base(b, 10, 10, 6); turn(b, near() ? [[3.3, 0], [3.2, 0.5], [2.9, 0.75], [2.6, 0.8], [2.55, 0.95, T], [2.3, 1.05, T], [0, 1.1]] : [[3.3, 0], [2.9, 0.75], [2.4, 1.0, T], [0, 1.1]], 0, 0.05, -0.3, M1, { seg: 30, crease: 45 }); bags(b, 4.1, 18, 0.28, 0, -0.3, 0.25);
+    // podpěry a rám
+    const M = mat(0, 3.5, -0.3, -0.62), nx = 6, ny = 4, G2 = 0.86; both((s) => { slab(b, [[-1.5, 1.0], [-0.55, 3.9], [0.25, 3.9], [1.2, 1.0]], 0.4, B, { x: s * 2.75, r: 0.12, e: 0.06 }); turn(b, [[0.42, 0], [0.42, 0.16], [0.2, 0.22], [0, 0.22]], s * 2.95, 3.5, -0.3, IRON, { axis: 'x', ry: s > 0 ? 0 : Math.PI, seg: 14 }); if (mid()) { tube(b, [[s * 1.7, 1.0, 1.9], [s * 1.7, 2.9, 1.0]], [0.22, 0.22, 0.13], '#8d9196'); } });
+    for (const z of [-1.7, 1.3]) { for (const y of [-1.85, 1.85]) slab(b, [[z - 0.17, y - 0.11], [z - 0.17, y + 0.11], [z + 0.17, y + 0.11], [z + 0.17, y - 0.11]], 5.5, TEAM, { r: 0.03, e: 0.03, M }); both((s) => slab(b, [[z - 0.17, -1.9], [z - 0.17, 1.9], [z + 0.17, 1.9], [z + 0.17, -1.9]], 0.22, TEAM, { x: s * 2.66, r: 0.03, e: 0.03, M })); }
+    if (level() > 1) slab(b, [[-2.5, -1.7], [-2.5, 1.7], [2.2, 1.7], [2.2, -1.7]], 5.0, C, { r: 0, M });
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { if (level() > 1 && (i % 2 || j % 2)) continue; const x = (i - (nx - 1) / 2) * G2, y = (j - (ny - 1) / 2) * G2; if (mid()) turn(b, near() ? [[0.3, -2.5, K], [0.39, -2.5], [0.39, 2.3], [0.33, 2.3, K], [0.31, 1.6, K]] : [[0.39, -2.5], [0.39, 2.3], [0.3, 2.3, K]], x, y, 0, C, { axis: 'z', seg: near() ? 14 : 9, M }); turn(b, near() ? [[0.24, 1.8], [0.24, 2.55], [0.2, 2.85, RD], [0.1, 3.1, RD], [0, 3.2, RD]] : [[0.26, 2.2], [0.24, 2.6], [0, 3.2, RD]], x, y, 0, W, { axis: 'z', seg: 10, M }); }
+    // velín s kopulí, dvě hromady střel a plachta
+    hut(b, 2.2, 2.0, 1.7, -3.6, 3.4, { r: 0.4 }); dome(b, 0.9, 0.75, -3.6, 1.7, 3.4, TEAM); hole(b, -3.6, 0.9, 4.42, 0.7, 1.0); awning(b, 2.6, 2.2, 2.0, 3.6, 3.5); const pile = (x, z) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 3 - j; i++) turn(b, [[0.18, -0.95], [0.22, -0.9], [0.22, 0.5], [0.14, 0.78, RD], [0, 0.95, RD]], x + (i - (2 - j) / 2) * 0.48, 0.36 + j * 0.4, z, W, { axis: 'z', seg: 10 }); }; pile(3.6, 3.5);
+    if (mid()) { pile(3.9, -3.9); mill(b, -4.0, 1.6, -3.9, 0.42, 2.0, 1.8); b.moving([3, 0, 4.4, 6], () => b.box(0.5, 0.2, 0.18, 0, 0.5, 4.4, '#ff5a3c', F)); } if (near()) { crate(b, -2.0, 4.3, 0.6, B); barrel(b, 2.0, 4.4, T); barrel(b, -4.5, 1.6); for (const s of [-1, 1]) tube(b, [[s * 2.4, 1.0, -1.6], [s * 1.8, 1.8, -2.4], [s * 1.2, 2.2, -2.5]], 0.1, K); }
+  },
   // Velká kopule v kruhové zdi, menší kopule a dvě větrné věže
   velitelstvi(b) {
     base(b, 11.6); turn(b, near() ? [[5.0, 0], [4.9, 0.6], [4.7, 1.6], [4.55, 1.75], [4.3, 1.75], [4.25, 1.4, M2], [3.4, 1.4, M2]] : [[5.0, 0], [4.7, 1.6], [4.3, 1.75], [3.4, 1.4, M2]], 0, 0.05, -0.2, M1, { seg: 34, crease: 40 }); turn(b, [[3.45, 1.3], [3.35, 2.5], [3.5, 2.6, T], [3.5, 2.85, T], [3.2, 2.9]], 0, 0, -0.4, M1, { seg: 32 }); dome(b, 3.2, 2.7, 0, 2.85, -0.4, TEAM); turn(b, [[0.6, 0], [0.55, 0.5], [0.75, 0.6, T], [0.3, 1.0, T], [0.05, 1.3], [0.03, 2.4], [0, 2.5]], 0, 5.35, -0.4, M1, { seg: 16 });

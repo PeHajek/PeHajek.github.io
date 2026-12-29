@@ -36,9 +36,12 @@ export function unpackBattle(d) {
   for (const k of SETS) w[k] = new Set(d[k]);
   for (const o of d.units) { const u = fill({ ...o, def: UNITS[o.type] }, { xp: 0, lvl: 0, calm: 0, rest: 9, ...FRESH }); loadDefs(u); w.units.set(u.id, u); w.list.push(u); }
   for (const o of d.nest ?? []) w.nest.push(loadDefs(fill({ ...o, def: UNITS[o.type] }, FRESH)));
-  const def = (o) => defOf(w.player(o.owner)?.faction, o.kind, o.lv, o.small);
+  const def = (o) => defOf(o.f || w.player(o.owner)?.faction, o.kind, o.lv, o.small);
   for (const o of d.blds) { const b = fill({ ...o, def: def(o) }, { charge: 0, hold: false, crew: 0, since: 0, lv: 1, lift: null, ...freshBuilding(def(o)) }); w.units.set(b.id, b); w.blds.push(b); w.map.setRect(b.i, b.j, b.def.size, 1); }
   if (w.fog) for (const f of d.fog) { const g = w.fog.get(f.team); unpackGrid(f.now, g.now); unpackGrid(f.seen, g.seen); g.known = new Map(f.known.map((k) => [k.id, { ...k, def: def(k) }])); }
+  for (const q of w.wrecks) q.at ??= w.time;
+  // Vrtáky ze starších verzí jely pod zemí i s pěšáky: všichni vylezou na povrch.
+  for (const u of [...w.list]) if (u.under || u.load.length) { const p = w.path.nearestFree(u.x, u.z), men = u.load; Object.assign(u, { under: 0, dig: null, load: [], x: p.x, z: p.z, path: null, order: { k: 'idle' }, anchor: { x: p.x, z: p.z } }); for (const m of men) { const n = w.spawn(m.type, u.owner, p.x + 2, p.z + 2); n.hp = m.hp; } }
   settle?.(w); if (!d.dozers) addDozers(w);
   return { world: w, bots: new Map(d.bots.map((b) => [b.slot, Bot.load(b)])), players: d.list };
 }

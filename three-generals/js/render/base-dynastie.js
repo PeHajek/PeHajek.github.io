@@ -25,6 +25,23 @@ export const lantern = (b, x, y, z, h) => { turn(b, [[0.2, 0], [0.13, 0.16], [0.
 const stairs = (b, w, z, n, y0 = 0.1) => { for (let i = 0; i < n; i++) pad(b, w, 0.17 * (n - i), 0.32, 0, y0 + 0.085 * (n - i), z + i * 0.3, S, { r: 0.02, e: 0.02 }); if (near()) both((s) => pad(b, 0.26, 0.17 * n + 0.22, n * 0.3 + 0.2, s * (w / 2 + 0.14), y0 + 0.085 * n + 0.1, z + n * 0.14, S2, { r: 0.05, tz: 0.7 })); };
 
 export const DYNASTIE = {
+  // Jaderné silo: kruhová šachta s rozevřenými vraty, z ní trčí jedna obří hlavice; vzadu obslužná věž pod střechou
+  zbran(b) {
+    const C = P, N = '#b5402f', HZ = '#d9a520'; base(b, 9.8, 9.8, 2);
+    turn(b, near() ? [[3.75, 0.3], [3.7, 0.9], [3.45, 1.5], [3.1, 1.7], [2.35, 1.7], [2.3, 1.62, HZ], [2.05, 1.55, HZ], [2.0, 0.3, BLACK], [0, 0.3, BLACK]] : [[3.75, 0.3], [3.45, 1.5], [3.0, 1.7], [2.2, 1.7], [2.05, 1.5, HZ], [2.0, 0.3, BLACK], [0, 0.3, BLACK]], 0, 0, 0.5, S, { seg: 36, crease: 40 }); hoop(b, 3.74, 0.24, 0.3, 0, 0.85, 0.5, TEAM);
+    if (mid()) for (let i = 0; i < 12; i++) { const a = i * 0.5236; pad(b, 0.42, 0.06, 0.52, Math.sin(a) * 2.72, 1.72, 0.5 + Math.cos(a) * 2.72, i % 2 ? BLACK : HZ, { r: 0.04, e: 0.02, M: mat(0, 0, 0, 0, a) }); }
+    // rozevřená vrata šachty
+    both((s) => { const H = Array.from({ length: near() ? 13 : 7 }, (_, i) => { const a = (i / (near() ? 12 : 6)) * Math.PI; return [Math.sin(a) * 2.15 * s, Math.cos(a) * 2.15]; }), M = mat(s * 3.1, 1.75, 0.5, 0, 0, s * 1.02); prism(b, H, [[0, 0.05], [0.12, 0], [0.34, 0], [0.42, 0.14]], TEAM, { M, bottom: true, crease: 20 }); if (near()) for (const z of [-0.95, 0, 0.95]) prism(b, [[s * 0.15, z - 0.08], [s * (z ? 1.7 : 2.0), z - 0.08], [s * (z ? 1.7 : 2.0), z + 0.08], [s * 0.15, z + 0.08]], [[0.4, 0], [0.52, 0.02]], G, { M }); if (mid()) both((q) => tube(b, [[s * 3.3, 1.2, 0.5 + q * 1.5], [s * 4.0, 2.7, 0.5 + q * 1.1]], 0.12, IRON)); });
+    // hlavice
+    turn(b, near() ? [[1.0, 0.4], [1.3, 0.9], [1.32, 3.9], [1.42, 3.95, G], [1.42, 4.25, G], [1.32, 4.3], [1.32, 5.2], [1.4, 5.25, G], [1.4, 5.45, G], [1.3, 5.5, N], [1.22, 6.2, N], [0.98, 7.1, N], [0.6, 7.9, N], [0.2, 8.4, N], [0.09, 8.5, G], [0.05, 9.1, G], [0, 9.12, G]] : [[1.3, 0.5], [1.32, 5.2], [1.4, 5.45, G], [1.22, 6.2, N], [0.6, 7.9, N], [0, 8.7, N]], 0, 0, 0.5, C, { seg: 28, crease: 40 });
+    if (mid()) { for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785; pad(b, 0.12, 1.3, 0.8, Math.sin(a) * 1.6, 2.2, 0.5 + Math.cos(a) * 1.6, N, { r: 0.05, tz: 0.4, sz: -0.2, M: mat(0, 0, 0, 0, a) }); }
+      // výstražný znak: žlutý kotouč se třemi černými poli
+      const Z = 1.83; turn(b, [[0.66, 0], [0.66, 0.05], [0, 0.06]], 0, 3.1, Z - 0.03, HZ, { axis: 'z', seg: 22 }); turn(b, [[0.13, 0.05], [0.13, 0.08], [0, 0.08]], 0, 3.1, Z - 0.03, BLACK, { axis: 'z', seg: 12 }); for (let i = 0; i < 3; i++) { const a = i * 2.0944 + 1.5708, w = Array.from({ length: 5 }, (_, k) => a - 0.5 + k * 0.25); prism(b, [...w.map((q) => [Math.cos(q) * 0.55, Math.sin(q) * 0.55]), ...w.reverse().map((q) => [Math.cos(q) * 0.2, Math.sin(q) * 0.2])], [[0, 0], [0.05, 0]], BLACK, { M: mat(0, 3.1, Z, 1.5708) }); } }
+    // obslužná věž s lávkami
+    both((s) => both((q) => tube(b, [[s * 0.95, 0.3, -3.2 + q * 0.75], [s * 0.95, 7.0, -3.2 + q * 0.75]], 0.15, R, { seg: near() ? 7 : 4 }))); for (const y of [2.6, 4.7]) { pad(b, 2.4, 0.16, 2.0, 0, y, -3.2, D, { r: 0.03 }); if (mid()) both((s) => pad(b, 0.34, 0.16, 2.1, s * 0.62, y, -1.6, G, { r: 0.03 })); } if (near()) for (let i = 0; i < 3; i++) both((s) => both((q) => tube(b, [[s * 0.95 * q, 0.5 + i * 2.1, -3.95], [-s * 0.95 * q, 2.5 + i * 2.1, -3.95]], 0.06, IRON, { seg: 4 }))); roof(b, 3.2, 2.9, 1.1, 0, 7.0, -3.2, { lift: 0.5 });
+    // velín a lucerny
+    both((s) => { hall(b, 1.7, 1.5, 1.05, s * 3.7, 0.4, -3.6); roof(b, 2.7, 2.5, 0.8, s * 3.7, 1.45, -3.6, { lift: 0.4 }); if (mid()) { lantern(b, s * 3.9, 0.35, 4.1, 1.0); tube(b, [[s * 3.0, 0.6, -2.9], [s * 2.4, 0.7, -2.4], [s * 1.9, 0.9, -1.9]], 0.2, IRON); } b.moving([3, s * 2.2, 4.3, 6], () => b.box(0.5, 0.2, 0.18, s * 2.2, 0.75, 4.3, '#ff5a3c', F)); }); if (near()) { crate(b, -3.0, 4.2, 0.6); barrel(b, 3.1, 4.3, R); }
+  },
   // Třípatrová pagoda na terasách
   velitelstvi(b) {
     base(b, 11.6, 11.6, 4); stairs(b, 2.8, 4.2, 5); hall(b, 6.6, 6.0, 1.7, 0, 1.1, -0.4, { posts: 5 }); gate(b, 1.7, 1.35, 2.72, 0, 1.1); roof(b, 9.2, 8.6, 1.25, 0, 2.75, -0.4, { ridge: 0.6, lift: 0.8 });

@@ -83,7 +83,7 @@ export class BuildingsView {
     for (const k in this.sets) for (const l of this.sets[k]) l.n = 0;
     const draw = (b, rise, tilt, sink) => {
       const y = this.baseY(b); this.sph.center.set(b.x, y + 2, b.z); this.sph.radius = b.def.radius > 7 ? 13 : 9; b.vis = this.fr.intersectsSphere(this.sph); if (!b.vis) return;
-      const f = this.faction[b.owner]; if (!f) return; const d = camera.position.distanceTo(this.sph.center), l = this.set(f, b.kind, b.lv)[d < 108 ? 0 : d < 165 ? 1 : 2]; if (l.n >= CAP) return;
+      const f = b.f || this.faction[b.owner]; if (!f) return; const d = camera.position.distanceTo(this.sph.center), l = this.set(f, b.kind, b.lv)[d < 108 ? 0 : d < 165 ? 1 : 2]; if (l.n >= CAP) return;
       this.q.setFromAxisAngle(this.p.set(1, 0, 0.6).normalize(), tilt); if (b.def.coast) this.q.multiply(this.q2.setFromAxisAngle(this.up, (b.yaw ??= seaDir(b.x, b.z)))); this.M.compose(this.p.set(b.x, y - sink, b.z), this.q, this.s.set(b.small ? 0.625 : 1, rise, b.small ? 0.625 : 1)); l.body.setMatrixAt(l.n, this.M);
       const col = this.units.colors[b.owner]; if (col) l.body.setColorAt(l.n, col);
       if (l.head) { this.q.setFromAxisAngle(this.up, b.th || 0); this.M.compose(this.p.set(b.x, y - sink + l.y * rise - (b.def.popup ? (1 - (b.up ?? 1)) * 3.05 : 0), b.z), this.q, this.s.set(1, rise, 1)); l.head.setMatrixAt(l.n, this.M); if (col) l.head.setColorAt(l.n, col); b.view = b.view || { m: new THREE.Vector3(), kick: 0 }; b.view.m.set(...l.muz).applyMatrix4(this.M); }

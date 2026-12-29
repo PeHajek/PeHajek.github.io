@@ -6,6 +6,7 @@ import { learn, usePower, strike, tunnels } from './traits.js';
 import { build, train, research, repair, sell, placeCheck, upgrade } from './economy.js';
 import { cellAt } from './fog.js';
 import { seizable } from './elite.js';
+import { hackable } from './raiders.js';
 import { isField } from './airfield.js';
 import { WELL } from './wells.js';
 import { LAND, shore, seaDir } from './map.js';
@@ -20,7 +21,7 @@ const LEVEL = {
 // Jaké jednotky má která frakce ráda
 const TASTE = {
   unie: { strelec: 1.2, raketak: 1.4, dzip: 1.1, tank: 2, tank2: 1.6, protiletadlo: 0.4, vrtulnik: 1.7, zvlastni: 2 },
-  dynastie: { strelec: 2, raketak: 1.6, dzip: 0.8, tank: 4.2, protiletadlo: 0.4, vrtulnik: 0.4, zvlastni: 1.5 },
+  dynastie: { strelec: 2, raketak: 1.6, dzip: 0.8, tank: 4.2, protiletadlo: 0.4, vrtulnik: 0.4, stihac: 0.5, zvlastni: 1.5 },
   duna: { strelec: 1.4, raketak: 2.4, dzip: 2.4, tank: 1.7, tank2: 1.5, protiletadlo: 0.4, vrtulnik: 0.6, zvlastni: 2.6 },
   imperium: { strelec: 2.4, raketak: 2, dzip: 0.8, tank: 4, protiletadlo: 0.5, vrtulnik: 0.5, zvlastni: 0.8 },
 };
@@ -42,14 +43,14 @@ export class Bot {
     const c = LEVEL[difficulty] || LEVEL.stredni; this.slot = slot; this.difficulty = difficulty; this.extra = extra;
     this.cfg = { ...c, factories: c.factories + extra, harvesters: c.harvesters + extra, dozers: c.dozers + extra, towers: c.towers + extra, wave: c.wave + extra * (c.top ? 1 : 2), grow: c.top ? c.grow : c.grow + extra, top: (c.top || 24) + (c.top ? extra * 2 : 0), most: (c.most || Infinity) + extra * 6, guard: c.guard + extra * 3, fleet: c.fleet + extra * 2 }; this.wait = wait ?? this.cfg.wait + extra * 45;
     this.startAt = null; this.next = 0; this.waves = 0; this.strike = new Set(); this.squad = new Set();
-    this.fronts = []; this.saw = { pechota: 0, lehke: 0, tezke: 0, vzduch: 0, lod: 0, ponorka: 0 }; this.dry = 0; this.nextShip = 0; this.nextPower = 0; this.calmTill = 0; this.dug = []; this.nextOil = 0; this.nextWave = 0; this.guards = new Set();
+    this.fronts = []; this.saw = { pechota: 0, lehke: 0, tezke: 0, vzduch: 0, lod: 0, ponorka: 0 }; this.dry = 0; this.nextShip = 0; this.nextPower = 0; this.calmTill = 0; this.nextOil = 0; this.nextWave = 0; this.guards = new Set();
   }
   save() {
     const { slot, difficulty, extra, wait, startAt, next, waves, saw, nextPower, calmTill, dry, nextShip, nextOil, nextWave } = this;
-    return { slot, difficulty, extra, wait, startAt, next, waves, saw, nextPower, calmTill, dry, nextShip, nextOil, nextWave, strike: [...this.strike], squad: [...this.squad], dug: this.dug, fronts: this.fronts.map((f) => ({ ...f, ids: [...f.ids] })) };
+    return { slot, difficulty, extra, wait, startAt, next, waves, saw, nextPower, calmTill, dry, nextShip, nextOil, nextWave, strike: [...this.strike], squad: [...this.squad], fronts: this.fronts.map((f) => ({ ...f, ids: [...f.ids] })) };
   }
   static load(d) {
-    const b = new Bot(d.slot, d.difficulty, d.wait, d.extra); Object.assign(b, { startAt: d.startAt, next: d.next, waves: d.waves, saw: { ...b.saw, ...d.saw }, dry: d.dry || 0, nextShip: d.nextShip || 0, nextOil: d.nextOil || 0, nextWave: d.nextWave || 0, nextPower: d.nextPower || 0, calmTill: d.calmTill || 0, dug: d.dug || [], strike: new Set(d.strike), squad: new Set(d.squad), fronts: d.fronts.map((f) => ({ ...f, ids: new Set(f.ids) })) });
+    const b = new Bot(d.slot, d.difficulty, d.wait, d.extra); Object.assign(b, { startAt: d.startAt, next: d.next, waves: d.waves, saw: { ...b.saw, ...d.saw }, dry: d.dry || 0, nextShip: d.nextShip || 0, nextOil: d.nextOil || 0, nextWave: d.nextWave || 0, nextPower: d.nextPower || 0, calmTill: d.calmTill || 0, strike: new Set(d.strike), squad: new Set(d.squad), fronts: d.fronts.map((f) => ({ ...f, ids: new Set(f.ids) })) });
     return b;
   }
 
@@ -124,8 +125,10 @@ export class Bot {
     if (lab && n < (this.cfg.adapt > 1 ? 2 : 1) && army.length >= (T.seize ? 8 : 9) && me.money > T.cost + (hoard ? 0 : 500) && (hoard || !saving)) train(world, lab, top);
     // Karel: jeden, u těžkého počítače dva
     const K = me.faction === 'duna' && UNITS.karel_duna; if (K && !broke && !saving && !hoard && has(own) && this.cfg.adapt && army.length >= 8 && me.money > K.cost + 400 && blds.some((b) => b.kind === K.needs && b.prog >= 1) && owned(world, this.slot, 'karel_duna') < (this.cfg.adapt > 1 ? 2 : 1)) { const b = blds.find((q) => q.kind === K.from && q.prog >= 1 && q.queue.length < 2); if (b) train(world, b, 'karel_duna'); }
+    // Hacker: jeden, když je s kým ho poslat
+    const H = me.faction === 'dynastie' && UNITS.hacker_dynastie; if (H && !broke && !saving && !hoard && has(own) && this.cfg.adapt && army.length >= 10 && me.money > H.cost + 700 && !owned(world, this.slot, 'hacker_dynastie')) { const b = blds.find((q) => q.kind === H.from && q.prog >= 1 && q.queue.length < 2); if (b) train(world, b, 'hacker_dynastie'); }
     // Overloadu přikoupí kulomet, jakmile na něj má
-    const big = !broke && me.money > 1500 && army.filter((u) => u.def.mg && !u.mg); if (big?.length) buyMg(world, big);
+    const big = !broke && me.money > 1500 && army.filter((u) => u.def.mg && !u.mg && !u.mi); if (big?.length) buyMg(world, big);
     const ship = !broke && !saving && this.shipyard(world, me, army, fleet, blds); // na loď chvíli šetří
     if (army.length < this.cfg.most) if (broke ? me.money > BUILDINGS.zpracovna.cost + 300 || army.length < 2 : (!saving || army.length < 4) && !ship && !hoard) this.recruit(world, me, army, blds);
   }
@@ -155,7 +158,7 @@ export class Bot {
   recruit(world, me, army, blds) {
     const s = this.saw, a = this.cfg.adapt, sum = s.pechota + s.lehke + s.tezke + 1, w = { ...TASTE[me.faction] };
     w.raketak *= 1 + (a * 1.6 * s.tezke) / sum; w.dzip *= 1 + (a * 1.8 * s.pechota) / sum; for (const k of ['tank', 'tank2']) if (w[k]) w[k] *= 1 + (a * 0.9 * s.lehke) / sum;
-    if (s.vzduch >= 1) w.protiletadlo += s.vzduch * 0.7 * Math.max(0.5, a); if (s.lod >= 1) w.vrtulnik += s.lod * 0.5 * a;
+    if (s.vzduch >= 1) { w.protiletadlo += s.vzduch * 0.7 * Math.max(0.5, a); if (w.stihac) w.stihac += s.vzduch * 0.35 * a; } if (s.lod >= 1) w.vrtulnik += s.lod * 0.5 * a;
     const n = {}; for (const u of army) n[u.def.role] = (n[u.def.role] || 0) + 1;
     for (const b of blds) for (const q of b.queue) { const r = UNITS[q.type].role; n[r] = (n[r] || 0) + 1; }
     const open = (r) => { const q = UNITS[typeOf(me.faction, r)].needs; return !q || blds.some((b) => b.kind === q && b.prog >= 1); };
@@ -212,7 +215,7 @@ export class Bot {
     // Cíle, na kterých se výbuchy nejvíc vyplatí
     const slow = foes.filter((u) => !u.def.air && u.v < 5), hit = cluster([...slow, ...forts.filter((b) => world.sees(me.team, b.x, b.z))], 14);
     for (const k of ['nalet', 'palba']) if (ready(k) && hit && hit.v > 2200) { usePower(world, me, k, hit.x, hit.z); return; }
-    if (ready('boure')) { const c = cluster(foes.filter((u) => u.def.damage && !u.def.air), 20); if (c && c.n >= 5 && (front ? D(c, front) < 60 : home && D(c, home) < 60)) { usePower(world, me, 'boure', c.x, c.z); return; } }
+    if (ready('boure')) { const c = cluster([...foes.filter((u) => u.def.damage), ...forts.filter((b) => b.def.range && world.sees(me.team, b.x, b.z))], 20); if (c && c.n >= 4 && (front ? D(c, front) < 60 : home && D(c, home) < 60)) { usePower(world, me, 'boure', c.x, c.z); return; } }
     for (const k of ['posily', 'prepad', 'drony']) if (ready(k) && front && usePower(world, me, k, front.x, front.z)) return;
     if (ready('oprava')) { const c = cluster(army.filter((u) => u.hp < u.def.hp * 0.6), 15); if (c && c.n >= 4) { usePower(world, me, 'oprava', c.x, c.z); return; } }
     if (ready('pruzkum') && forts.length && world.random() < 0.3) { const b = forts[Math.floor(world.random() * forts.length)]; usePower(world, me, 'pruzkum', b.x, b.z); }
@@ -222,8 +225,6 @@ export class Bot {
 
   // ---- Jednotky se schopností ----
   special(world, me, army, blds, foes, units) {
-    // Pěšáci, které vyvezl vrták, hned útočí.
-    this.dug = this.dug.filter((id) => { if (!world.units.has(id)) return units.some((u) => u.load.some((q) => q.id === id)); this.strike.add(id); return false; });
     this.elite(world, me, blds, foes, units);
     const l = units.filter((u) => u.def.skill && !u.under && !u.cast); if (!l.length) return;
     const home = blds[0], ground = army.filter((u) => !u.def.air), out = ground.filter((u) => this.strike.has(u.id)), busy = ground.filter((u) => u.target), front = busy.length >= 3 ? middle(busy) : out.length >= 4 ? middle(out) : null, forts = world.forts(me.team);
@@ -236,13 +237,11 @@ export class Bot {
         if (can && n >= 2.5 && (busy.some((q) => D(q, u) < 40) || u.hp < u.def.hp * 0.7)) { useSkill(world, u); continue; }
         // Drží se kousek za frontou, vybitý se vrací dál od střelby.
         if (front) { const to = home || front, d = D(front, to) || 1, k = can ? -3 : 26; go(u, { x: front.x + ((to.x - front.x) / d) * k, z: front.z + ((to.z - front.z) / d) * k }); } else if (home) go(u, { x: home.x - Math.sign(home.x) * 12, z: home.z - Math.sign(home.z) * 12 });
-      } else if (u.def.skill === 'podkop') {
-        if (!home) continue; if (D(u, home) > 45) { go(u, { x: home.x - Math.sign(home.x) * 12, z: home.z - Math.sign(home.z) * 12 }); continue; } if (!can || world.time < this.startAt || !forts.length) continue;
-        const crew = army.filter((q) => q.def.walk && !this.strike.has(q.id) && !this.squad.has(q.id) && !q.def.max && !q.target && D(q, home) < 70), near = crew.filter((q) => D(q, u) < S.r - 1); if (near.length < 4) { const come = crew.filter((q) => q.order.k === 'idle' && D(q, u) >= S.r - 2).slice(0, 5); if (crew.length >= 4 && come.length) world.order(come, { k: 'move', x: u.x + 3, z: u.z + 3 }); continue; }
-        // Vyjede u náhodné cizí budovy na straně, kde je nejdál k věžím.
-        const soft = forts.filter((b) => b.def.armor !== 'vez'), b = (soft.length ? soft : forts)[Math.floor(world.random() * (soft.length || forts.length))], guns = forts.filter((q) => q.def.range); let best = null, bv = -1;
-        for (let i = 0; i < 12; i++) { const p = { x: b.x + Math.sin(i * 0.5236) * (b.def.radius + 9), z: b.z + Math.cos(i * 0.5236) * (b.def.radius + 9) }; if (world.map.isBlocked(p.x, p.z)) continue; const v = Math.min(60, ...guns.map((g) => D(g, p))); if (v > bv) { bv = v; best = p; } }
-        if (best && useSkill(world, u, best.x, best.z)) this.dug.push(...u.load.map((q) => q.id));
+      } else if (u.def.skill === 'naloz') {
+        // Výbušný vůz vyrazí na nejdražší shluk nepřátel, jinak čeká za armádou.
+        if (u.order.k === 'attack') continue; const c = cluster([...foes.filter((e) => !e.def.air && !e.def.sea && D(e, u) < 80), ...forts.filter((b) => D(b, u) < 80 && world.units.has(b.id))], 9);
+        const t = c && c.v >= 900 && (front || (home && D(c, home) < 60)) && nearest([...foes.filter((e) => !e.def.air && !e.def.sea), ...forts.filter((b) => world.units.has(b.id))], c); if (t) { world.order([u], { k: 'attack', t: t.id }); continue; }
+        const to = home || front; if (front && to) { const d = D(front, to) || 1; go(u, { x: front.x + ((to.x - front.x) / d) * 14, z: front.z + ((to.z - front.z) / d) * 14 }); } else if (home) go(u, { x: home.x - Math.sign(home.x) * 12, z: home.z - Math.sign(home.z) * 12 });
       } else {
         const W = world.wrecks.filter((q) => !q.used && (!home || D(q, home) < 130)); let best = null, bd = Infinity;
         for (const a of W) { const g = W.filter((q) => D(q, a) < 12); if (g.length < S.need || foes.some((e) => e.def.damage && D(e, a) < 36)) continue; const d = D(a, u); if (d < bd) { bd = d; best = middle(g); } }
@@ -254,7 +253,13 @@ export class Bot {
   // Bombardér lítá na budovy, kde je nejmíň protiletadlové obrany; pirát číhá na drahá vozidla.
   elite(world, me, blds, foes, units) {
     const home = blds[0], own = units.filter((u) => u.order.k === 'idle' && !u.target);
-    for (const u of own.filter((q) => q.def.glide)) {
+    // Stíhačky: nejdřív cizí letadla, jinak doprovod útoku. Bez práce se samy vrátí na letiště.
+    const jets = own.filter((u) => u.def.jet && u.hp > u.def.hp * 0.5); if (jets.length) {
+      const sky = nearest(foes.filter((e) => e.def.air && !e.land), jets[0]), out = units.filter((q) => this.strike.has(q.id) && q.target), to = sky && D(sky, jets[0]) < 150 ? sky : jets.length > 1 && out.length >= 4 ? middle(out) : null;
+      if (to) world.order(jets, { k: 'amove', x: to.x, z: to.z });
+    }
+    this.hack(world, blds, foes, units);
+    for (const u of own.filter((q) => q.def.glide && !q.def.jet)) {
       if (!home) break; const fit = u.hp > u.def.hp * 0.65 && world.time >= this.startAt; let best = null, bv = 0;
       if (fit) for (const b of world.forts(me.team)) { if (!world.units.has(b.id)) continue; const aa = foes.filter((e) => D(e, b) < 34 && ['protiletadlo', 'raketak'].includes(e.def.role)).length + world.forts(me.team).filter((q) => antiAir(q.def) && D(q, b) < 36).length * 2.5, v = b.def.cost / (900 + D(b, u) * 6) / (1 + aa); if (v > bv) { bv = v; best = b; } }
       if (best && bv > 0.12) world.order([u], { k: 'attack', t: best.id }); else if (!u.pad && D(u.anchor, home) > 40) world.order([u], { k: 'move', x: home.x - Math.sign(home.x) * 12, z: home.z - Math.sign(home.z) * 12 });
@@ -264,6 +269,16 @@ export class Bot {
       if (best) { world.order([u], { k: 'attack', t: best.id, drv: 1 }); continue; } if (!home) continue;
       const out = units.filter((q) => this.strike.has(q.id) && !q.def.air && q.target), front = out.length >= 4 ? middle(out) : null, d = front && (D(front, home) || 1), to = front ? { x: front.x + ((home.x - front.x) / d) * 14, z: front.z + ((home.z - front.z) / d) * 14 } : { x: home.x - Math.sign(home.x) * 14, z: home.z - Math.sign(home.z) * 14 }; if (D(u, to) > 12) world.order([u], { k: 'move', x: to.x, z: to.z });
     }
+  }
+
+  // Hacker drží krok s útokem a ovládne drahou budovu, u které zrovna nikdo nehlídá.
+  hack(world, blds, foes, units) {
+    const u = units.find((q) => q.def.hack && q.order.k !== 'hack'), home = blds[0]; if (!u || !home) return; const forts = world.forts(u.team).map((b) => world.units.get(b.id)).filter((b) => hackable(u, b));
+    const danger = (p) => foes.filter((e) => e.def.damage && D(e, p) < 26).length + forts.filter((b) => b.def.range && D(b, p) < 34 && b.id !== p.id).length * 2;
+    let best = null, bv = 0; for (const b of forts) { if (D(b, u) > 70 || danger(b) > 1) continue; const v = b.def.cost / (20 + D(b, u)); if (v > bv) { bv = v; best = b; } }
+    if (best) return world.order([u], { k: 'attack', t: best.id });
+    const out = units.filter((q) => this.strike.has(q.id) && !q.def.air && q.target), front = out.length >= 4 ? middle(out) : null, d = front && (D(front, home) || 1), to = front ? { x: front.x + ((home.x - front.x) / d) * 22, z: front.z + ((home.z - front.z) / d) * 22 } : { x: home.x - Math.sign(home.x) * 12, z: home.z - Math.sign(home.z) * 14 };
+    if (D(u, to) > 14 && (u.order.k === 'idle' || D(u.order, to) > 16)) world.order([u], { k: 'move', x: to.x, z: to.z });
   }
 
   // ---- Boj ----

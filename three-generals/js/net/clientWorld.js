@@ -1,7 +1,7 @@
 // Obraz bitvy u klienta. Mezi snímky od hostitele pohyb plynule dopočítává.
-import { UNITS, UNIT_KEYS, BUILDINGS, BUILDING_KEYS, defOf } from '../sim/data.js';
+import { UNITS, UNIT_KEYS, BUILDINGS, BUILDING_KEYS, WRECK, defOf } from '../sim/data.js';
 import { wrap } from '../sim/world.js';
-import { unpackWreck } from './snapshot.js';
+import { unpackWreck, FKEYS } from './snapshot.js';
 import { FOG_N, reveal, unpackGrid } from '../sim/fog.js';
 
 const lerpA = (a, b, k) => a + wrap(b - a) * k;
@@ -34,10 +34,11 @@ export class ClientWorld {
     for (const a of s.u || []) { const u = this.units.get(a[0]); if (u) { Object.assign(u, flags(a[6])); this.push(u, a, s.t); } }
     for (const id of s.d || []) { const u = this.units.get(id); if (u) u.gone = s.t; }
     for (const a of s.ba || []) {
-      const kind = BUILDING_KEYS[a[6]], lv = a[4] & 256 ? 2 : 1, small = a[4] & 512 ? 1 : 0, def = defOf(this.factions[a[5]], kind, lv, small);
-      this.blds.set(a[0], { id: a[0], b: true, kind, def, lv, small, owner: a[5], st: a[4] & 127, stun: !!(a[4] & 128), x: a[7] / 10, z: a[8] / 10, hp: a[1], maxHp: def.hp, prog: a[2] / 100, th: a[3] / 100, tw: a[3] / 100, gone: 0 });
+      const kind = BUILDING_KEYS[a[6]], lv = a[4] & 256 ? 2 : 1, small = a[4] & 512 ? 1 : 0, f = FKEYS[a[9]], def = defOf(f || this.factions[a[5]], kind, lv, small);
+      this.blds.set(a[0], { id: a[0], b: true, kind, f, def, lv, small, owner: a[5], st: a[4] & 127, stun: !!(a[4] & 128), x: a[7] / 10, z: a[8] / 10, hp: a[1], maxHp: def.hp, prog: a[2] / 100, th: a[3] / 100, tw: a[3] / 100, gone: 0 });
     }
-    for (const a of s.bu || []) { const b = this.blds.get(a[0]); if (b) { b.hp = a[1]; if (a[2] / 100 > b.prog) b.busy = now; b.prog = a[2] / 100; b.tw = a[3] / 100; b.st = a[4] & 127; b.stun = !!(a[4] & 128); if (a[4] & 256 && b.lv === 1) { b.lv = 2; b.def = defOf(this.factions[b.owner], b.kind, 2); b.maxHp = b.def.hp; b.rose = now; } } }
+    for (const [id, o, f] of s.bo || []) { const b = this.blds.get(id); if (b) { b.owner = o; b.f = FKEYS[f]; b.def = defOf(b.f || this.factions[o], b.kind, b.lv, b.small); } } // ovládl ji hacker; vzhled zůstává
+    for (const a of s.bu || []) { const b = this.blds.get(a[0]); if (b) { b.hp = a[1]; if (a[2] / 100 > b.prog) b.busy = now; b.prog = a[2] / 100; b.tw = a[3] / 100; b.st = a[4] & 127; b.stun = !!(a[4] & 128); if (a[4] & 256 && b.lv === 1) { b.lv = 2; b.def = defOf(b.f || this.factions[b.owner], b.kind, 2); b.maxHp = b.def.hp; b.rose = now; } } }
     for (const id of s.bd || []) { const b = this.blds.get(id); if (b) b.gone = s.t; }
     for (const [id, v] of s.dp || []) this.deposits.set(id, v); for (const [id, owner, by, k] of s.wl || []) this.wells.set(id, { owner, by, k: k / 40 });
     if (s.me) this.me = s.me; if (s.g) this.g = s.g;
@@ -88,11 +89,12 @@ export class ClientWorld {
     for (const b of this.blds.values()) { if (b.gone && t >= b.gone) { this.blds.delete(b.id); this.razed.set(b.id, b); } else b.th += wrap(b.tw - b.th) * Math.min(1, dt / 90); }
     while (this.queue.length && this.queue[0].t <= t) {
       const { e } = this.queue.shift();
-      if (e[0] === 'k') { const w = unpackWreck(e, 1); if (!UNITS[w.type].walk && !UNITS[w.type].sea) this.wrecks.push(w); }
+      if (e[0] === 'k') { const w = unpackWreck(e, 1); if (!UNITS[w.type].walk && !UNITS[w.type].sea && !UNITS[w.type].boom) this.wrecks.push(w); }
       if (e[0] === 'r' && !e[5]) this.rubble.push({ x: e[3] / 10, z: e[4] / 10, size: BUILDINGS[BUILDING_KEYS[e[2]]].size });
       if (e[0] === 'f') { const S = new Set(e[3]); this.wrecks = this.wrecks.filter((w) => !S.has(w.id)); this.version++; }
       if (!skip) this.events.push(e);
     }
+    if (this.wrecks.some((w) => t > (w.at + WRECK) * 1000)) { this.wrecks = this.wrecks.filter((w) => { const old = t > (w.at + WRECK) * 1000; if (old && !skip) this.events.push(['u', w.x, w.z]); return !old; }); this.version++; } // starý vrak zmizí
     if (this.overAt && t >= this.overAt.t) this.over = this.overAt.over;
   }
 
@@ -100,7 +102,7 @@ export class ClientWorld {
   updateFog(now, mates, all) {
     const f = this.fog; if (!f || now < f.next) return; f.next = now + 160; f.version++;
     if (all) { f.now.fill(1); f.seen.fill(1); return; }
-    const own = []; for (const u of this.units.values()) if (mates.has(u.owner) && !u.empty && !(u.fl & 512)) own.push(u); for (const b of this.blds.values()) if (mates.has(b.owner) && !b.gone) own.push(b);
+    const own = []; for (const u of this.units.values()) if (mates.has(u.owner) && !u.empty) own.push(u); for (const b of this.blds.values()) if (mates.has(b.owner) && !b.gone) own.push(b);
     for (const [x, z, sight, until] of this.g.ey) if (until > this.lastT) own.push({ x, z, def: { sight } }); // letecký průzkum
     reveal(f.now, own); for (let i = 0; i < f.now.length; i++) if (f.now[i]) f.seen[i] = 1;
   }

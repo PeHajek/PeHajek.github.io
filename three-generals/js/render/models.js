@@ -7,7 +7,7 @@ import { shared } from './warfog.js';
 const TEAM = 'team';
 // Povrchy podle barvy: [drsnost, kovovost, vlastní světlo]
 const SURFACE = {}; const surf = (v, ...c) => c.forEach((k) => (SURFACE[k] = v));
-surf([0.4, 0, 0.75], '#7fdcff', '#ffcf5a', '#58e0d6', '#5fd0ff', '#fff3c4'); surf([0.4, 0, 2.2], '#ff3b30', '#ff5a3c'); surf([0.15, 0.3, 0.1], '#5fd6e8');
+surf([0.4, 0, 0.75], '#7fdcff', '#ffcf5a', '#58e0d6', '#5fd0ff', '#fff3c4'); surf([0.4, 0, 2.2], '#ff3b30', '#ff5a3c'); surf([0.4, 0, 1.3], '#5dffa0'); surf([0.15, 0.3, 0.1], '#5fd6e8');
 surf([0.07, 0.75, 0], '#1d2a30', '#58d8cf'); surf([0.92, 0, 0], '#23262a', '#2a2521', '#1c1d1f'); surf([0.36, 0.8, 0], '#9fb0c2', '#7b7f86', '#55585e', '#aab6c4', '#a9b7c6', '#8d9196', '#2c3034'); surf([0.3, 0.9, 0], '#d9a934'); surf([0.5, 0.5, 0], '#39434f', '#1d211f', '#1b1c1f', '#26282c', '#303237', '#7a5426');
 surf([0.7, -1, 0], '#b89a66', '#a88a58'); // záporná kovovost = pouštní maskování (skvrny dokreslí grafická karta)
 const PAINT = [0.52, 0.12, 0], TEAMS = [0.4, 0.08, 0];
@@ -110,7 +110,7 @@ const part = new Map(), LODS = [[0, 0], [0, 0.5], [1, 1], [2, 1]];
 export function prepare(type) {
   if (ready.has(type)) return true; let q = part.get(type); if (!q) part.set(type, (q = { lods: [], raw: null, hull: null })); const i = q.lods.length;
   if (!q.raw) { setDetail(LODS[i][1], i); q.raw = MODELS[type](LODS[i][0]); if (!i) return false; }
-  const m = q.raw, far = m.spin || m.sea ? 50 : 0; if (!q.hull) { q.hull = m.hull.build(far); if (!i) return false; }
+  const m = q.raw, far = m.spin || m.sea || m.fly ? 50 : 0; if (!q.hull) { q.hull = m.hull.build(far); if (!i) return false; }
   q.lods.push({ hull: q.hull, turret: m.turret.build(far || m.at[1]), top: m.top?.build(m.at[1] + m.topAt[1]), topAt: m.topAt, at: m.at, muzzle: m.muzzle, spin: !!m.spin }); q.raw = q.hull = null; if (i < 3) return false;
   const lods = q.lods, box = (lods[2].hull.computeBoundingBox(), lods[2].hull.boundingBox); part.delete(type); ready.set(type, { lods, at: lods[0].at, topAt: lods[0].topAt, muzzle: lods[0].muzzle, spin: lods[0].spin, half: [box.max.x, box.max.z] }); return true;
 }
