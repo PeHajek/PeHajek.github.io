@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.8.0 (chat mezi hráči a nové ponorky pod hladinou; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.9.0 (nové hladké modely všech jednotek u všech frakcí; na webu je zatím 0.8.0), větev `three-generals`.
 
 ```
 Etapa 5  [##############------]  72 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
@@ -177,6 +177,7 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 39. Volba peněz na začátku hry (přání hráčů)
 - [x] 40. Nové modely ponorek a plavba pod hladinou (přání hráčů)
 - [x] 41. Chat všem, spojencům nebo jednomu hráči (přání hráčů)
+- [x] 42. Nové hladké modely všech jednotek u všech frakcí místo hranatých (přání hráčů)
 
 Procenta: hotovo 28 z 39 úkolů. Dva úkoly s hudbou se škrtly, čtyři z přání hráčů přibyly.
 
@@ -224,6 +225,7 @@ Procenta: hotovo 28 z 39 úkolů. Dva úkoly s hudbou se škrtly, čtyři z př�
 - **Lodní protitahy:** velká loď ostřeluje budovy a jednotky z moře, ponorka potápí lodě a přístavy, hlídkový člun najde a potopí ponorky. Ponorku pod hladinou odhalí jen člun, ponorka a přístav. Na velké lodě platí i vrtulníky.
 - **Počítač a lodě:** přístav staví podle obtížnosti od 4 až 9 minut a jen s dost velkou pozemní armádou, na lodě šetří mimo ni. Má nejvýš 3, 6 nebo 9 lodí.
 - **Výuka odložena** (29. 12. 2026): zadavatel ji zatím nechce, úkoly 10 až 13 se nedělají, dokud si o ně neřekne.
+- **Modely jednotek** (od 0.9.0): oblé tvary z `js/render/shape.js` (zaoblené desky, odlitky, trubky, soustružené díly), jednotky v `tanks.js`, `cars.js`, `air.js`, `infantry.js`, `ships.js` a `subs.js`. Zblízka 4 až 22 tisíc trojúhelníků, z dálky stovky. Modely se připravují předem ve volných chvílích. Bitva se 190 jednotkami drží 60 sn./s, bez omezení asi 66 až 70 (dřív 83).
 - **Chat** (`js/ui/chat.js`): všem, spojencům, nebo jednomu hráči. Zprávy rozesílá hostitel a pošle je jen příjemcům, neukládají se. Neplatný nebo odpojený příjemce znamená, že se zpráva zahodí, nikdy se z ní nestane zpráva všem. Nejvýš 200 znaků a 5 zpráv za 5 sekund. Po návratu do hry přijdou starší zprávy, neveřejné jen tomu, kdo je už dostal.
 - **Hudba nebude** (29. 12. 2026): zadavatel ji nechce, úkoly 17 a 18 jsou zrušené.
 - **Hlášky** (`js/ui/voice.js`) říká český hlas, který je součástí počítače (na Macu Zuzana). Nic se nestahuje a hlasy z internetu se nepoužijí. Bez českého hlasu hra mlčí a zůstávají psaná hlášení. Hlasatel má přednost před jednotkami a zprávy se neopakují příliš často. Automatické testy mají hlášky vypnuté, aby nemluvily nahlas.

@@ -1,10 +1,14 @@
 // Vykreslení jednotek: jedna dávka na typ a úroveň detailů, takže zvládne stovky tanků.
 import * as THREE from 'three';
-import { ALTITUDE, UNITS } from '../sim/data.js';
+import { ALTITUDE, ROLES, UNITS, typeOf } from '../sim/data.js';
 import { fogged, shared, SUBS } from './warfog.js';
-import { buildModel, teamMaterial } from './models.js';
+import { buildModel, teamMaterial, warmModels } from './models.js';
 import './ships.js';
 import './subs.js';
+import './tanks.js';
+import './cars.js';
+import './air.js';
+import './infantry.js';
 import { WATER_Y } from '../sim/map.js';
 import { tex } from './textures.js';
 
@@ -56,7 +60,7 @@ export class UnitsView {
 
   // Výška letu plynule sleduje terén, aby vrtulník neposkakoval přes skály.
   flightY(u, ground = this.map.heightAt(u.x, u.z)) { const v = u.view, want = Math.max(0, ground) * 0.75 + ALTITUDE; if (!v) return want; v.fy = v.fy === undefined ? want : v.fy + (want - v.fy) * 0.05; return v.fy + Math.sin(this.time * 1.7 + u.id) * 0.25; }
-  setPlayers(players) { this.sinking = []; this.colors = {}; for (const p of players) this.colors[p.slot] = new THREE.Color(p.color); }
+  setPlayers(players) { this.sinking = []; this.colors = {}; for (const p of players) this.colors[p.slot] = new THREE.Color(p.color); warmModels([...new Set(players.map((p) => p.faction))].filter(Boolean).flatMap((f) => ROLES.map((r) => typeOf(f, r))).filter((t) => !this.models[t])); }
   // Jak hluboko pluje ponorka: skrytá celá pod hladinou (kouká jen periskop), po výstřelu se zvedne tak, že vyčnívá vršek věže. U břehu výš, ať nedře o dno.
   dive(u, hid) { return Math.min(1.5 + hid * 1.4, Math.max(0.9, WATER_Y - this.map.heightAt(u.x, u.z) - 1.05)); }
   // Loď se houpe na vlnách a v zatáčce se naklání, ponorka se noří.
@@ -92,7 +96,7 @@ export class UnitsView {
       const model = this.model(u.type); this.sph.center.set(u.x, y + 1, u.z); v.y = y;
       const vis = (v.vis = this.frustum.intersectsSphere(this.sph));
       if (!vis && v.kick === 0) continue;
-      const dist = cp.distanceTo(this.sph.center), lod = dist < 56 ? 0 : dist < 100 ? 1 : dist < 135 ? 2 : 3, d = model.draw[lod], n = d.n, base = this.colors[u.owner], col = base && v.hid > 0.02 && !sea ? this.sand.copy(base).lerp(this.sandy, v.hid * 0.65) : base;
+      const dist = cp.distanceTo(this.sph.center), lod = dist < 52 ? 0 : dist < 92 ? 1 : dist < 130 ? 2 : 3, d = model.draw[lod], n = d.n, base = this.colors[u.owner], col = base && v.hid > 0.02 && !sea ? this.sand.copy(base).lerp(this.sandy, v.hid * 0.65) : base;
       // korba
       const M = this.basis(u.h, v.up); M.setPosition(u.x, y, u.z);
       this.p.fromArray(model.at).applyMatrix4(M); if (n < CAP) { d.hull.setMatrixAt(n, M); v.roll = (v.roll || 0) + (air ? 1 : u.speed) * dt; d.anim.array[n] = u.def.walk ? (u.speed > 0.6 ? v.step : 0) : v.roll; }
