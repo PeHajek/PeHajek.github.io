@@ -145,10 +145,10 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 7. Volba kvality obrazu a plynulost
 - [x] 8. Zkoušky s 1, 2 a 3 okny
 - [x] 9. Zápis do plánu a uložení
-- [ ] 10. Výuka: pohyb a boj
-- [ ] 11. Výuka: stavění a těžba
-- [ ] 12. Výuka: schopnosti velitele
-- [ ] 13. Rady během první bitvy
+- [ ] 10. Výuka: pohyb a boj (odloženo)
+- [ ] 11. Výuka: stavění a těžba (odloženo)
+- [ ] 12. Výuka: schopnosti velitele (odloženo)
+- [ ] 13. Rady během první bitvy (odloženo)
 - [ ] 14. Hlášky jednotek při výběru a rozkazu
 - [ ] 15. Hlášky o útoku, stavbě a výrobě
 - [ ] 16. Rozdílné hlasy frakcí
@@ -216,6 +216,7 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - **Přístav** stojí na břehu (kus na souši, kus ve vodě), staví a opravuje lodě. Klávesy: E a L přístav, T a 9 člun, 0 ponorka, L velká loď.
 - **Lodní protitahy:** velká loď ostřeluje budovy a jednotky z moře, ponorka potápí lodě a přístavy, hlídkový člun najde a potopí ponorky. Ponorku pod hladinou odhalí jen člun, ponorka a přístav. Na velké lodě platí i vrtulníky.
 - **Počítač a lodě:** přístav staví podle obtížnosti od 4 až 9 minut a jen s dost velkou pozemní armádou, na lodě šetří mimo ni. Má nejvýš 3, 6 nebo 9 lodí.
+- **Výuka odložena** (29. 12. 2026): zadavatel ji zatím nechce, úkoly 10 až 13 se nedělají, dokud si o ně neřekne.
 
 ## Známé chyby a omezení
 
