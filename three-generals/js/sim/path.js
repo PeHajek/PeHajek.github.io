@@ -2,8 +2,9 @@
 import { N, CELL, HALF } from './map.js';
 
 export class Pathfinder {
-  constructor(map) {
-    this.nav = map.nav; this.blocked = map.blocked;
+  // sea = hledá cesty lodím po moři
+  constructor(map, sea = false) {
+    this.nav = sea ? map.seaNav : map.nav;
     const n = N * N;
     this.g = new Float32Array(n); this.stamp = new Uint32Array(n);
     this.closed = new Uint32Array(n); this.from = new Int32Array(n);

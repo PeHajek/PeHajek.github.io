@@ -28,7 +28,7 @@ const reach = (a, t) => (t.b ? edge(t, a.x, a.z) : dist(a, t));
 export class World {
   // players: [{ slot, team, faction }]
   constructor(map, players, seed = 1, fog = false) {
-    this.map = map.fork(); this.path = new Pathfinder(this.map);
+    this.map = map.fork(); this.path = new Pathfinder(this.map); this.seaPath = new Pathfinder(this.map, true);
     this.players = players.map((p) => ({ money: 0, income: 1, cap: ECONOMY.cap, tech: [], supply: 0, demand: 0, ratio: 1, earned: 0, out: false, lost: 0, kills: 0, razed: 0, made: 0, xp: 0, rank: 0, points: 0, powers: {}, ...p }));
     this.zones = []; this.eyes = []; this.strikes = []; this.blasts = []; this.tick = 0; // bouře, průzkum, ničivé zbraně a výbuchy na cestě
     // units = vše, na co jde mířit (jednotky i budovy); list = jen jednotky; blds = jen budovy
@@ -52,7 +52,7 @@ export class World {
   player(slot) { return this.players.find((p) => p.slot === slot); }
 
   spawn(type, owner, x, z, h = 0) {
-    const d = UNITS[type], p = d.air ? { x: clamp(x), z: clamp(z) } : this.path.nearestFree(x, z);
+    const d = UNITS[type], p = d.air ? { x: clamp(x), z: clamp(z) } : (d.sea ? this.seaPath : this.path).nearestFree(x, z);
     const u = {
       id: this.nextId++, type, def: d, owner, team: this.player(owner).team,
       x: p.x, z: p.z, h, th: h, v: 0, vx: 0, vz: 0, hp: d.hp,
@@ -75,7 +75,7 @@ export class World {
     this.units.set(b.id, b); this.blds.push(b); this.hadTeams.add(team); this.hadBase.add(team);
     this.map.setRect(at.i, at.j, def.size, 1);
     // Vlastní jednotky z místa stavby odjedou.
-    for (const u of this.list) if (!u.def.air && this.map.isBlocked(u.x, u.z) && !u.path) { const p = this.path.nearestFree(u.x, u.z); u.path = [p]; u.pi = 0; if (u.order.k === 'idle') u.anchor = p; }
+    for (const u of this.list) if (!u.def.air && this.map.isBlocked(u.x, u.z, u.def.sea) && !u.path) { const p = this.spot(u, u.x, u.z); u.path = [p]; u.pi = 0; if (u.order.k === 'idle') u.anchor = p; }
     return b;
   }
   removeBuilding(b, sold = false) {
@@ -127,7 +127,8 @@ export class World {
       for (const u of units) { u.order = { k: 'attack' }; u.target = cmd.t; u.path = null; u.chaseT = 0; }
       return;
     }
-    const slots = this.formation(units, cmd.x, cmd.z, cmd.wide);
+    // Lodě a pozemní jednotky se řadí zvlášť, každé tam, kam se dostanou.
+    const sea = units.filter((u) => u.def.sea), slots = !sea.length || sea.length === units.length ? this.formation(units, cmd.x, cmd.z, cmd.wide) : new Map([...this.formation(units.filter((u) => !u.def.sea), cmd.x, cmd.z, cmd.wide), ...this.formation(sea, cmd.x, cmd.z)]);
     units.forEach((u) => {
       const s = slots.get(u.id);
       u.order = { k: u.def.damage ? cmd.k : 'move', x: s.x, z: s.z };
@@ -145,7 +146,7 @@ export class World {
     for (const u of units) { cx += u.x; cz += u.z; }
     cx /= units.length; cz /= units.length;
     const a = Math.atan2(x - cx, z - cz), fx = Math.sin(a), fz = Math.cos(a);
-    const gap = Math.max(...units.map((u) => u.def.radius)) * 2 + 1, cols = wide ? Math.min(12, Math.ceil(units.length / 2)) : Math.max(1, Math.round(Math.sqrt(units.length * 1.7)));
+    const gap = Math.max(...units.map((u) => u.def.radius * (u.def.sea ? 1.4 : 1))) * 2 + 1, cols = wide ? Math.min(12, Math.ceil(units.length / 2)) : Math.max(1, Math.round(Math.sqrt(units.length * 1.7)));
     const byDepth = [...units].sort((p, q) => (q.x * fx + q.z * fz) - (p.x * fx + p.z * fz));
     const rows = Math.ceil(units.length / cols);
     for (let r = 0; r < rows; r++) {
@@ -159,9 +160,10 @@ export class World {
     return out;
   }
 
-  // Vrtulníky letí přímo a přes skály, ostatní hledají cestu.
-  spot(u, x, z) { return u.def.air ? { x: clamp(x), z: clamp(z) } : this.path.nearestFree(x, z); }
-  route(u, x, z) { u.path = u.def.air ? [this.spot(u, x, z)] : this.path.find(u.x, u.z, x, z); u.pi = 0; }
+  // Vrtulníky letí přímo a přes skály, lodě hledají cestu po moři a ostatní po souši.
+  way(u) { return u.def.sea ? this.seaPath : this.path; }
+  spot(u, x, z) { return u.def.air ? { x: clamp(x), z: clamp(z) } : this.way(u).nearestFree(x, z); }
+  route(u, x, z) { u.path = u.def.air ? [this.spot(u, x, z)] : this.way(u).find(u.x, u.z, x, z); u.pi = 0; }
 
   // ---- Jeden krok ----
   step() {
@@ -197,7 +199,7 @@ export class World {
     this.near(u.x, u.z, r, (e) => {
       if (!this.hostile(u, e) || !this.visible(u.team, e)) return;
       const d = dist(u, e), k = effect(u.def, e);
-      if (d > r || !k || d < (u.def.min || 0)) return;
+      if (d > r || !k || d < (u.def.min || 0) || (d > u.def.range && this.apart(u, e))) return;
       // Přednost mají blízké a poškozené cíle a ty, na které zbraň platí.
       let s = d + (e.hp / e.def.hp) * 5 + Math.max(0, 1 - k) * 14 + (e.def.damage ? 0 : 12);
       if (d > u.def.range || !this.clear(u, e)) s += 25;
@@ -206,7 +208,7 @@ export class World {
     // Budovy až po jednotkách; nejdřív obranné věže.
     for (const b of this.blds) {
       if (!this.hostile(u, b) || !effect(u.def, b) || !this.visible(u.team, b)) continue;
-      const d = reach(u, b); if (d > r) continue;
+      const d = reach(u, b); if (d > r || d < (u.def.min || 0) || (d > u.def.range && this.apart(u, b))) continue;
       let s = d + (b.def.range ? 6 : 34);
       if (d > u.def.range || !this.clear(u, b)) s += 25;
       if (s < bs) { bs = s; best = b.id; }
@@ -214,6 +216,8 @@ export class World {
     return best;
   }
 
+  // Jeden na souši a druhý na moři: nemůže k němu dojet, jen střílet, když je v dostřelu. K přístavu se dostanou oba.
+  apart(u, t) { return !u.def.air && !t.def.air && !u.def.sea !== !t.def.sea && !t.def.coast; }
   // Skály kryjí jen pozemní jednotky, na vrtulník a z vrtulníku je vidět vždy.
   clear(u, e) { return u.def.air || e.def.air || u.def.arc || this.map.shotClear(u.x, u.z, e.x, e.z); }
   canShoot(u, e) { const d = reach(u, e); return effect(u.def, e) > 0 && d <= u.def.range + 0.3 && d >= (u.def.min || 0) && this.clear(u, e); }
@@ -235,6 +239,7 @@ export class World {
       t = null;
     }
     if (t && u.def.min && o.k !== 'attack' && reach(u, t) < u.def.min) { u.target = 0; t = null; } // dělo zblízka nestřílí
+    if (t && o.k !== 'attack' && this.apart(u, t) && !this.canShoot(u, t)) { u.target = 0; u.scan = 0; if (o.k === 'amove' || o.k === 'patrol') this.route(u, o.x, o.z); t = null; }
     const going = u.order.k === 'move' || u.order.k === 'tunnel';
     // Výběr cíle (několikrát za sekundu, ne v každém kroku)
     if (u.order.k !== 'attack' && u.scan <= 0) {
@@ -285,7 +290,7 @@ export class World {
 
   fire(u, t, x, z, tt) {
     u.reload = u.def.reload * (0.95 + this.random() * 0.1) * (u.horde ? 0.85 : 1) * (u.slow ? 1.6 : 1);
-    const sneak = u.hid ? 1.5 : 1, vet = u.b ? 1 : LEVELS[u.lvl].damage; u.rest = 0; u.hid = 0;
+    const sneak = u.hid && !u.def.sub ? 1.5 : 1, vet = u.b ? 1 : LEVELS[u.lvl].damage; u.rest = 0; u.hid = 0;
     x += (this.random() - 0.5) * 2 * u.def.spread; z += (this.random() - 0.5) * 2 * u.def.spread;
     this.shells.push({ at: this.time + tt, x, z, dmg: u.def.damage * sneak * vet * (0.8 + this.random() * 0.4) * (this.player(u.owner).tech.includes('munice') ? 1.2 : 1), team: u.team, owner: u.owner, from: u.id, w: u.def.weapon, to: HOMING.has(u.def.weapon) ? t.id : 0, air: t.def.air ? 1 : 0 });
     this.events.push({ e: 'shot', id: u.id, x, z, tt, x0: u.x, z0: u.z, team: u.team, air: t.def.air ? 1 : 0, to: HOMING.has(u.def.weapon) && !t.b ? t.id : 0 });
@@ -339,17 +344,17 @@ export class World {
   shift(u, dx, dz) {
     if (u.def.air) { u.x = clamp(u.x + dx); u.z = clamp(u.z + dz); return; }
     const m = this.map;
-    if (!m.isBlocked(u.x + dx, u.z + dz) || (m.isBlocked(u.x, u.z) && m.cellOf(u.x + dx, u.z + dz) >= 0)) { u.x += dx; u.z += dz; }
-    else if (!m.isBlocked(u.x + dx, u.z)) u.x += dx;
-    else if (!m.isBlocked(u.x, u.z + dz)) u.z += dz;
+    const s = u.def.sea; if (!m.isBlocked(u.x + dx, u.z + dz, s) || (m.isBlocked(u.x, u.z, s) && m.cellOf(u.x + dx, u.z + dz) >= 0)) { u.x += dx; u.z += dz; }
+    else if (!m.isBlocked(u.x + dx, u.z, s)) u.x += dx;
+    else if (!m.isBlocked(u.x, u.z + dz, s)) u.z += dz;
   }
 
   separate() {
     for (const a of this.list) {
-      this.near(a.x, a.z, 5.5, (b) => {
+      this.near(a.x, a.z, a.def.radius * (a.def.sea ? 1.4 : 1) + 5, (b) => {
         if (b.id <= a.id || !a.def.air !== !b.def.air) return;
         let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
-        const min = a.def.radius + b.def.radius;
+        const min = (a.def.radius + b.def.radius) * (a.def.sea && b.def.sea ? 1.4 : 1); // lodě jsou dlouhé
         if (d >= min) return;
         if (d < 0.01) { dx = 0.01 * (this.random() - 0.5); dz = 0.01; d = 0.011; }
         const push = (min - d) * 0.35; dx /= d; dz /= d;
@@ -369,8 +374,8 @@ export class World {
       if (s.at > this.time) { keep.push(s); continue; }
       if (SPLASH[s.w]) { const n = splash(this, s, s.x, s.z, SPLASH[s.w], s.dmg, s.w); this.events.push({ e: 'hit', x: s.x, z: s.z, id: n ? -1 : 0, w: s.w, air: 0 }); continue; }
       let hit = null, bd = Infinity;
-      if (s.to) { hit = this.units.get(s.to) || null; if (hit && !hit.b) { s.x = hit.x; s.z = hit.z; } } else this.near(s.x, s.z, 4, (u) => {
-        if (u.team === s.team || u.hp <= 0 || u.def.air) return;
+      if (s.to) { hit = this.units.get(s.to) || null; if (hit && !hit.b) { s.x = hit.x; s.z = hit.z; } } else this.near(s.x, s.z, 4.6, (u) => {
+        if (u.team === s.team || u.hp <= 0 || u.def.air || !EFFECT[s.w][u.def.armor]) return;
         const d = Math.hypot(u.x - s.x, u.z - s.z) - u.def.radius;
         if (d < 1 && d < bd) { bd = d; hit = u; }
       });
@@ -394,7 +399,7 @@ export class World {
       return;
     }
     const w = { id: u.id, owner: u.owner, type: u.type, x: u.x, z: u.z, h: u.h, th: u.th };
-    if (!u.def.walk) { this.wrecks.push(w); if (this.wrecks.length > 150) this.wrecks.shift(); } // po pěchotě vrak nezůstává
+    if (!u.def.walk && !u.def.sea) { this.wrecks.push(w); if (this.wrecks.length > 150) this.wrecks.shift(); } // po pěchotě vrak nezůstává, loď se potopí
     this.events.push({ e: 'kill', ...w });
     this.units.delete(u.id); this.list.splice(this.list.indexOf(u), 1);
     const c = this.grid[this.hashOf(u.x, u.z)], i = c.indexOf(u); if (i >= 0) c.splice(i, 1);

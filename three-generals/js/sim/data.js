@@ -35,26 +35,32 @@ export const DIFFICULTY = {
 // Účinnost zbraně proti druhu cíle: raketomety > tanky > lehká vozidla > pěchota.
 // 0 = na cíl vůbec nejde střílet.
 export const EFFECT = {
-  granat: { pechota: 0.34, lehke: 1.3, tezke: 1, vzduch: 0, budova: 0.35, vez: 0.6 },
-  kulky: { pechota: 1, lehke: 0.45, tezke: 0.13, vzduch: 0, budova: 0.12, vez: 0.12 },
-  kulomet: { pechota: 1.5, lehke: 0.55, tezke: 0.16, vzduch: 0, budova: 0.14, vez: 0.14 },
-  raketa: { pechota: 0.3, lehke: 0.55, tezke: 1.3, vzduch: 0.75, budova: 0.4, vez: 0.8 },
-  protiletadlo: { pechota: 0.45, lehke: 0.35, tezke: 0.12, vzduch: 1, budova: 0.08, vez: 0.08 },
-  strela: { pechota: 0.45, lehke: 1.05, tezke: 1, vzduch: 0, budova: 0.45, vez: 0.6 },
-  delo: { pechota: 0.7, lehke: 1.2, tezke: 1, vzduch: 0, budova: 0.3, vez: 0.4 },
-  houfnice: { pechota: 1, lehke: 1.1, tezke: 0.6, vzduch: 0, budova: 0.8, vez: 1.1 },
-  obridelo: { pechota: 0.8, lehke: 1.2, tezke: 1, vzduch: 0, budova: 0.55, vez: 0.8 },
-  vybuch: { pechota: 1, lehke: 1, tezke: 1, vzduch: 0.5, budova: 1, vez: 1 }, // schopnosti velitele a ničivé zbraně
-  obranaletadel: { pechota: 0, lehke: 0, tezke: 0, vzduch: 1.25, budova: 0, vez: 0 },
+  granat: { pechota: 0.34, lehke: 1.3, tezke: 1, vzduch: 0, budova: 0.35, vez: 0.6, lod: 0.7 },
+  kulky: { pechota: 1, lehke: 0.45, tezke: 0.13, vzduch: 0, budova: 0.12, vez: 0.12, lod: 0.12 },
+  kulomet: { pechota: 1.5, lehke: 0.55, tezke: 0.16, vzduch: 0, budova: 0.14, vez: 0.14, lod: 0.3 },
+  raketa: { pechota: 0.3, lehke: 0.55, tezke: 1.3, vzduch: 0.75, budova: 0.4, vez: 0.8, lod: 1 },
+  protiletadlo: { pechota: 0.45, lehke: 0.35, tezke: 0.12, vzduch: 1, budova: 0.08, vez: 0.08, lod: 0.2 },
+  strela: { pechota: 0.45, lehke: 1.05, tezke: 1, vzduch: 0, budova: 0.45, vez: 0.6, lod: 1.1 },
+  delo: { pechota: 0.7, lehke: 1.2, tezke: 1, vzduch: 0, budova: 0.3, vez: 0.4, lod: 1 },
+  houfnice: { pechota: 1, lehke: 1.1, tezke: 0.6, vzduch: 0, budova: 0.8, vez: 1.1, lod: 0.9 },
+  obridelo: { pechota: 0.8, lehke: 1.2, tezke: 1, vzduch: 0, budova: 0.55, vez: 0.8, lod: 1 },
+  vybuch: { pechota: 1, lehke: 1, tezke: 1, vzduch: 0.5, budova: 1, vez: 1, lod: 1, ponorka: 0.8 }, // schopnosti velitele a ničivé zbraně
+  obranaletadel: { pechota: 0, lehke: 0, tezke: 0, vzduch: 1.25, budova: 0, vez: 0, lod: 0 },
+  // Lodní zbraně. Na ponorku pod hladinou stačí jen hlídkový člun, torpédo a výbuch.
+  clunove: { pechota: 0.9, lehke: 0.8, tezke: 0.3, vzduch: 0.6, budova: 0.15, vez: 0.2, lod: 0.7, ponorka: 1.7 },
+  torpedo: { pechota: 0, lehke: 0, tezke: 0, vzduch: 0, budova: 0, vez: 0, lod: 1.25, ponorka: 1, pristav: 1 },
+  lodnidelo: { pechota: 0.9, lehke: 1, tezke: 0.7, vzduch: 0, budova: 1, vez: 1.2, lod: 1 },
+  lodniraketa: { pechota: 0.6, lehke: 1, tezke: 0.9, vzduch: 0, budova: 0.95, vez: 1.15, lod: 1.1 },
 };
+for (const e of Object.values(EFFECT)) { e.ponorka ??= 0; e.pristav ??= e.budova; } // přístav je budova, na kterou platí i torpéda
 // Zbraně, jejichž střela letí za cílem (ostatní míří na místo a dá se jim ujet).
-export const HOMING = new Set(['kulky', 'kulomet', 'raketa', 'protiletadlo', 'strela', 'obranaletadel']);
+export const HOMING = new Set(['kulky', 'kulomet', 'raketa', 'protiletadlo', 'strela', 'obranaletadel', 'clunove', 'torpedo', 'lodniraketa']);
 // Zbraně, které zasáhnou víc cílů najednou (poloměr v metrech)
-export const SPLASH = { houfnice: 5, obridelo: 3 };
+export const SPLASH = { houfnice: 5, obridelo: 3, lodnidelo: 4.5 };
 export const effect = (def, target) => (def.weapon ? EFFECT[def.weapon][target.def.armor] : 0);
 
 // Role jednotek v pořadí, v jakém jsou v nabídce výroby.
-export const ROLES = ['strelec', 'raketak', 'dzip', 'tank', 'protiletadlo', 'vrtulnik', 'sberac', 'zvlastni'];
+export const ROLES = ['strelec', 'raketak', 'dzip', 'tank', 'protiletadlo', 'vrtulnik', 'sberac', 'zvlastni', 'clun', 'ponorka', 'lod'];
 export const typeOf = (faction, role) => role + '_' + faction;
 
 // Vzdálenosti v herních metrech, rychlosti za sekundu, časy v sekundách.
@@ -88,6 +94,17 @@ const BASE = {
     name: 'Sběrač', desc: 'Staví budovy a vozí krystaly do rafinerie.', from: 'zpracovna', armor: 'tezke', sight: 32,
     cost: 600, time: 9, hp: 520, speed: 8.4, accel: 9, turn: 2.6, turretTurn: 1,
     range: 0, damage: 0, reload: 1, shell: 1, spread: 0, radius: 1.9, cargo: 160, load: 6, unload: 2.2,
+  },
+  // Lodě: sea = pluje po moři, sonar = na jakou dálku odhalí ponorku, sub = pluje pod hladinou
+  clun: {
+    name: 'Hlídkový člun', desc: 'Rychlá loď. Najde a potopí ponorky, brání se i vrtulníkům.', from: 'pristav', armor: 'lod', weapon: 'clunove', sea: true, sonar: 34, sight: 50,
+    cost: 520, time: 8, hp: 350, speed: 14, accel: 9, turn: 2.2, turretTurn: 5,
+    range: 31, damage: 23, reload: 0.8, shell: 160, spread: 0, radius: 2.3,
+  },
+  ponorka: {
+    name: 'Ponorka', desc: 'Pod hladinou ji nikdo nevidí, dokud nevystřelí. Torpéda ničí jen lodě a přístavy.', from: 'pristav', armor: 'ponorka', weapon: 'torpedo', sea: true, sub: true, sonar: 20, sight: 36,
+    cost: 820, time: 12, hp: 330, speed: 9, accel: 6, turn: 1.7, turretTurn: 3,
+    range: 30, damage: 100, reload: 4.2, shell: 26, spread: 0, radius: 2.5,
   },
 };
 // Povaha frakce: násobky základních hodnot. Zvláštní vlastnosti jsou v TRAITS.
@@ -143,6 +160,27 @@ Object.assign(UNITS, {
     range: 30, damage: 118, reload: 3.4, shell: 70, spread: 0.6, radius: 2.7,
   },
 });
+// Velká loď: každá frakce má jinou. Střílí přes skály na budovy i jednotky na břehu.
+const SHIP = { from: 'pristav', armor: 'lod', sea: true, arc: true, min: 7, turretTurn: 1.6 };
+Object.assign(UNITS, {
+  lod_unie: {
+    ...SHIP, name: 'Raketový křižník', desc: 'Přesnými střelami ničí z moře budovy, věže i vozidla.', weapon: 'lodniraketa', sight: 48,
+    cost: 1750, time: 22, hp: 900, speed: 8.5, accel: 4.5, turn: 1.1, range: 56, damage: 88, reload: 4, shell: 55, spread: 0, radius: 3.2,
+  },
+  lod_dynastie: {
+    ...SHIP, name: 'Bitevní loď', desc: 'Těžká děla zasáhnou z moře celou skupinu cílů daleko ve vnitrozemí.', weapon: 'lodnidelo', sight: 42,
+    cost: 1800, time: 24, hp: 1250, speed: 6, accel: 3, turn: 0.85, range: 60, damage: 115, reload: 5, shell: 42, spread: 1.6, radius: 3.4,
+  },
+  lod_duna: {
+    ...SHIP, name: 'Raketový člun', desc: 'Rychlý a levný. Připluje, odpálí rakety na pobřeží a zmizí.', weapon: 'lodniraketa', sight: 46,
+    cost: 1150, time: 15, hp: 560, speed: 12.5, accel: 8, turn: 1.8, range: 47, damage: 66, reload: 3.6, shell: 60, spread: 0, radius: 2.7,
+  },
+  lod_imperium: {
+    ...SHIP, name: 'Obrněná loď', desc: 'Plovoucí pevnost s obrovskými děly. Pomalá, ale skoro nepotopitelná.', weapon: 'lodnidelo', sight: 40,
+    cost: 1850, time: 26, hp: 1500, speed: 5, accel: 2.6, turn: 0.75, range: 54, damage: 125, reload: 5.4, shell: 40, spread: 1.8, radius: 3.5,
+  },
+});
+const SUBS = { unie: 'Tichá ponorka', dynastie: 'Útočná ponorka', duna: 'Miniponorka', imperium: 'Těžká ponorka' };
 for (const f of Object.keys(FACTIONS)) {
   for (const role of ROLES) {
     const key = typeOf(f, role);
@@ -154,6 +192,7 @@ for (const f of Object.keys(FACTIONS)) {
     }
     Object.assign(UNITS[key], { role, faction: f });
   }
+  UNITS['ponorka_' + f].name = SUBS[f];
 }
 export const UNIT_KEYS = Object.keys(UNITS);
 
@@ -171,8 +210,9 @@ export const BUILDINGS = {
     weapon: 'obranaletadel', range: 40, damage: 40, reload: 0.7, shell: 190, spread: 0, turretTurn: 6 },
   vyzkum: { name: 'Výzkumné centrum', desc: 'Vylepšuje celou armádu.', cost: 1500, time: 16, hp: 1450, size: 4, power: -30, needs: 'tovarna', tall: 6 },
   zbran: { name: 'Ničivá zbraň', desc: 'Ničivá zbraň.', cost: 5000, time: 45, hp: 2600, size: 5, power: -70, needs: 'vyzkum', tall: 9, max: 1 },
+  pristav: { name: 'Přístav', desc: 'Staví a opravuje lodě. Musí stát na břehu moře.', cost: 1000, time: 12, hp: 1900, size: 6, power: -20, tall: 6, sight: 42, coast: true, sonar: 24 },
 };
-for (const b of Object.values(BUILDINGS)) { b.radius = b.size; b.armor = b.range ? 'vez' : 'budova'; b.sight = b.sight || 34; } // radius = polovina strany v metrech
+for (const b of Object.values(BUILDINGS)) { b.radius = b.size; b.armor = b.range ? 'vez' : b.coast ? 'pristav' : 'budova'; b.sight = b.sight || 34; } // radius = polovina strany v metrech
 export const BUILDING_KEYS = Object.keys(BUILDINGS);
 
 // Vzhled názvů podle frakce: ničivá zbraň má každá jinou, Duna má ve věžích tunely.

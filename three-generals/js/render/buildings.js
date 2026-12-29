@@ -5,6 +5,7 @@ import { Builder, teamMaterial, setDetail, F, hatch, lamp, grille, antenna, roll
 import { setWorn, stoneGeo } from './terrain.js';
 import { tex } from './textures.js';
 import { fogged } from './warfog.js';
+import { WATER_Y, seaDir } from '../sim/map.js';
 
 const T = 'team';
 // Sloh frakce: barvy a tvar střechy
@@ -115,6 +116,20 @@ const KIND = {
     if (lod === 0) { both((s) => { pipe(b, s * 4.2, 0.45, 0, 6.4, 0.18); fan(b, s * 3.6, 0.2, 3.1, 0.4); b.moving([3, s * 4.2, 4.2, 6], () => b.box(0.5, 0.12, 0.12, s * 4.2, 2.25, 4.2, '#ff5a3c')); }); for (let i = 0; i < 9; i++) b.box(0.5, 0.05, 0.5, -4 + i, 0.2, -4.5, i % 2 ? '#26282c' : HAZ, F); }
     door(b, st, 1.8, 1.5, 4.45, lod); if (lod < 2) for (const [x, z] of [[-4.2, -4.2], [4.2, -4.2], [-4.2, 4.2], [4.2, 4.2]]) { b.box(0.5, 1.9, 0.5, x, 0.9, z, st.dark); b.box(0.36, 0.3, 0.36, x, 2.0, z, '#ff5a3c'); }
   },
+  // Přístav: vzadu nábřeží s loděnicí, vpředu dvě mola a mezi nimi dok s jeřábem. Moře je ve směru +z.
+  pristav(b, st, lod) {
+    const n = lod === 0 ? 14 : 8; b.box(11.6, 6.4, 5.6, 0, -3.0, -3.0, CON, { tx: 0.99, tz: 0.99 }); both((s) => { b.box(2.7, 1.0, 6.4, s * 4.45, -0.3, 2.6, CON); b.box(2.9, 0.14, 6.5, s * 4.45, 0.24, 2.6, '#5b5954'); for (const z of [1.2, 3.4, 5.4]) for (const x of [-1, 1]) b.cyl(0.28, 0.28, 5.4, 7, s * 4.45 + x, -3.3, z, '#4a4742'); });
+    b.box(7.6, 3.2, 3.9, -1.4, 1.75, -3.5, st.wall, { tx: 0.95, tz: 0.95 }); b.box(7.9, 0.3, 4.2, -1.4, 3.45, -3.5, st.dark); for (const x of [-3.6, -1.4, 0.8]) b.box(2.0, 1.1, 3.9, x, 4.05, -3.5, T, { tx: 0.25, sz: 0 }); if (lod < 2) both((s) => b.box(0.4, 3.6, 0.4, -1.4 + s * 3.7, 1.9, -1.65, st.trim)); b.box(4.6, 2.3, 0.3, -1.4, 1.25, -1.52, st.dark); b.box(4.1, 2.0, 0.34, -1.4, 1.15, -1.5, st.trim); b.box(5.6, 0.4, 0.4, -1.4, 2.75, -1.5, T);
+    // Jeřáb na pravém molu
+    b.box(1.5, 0.5, 1.5, 4.45, 0.5, 1.2, st.dark); b.box(0.55, 5.4, 0.55, 4.45, 3.2, 1.2, HAZ); b.box(1.2, 0.9, 1.1, 4.45, 5.6, 1.2, T); b.box(6.6, 0.34, 0.42, 2.6, 6.3, 1.2, HAZ); b.box(1.1, 0.7, 0.8, 6.0, 6.2, 1.2, st.dark); b.cyl(0.035, 0.035, 2.9, 4, 0.4, 4.8, 1.2, '#26282c'); b.box(0.5, 0.4, 0.5, 0.4, 3.3, 1.2, st.metal || st.trim);
+    // Maják na levém molu
+    b.cyl(0.62, 0.42, 3.2, n, -4.45, 1.9, 4.6, st.wall); b.cyl(0.64, 0.6, 0.6, n, -4.45, 1.3, 4.6, T); b.cyl(0.62, 0.62, 0.14, n, -4.45, 3.55, 4.6, st.dark); b.cyl(0.36, 0.36, 0.6, n, -4.45, 3.9, 4.6, st.glow); b.cyl(0.55, 0.06, 0.45, n, -4.45, 4.4, 4.6, T);
+    if (lod === 0) {
+      win(b, st, 4, 0.7, 0.55, -5.18, 2.0, -3.5, lod, { side: 1 }); for (const y of [1.2, 2.2, 3.2, 4.2, 5.2]) both((s) => b.box(0.62, 0.07, 0.1, 4.45, y + 0.5, 1.2 + s * 0.2, st.dark, { rz: s * 0.7, flat: 1 })); for (let i = 0; i < 6; i++) b.box(0.07, 0.36, 0.07, 5.4 - i * 1.0, 6.3, 1.42, st.dark, { rz: 0.7, flat: 1 });
+      both((s) => { for (const z of [0.4, 2.4, 4.4]) { b.cyl(0.17, 0.13, 0.4, 7, s * 3.35, 0.5, z, '#26282c'); b.cyl(0.42, 0.42, 0.24, 9, s * 3.02, -0.1, z + 0.6, '#1c1d1f', { axis: 'x' }); } for (let i = 0; i < 5; i++) b.box(0.4, 0.03, 0.12, s * 4.45 + (i - 2) * 0.5, 0.33, 5.7, i % 2 ? '#26282c' : HAZ, F); lamp(b, s * 3.4 - 1.4, 2.6, -1.4, 0.1); });
+      crate(b, 4.2, -1.4, 0.8, '#7a5426'); crate(b, 5.1, -1.7, 0.7); crate(b, 4.4, -1.5, 0.6, '#6d6650', 0.98); crate(b, 4.9, -3.0, 0.9, '#4a5a66'); crate(b, 4.6, -4.6, 1.0, '#7a3a2a'); barrel(b, -4.9, 1.4); barrel(b, -4.3, 1.7, '#39434f'); barrel(b, 5.2, 3.6); roll(b, -4.6, 0.45, 2.7, 1.1); pipe(b, -5.4, 0.45, -3.5, 3.8, 0.13); antenna(b, -4.9, 3.6, -5.0, 2.4);
+    }
+  },
   vez(b, st, lod) {
     if (st.id === 'duna') { b.box(2.2, 1.5, 1.8, 0, 0.55, 2.0, st.dark, { tx: 0.8 }); b.box(1.6, 1.1, 0.3, 0, 0.55, 2.85, '#120d08'); b.box(2.4, 0.25, 1.9, 0, 1.4, 2.0, T, { tx: 0.8 }); } // vchod do tunelu
     const n = lod === 0 ? 10 : 6; b.cyl(1.95, 1.75, 1.7, 8, 0, 0.1, 0, st.dark); b.cyl(1.25, 0.85, 2.4, n, 0, 2.1, 0, st.wall); b.cyl(1.35, 1.35, 0.35, n, 0, 3.2, 0, T); if (lod === 0) { for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.39; b.box(0.5, 0.7, 0.2, Math.sin(a) * 1.72, 0.75, Math.cos(a) * 1.72, st.trim, { ry: a, rx: -0.15 }); b.box(0.16, 1.7, 0.16, Math.sin(a) * 1.05, 2.0, Math.cos(a) * 1.05, st.dark, { ry: a }); } b.cyl(1.42, 1.42, 0.08, 14, 0, 2.95, 0, HAZ); }
@@ -127,7 +142,7 @@ const KIND = {
 const CAP = 48;
 export class BuildingsView {
   constructor(scene, map, units) {
-    this.scene = scene; this.map = map; this.units = units; this.sets = {}; this.mat = fogged(teamMaterial('zed')); this.M = new THREE.Matrix4(); this.T = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
+    this.scene = scene; this.map = map; this.units = units; this.sets = {}; this.mat = fogged(teamMaterial('zed')); this.M = new THREE.Matrix4(); this.T = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.q2 = new THREE.Quaternion(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
     this.fr = new THREE.Frustum(); this.pm = new THREE.Matrix4(); this.sph = new THREE.Sphere(new THREE.Vector3(), 9); this.time = 0; this.falling = []; this.rubbleN = -1;
     this.ground = {}; // výška základů
     this.buildOre(); this.buildRubble(); this.buildGhost();
@@ -146,7 +161,7 @@ export class BuildingsView {
   }
   setPlayers(players) { this.faction = {}; for (const p of players) this.faction[p.slot] = p.faction; this.falling = []; this.rubbleN = -1; }
   baseY(b) {
-    if (b.y !== undefined) return b.y; const r = b.def.radius * 0.7, H = this.map.heightAt;
+    if (b.y !== undefined) return b.y; if (b.def.coast) return (b.y = WATER_Y + 1.15); const r = b.def.radius * 0.7, H = this.map.heightAt;
     return (b.y = Math.max(H(b.x, b.z), (H(b.x - r, b.z - r) + H(b.x + r, b.z - r) + H(b.x - r, b.z + r) + H(b.x + r, b.z + r)) / 4));
   }
 
@@ -159,7 +174,7 @@ export class BuildingsView {
     const draw = (b, rise, tilt, sink) => {
       const y = this.baseY(b); this.sph.center.set(b.x, y + 2, b.z); b.vis = this.fr.intersectsSphere(this.sph); if (!b.vis) return;
       const f = this.faction[b.owner]; if (!f) return; const d = camera.position.distanceTo(this.sph.center), l = this.set(f, b.kind)[d < 108 ? 0 : d < 165 ? 1 : 2]; if (l.n >= CAP) return;
-      this.q.setFromAxisAngle(this.p.set(1, 0, 0.6).normalize(), tilt); this.M.compose(this.p.set(b.x, y - sink, b.z), this.q, this.s.set(1, rise, 1)); l.body.setMatrixAt(l.n, this.M);
+      this.q.setFromAxisAngle(this.p.set(1, 0, 0.6).normalize(), tilt); if (b.def.coast) this.q.multiply(this.q2.setFromAxisAngle(this.up, (b.yaw ??= seaDir(b.x, b.z)))); this.M.compose(this.p.set(b.x, y - sink, b.z), this.q, this.s.set(1, rise, 1)); l.body.setMatrixAt(l.n, this.M);
       const col = this.units.colors[b.owner]; if (col) l.body.setColorAt(l.n, col);
       if (l.head) { this.q.setFromAxisAngle(this.up, b.th || 0); this.M.compose(this.p.set(b.x, y - sink + 3.4 * rise, b.z), this.q, this.s.set(1, rise, 1)); l.head.setMatrixAt(l.n, this.M); if (col) l.head.setColorAt(l.n, col); b.view = b.view || { m: new THREE.Vector3(), kick: 0 }; b.view.m.set(0, 0.45, 2.8).applyMatrix4(this.M); }
       l.n++;
@@ -216,8 +231,8 @@ export class BuildingsView {
   setGhost(faction, kind, spot) {
     this.ghost.visible = this.pad.visible = !!spot; if (!spot) return;
     const key = faction + kind; if (this.ghostKey !== key) { this.ghostKey = key; this.ghost.geometry = this.set(faction, kind)[1].body.geometry; }
-    const y = this.map.heightAt(spot.x, spot.z), c = spot.ok ? '#7dff7a' : '#ff5a48', s = BUILDINGS[kind].size * 2; this.ghost.position.set(spot.x, y, spot.z); this.ghostMat.color.set(c); this.pad.material.color.set(c); this.pad.position.set(spot.x, y + 0.25, spot.z); this.pad.scale.set(s, 1, s);
+    const coast = BUILDINGS[kind].coast, y = coast ? WATER_Y + 1.15 : this.map.heightAt(spot.x, spot.z), c = spot.ok ? '#7dff7a' : '#ff5a48', s = BUILDINGS[kind].size * 2; this.ghost.position.set(spot.x, y, spot.z); this.ghost.rotation.y = coast ? seaDir(spot.x, spot.z) : 0; this.ghostMat.color.set(c); this.pad.material.color.set(c); this.pad.position.set(spot.x, y + 0.25, spot.z); this.pad.scale.set(s, 1, s);
   }
-  setFlag(p) { this.flag.visible = !!p; if (p) this.flag.position.set(p.x, this.map.heightAt(p.x, p.z), p.z); }
+  setFlag(p) { this.flag.visible = !!p; if (p) this.flag.position.set(p.x, this.map.topAt(p.x, p.z), p.z); }
 }
 export { BUILDING_KEYS, FACTIONS };

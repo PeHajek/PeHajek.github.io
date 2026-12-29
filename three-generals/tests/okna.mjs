@@ -1,18 +1,18 @@
 // Automatické testy v prohlížeči Chrome: 1, 2 a 3 okna.
 //   node okna.mjs            všechny scénáře souběžně, místní seznamovací server
-//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri | zakladna | ulozeni | mlha | velitel | sberac)
+//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri | zakladna | ulozeni | mlha | velitel | sberac | more)
 //   node okna.mjs dva verejny   přes skutečný internetový server PeerJS
 import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { mkdirSync } from 'node:fs'; import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core'; import { PeerServer } from 'peer'; import { serve } from './server.mjs';
 
 const me = fileURLToPath(import.meta.url), OUT = fileURLToPath(new URL('./vystup/', import.meta.url)); mkdirSync(OUT, { recursive: true });
-const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103, zakladna: 9104, ulozeni: 9105, mlha: 9106, velitel: 9107, sberac: 9108 };
+const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103, zakladna: 9104, ulozeni: 9105, mlha: 9106, velitel: 9107, sberac: 9108, more: 9109 };
 if (!which) { const codes = await Promise.all(Object.keys(PORTS).map((k) => new Promise((r) => fork(me, [k]).on('exit', r)))); process.exit(codes.some(Boolean) ? 1 : 0); }
 
 const pub = net === 'verejny', web = await serve(), base = `http://localhost:${web.address().port}/three-generals/`;
 if (!pub) await new Promise((r) => PeerServer({ port: PORTS[which], host: '127.0.0.1', path: '/' }, r));
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
-const errors = [], url = (q = {}) => { const p = new URLSearchParams(['zakladna', 'ulozeni', 'mlha', 'velitel', 'sberac'].includes(which) ? q : { tanky: 5, zaklad: 0, ...q }); // boj se zkouší bez základen
+const errors = [], url = (q = {}) => { const p = new URLSearchParams(['zakladna', 'ulozeni', 'mlha', 'velitel', 'sberac', 'more'].includes(which) ? q : { tanky: 5, zaklad: 0, ...q }); // boj se zkouší bez základen
   if (!pub) p.set('signal', 'localhost:' + PORTS[which]); return base + '?' + p; };
 async function open(name, q, prep) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); await prep?.(p);
@@ -23,7 +23,7 @@ const step = async (n, f) => { const t = Date.now(); try { await f(); console.lo
 const units = (p, slot) => p.evaluate((s) => [...tg.client.world.units.values()].filter((u) => u.owner === s).length, slot);
 const playing = (p) => p.waitForFunction(() => tg.playing && tg.client.world?.snaps > 3, null, { timeout: 15000 });
 const createRoom = async (p, n) => { await p.click('#hraci' + n); await p.waitForSelector('#kod-mistnosti', { timeout: 20000 }); return p.textContent('#kod-mistnosti'); };
-const at = (p, x, z) => p.evaluate(([a, b]) => { const s = tg.view.screen(a, tg.view.map.heightAt(a, b), b); return [s.x, s.y]; }, [x, z]);
+const at = (p, x, z) => p.evaluate(([a, b]) => { const s = tg.view.screen(a, tg.view.map.topAt(a, b), b); return [s.x, s.y]; }, [x, z]);
 const centroid = (p, slot) => p.evaluate((s) => { const u = [...tg.client.world.units.values()].filter((q) => q.owner === s); return [u.reduce((a, q) => a + q.x, 0) / u.length, u.reduce((a, q) => a + q.z, 0) / u.length]; }, slot);
 // Vybere vlastní tanky tažením myši a pošle je levým klikem kousek ke středu mapy.
 async function dragAndMove(p) {
@@ -47,10 +47,10 @@ async function build(p, kind, key, ox, oz) {
   const slot = await p.evaluate(() => tg.client.slot), n = await p.evaluate(([k, s]) => [...tg.client.world.blds.values()].filter((b) => b.kind === k && b.owner === s).length, [kind, slot]);
   const c = await p.evaluate(([k, ox, oz]) => {
     const i = tg.input, h = i.ownBlds(['velitelstvi'])[0]; tg.view.look(h.x + ox * 0.6, h.z + oz * 0.6); return new Promise((r) => setTimeout(() => {
-      for (let q = 0; q < 14; q += 2) for (let a = 0; a < 6.28; a += 0.5) { const s = i.check(k, { x: h.x + ox + Math.sin(a) * q, z: h.z + oz + Math.cos(a) * q }), w = tg.view.screen(s.x, tg.view.map.heightAt(s.x, s.z), s.z); if (s.ok && document.elementFromPoint(w.x, w.y)?.id === 'scene') return r([w.x, w.y]); } r(null);
+      for (let q = 0; q < 14; q += 2) for (let a = 0; a < 6.28; a += 0.5) { const s = i.check(k, { x: h.x + ox + Math.sin(a) * q, z: h.z + oz + Math.cos(a) * q }), w = tg.view.screen(s.x, tg.view.map.topAt(s.x, s.z), s.z); if (s.ok && document.elementFromPoint(w.x, w.y)?.id === 'scene') return r([w.x, w.y]); } r(null);
     }, 700));
   }, [kind, ox, oz]); assert.ok(c, 'není kam stavět: ' + kind);
-  await p.keyboard.press('e'); await p.keyboard.press('Digit' + key); await p.mouse.move(...c); await p.waitForFunction(() => tg.input.spot?.ok, null, { timeout: 3000 }); await p.mouse.click(...c);
+  await p.keyboard.press('e'); await p.keyboard.press(/[0-9]/.test(key) ? 'Digit' + key : 'Key' + key); await p.mouse.move(...c); await p.waitForFunction(() => tg.input.spot?.ok, null, { timeout: 3000 }); await p.mouse.click(...c);
   await p.waitForFunction(([k, s, n]) => [...tg.client.world.blds.values()].filter((b) => b.kind === k && b.owner === s).length === n + 1, [kind, slot, n], { timeout: 4000 });
 }
 const hurry = (host) => host.evaluate(() => { for (const b of tg.server.host.battle.world.blds) if (b.prog < 1) { b.prog = 0.9995; b.crew = 1; } });
@@ -101,7 +101,7 @@ const S = {
   },
   // Ovládání levým tlačítkem, posun u okraje a stavění sběračem, vše opravdovou myší
   async sberac() {
-    const p = await open('Petr'), ev = (f, x) => p.evaluate(f, x), site = (k) => ev((k) => { const b = [...tg.client.world.blds.values()].find((q) => q.kind === k && q.owner === 0); return b && { id: b.id, x: b.x, z: b.z, prog: b.prog }; }, k), px = (x, z, y = 0) => ev(([x, z, y]) => { const s = tg.view.screen(x, tg.view.map.heightAt(x, z) + y, z); return [s.x, s.y]; }, [x, z, y]);
+    const p = await open('Petr'), ev = (f, x) => p.evaluate(f, x), site = (k) => ev((k) => { const b = [...tg.client.world.blds.values()].find((q) => q.kind === k && q.owner === 0); return b && { id: b.id, x: b.x, z: b.z, prog: b.prog }; }, k), px = (x, z, y = 0) => ev(([x, z, y]) => { const s = tg.view.screen(x, tg.view.map.topAt(x, z) + y, z); return [s.x, s.y]; }, [x, z, y]);
     const unit = (role) => ev((r) => { const u = [...tg.client.world.units.values()].find((q) => q.owner === 0 && q.def.role === r && !(q.fl & 32)), s = tg.view.unitScreen(u); return { id: u.id, x: u.x, z: u.z, at: [s.x, s.y] }; }, role), sel = () => ev(() => [...tg.input.sel]), order = (id) => ev((id) => tg.server.host.battle.world.units.get(id).order, id);
     await step('levý klik vybere, levý klik jinam pošle, pravý zruší výběr', async () => {
       await p.click('#hraci1'); await p.click('#start'); await playing(p); await ev(() => tg.server.host.battle.bots.clear()); await p.mouse.move(640, 400); await p.waitForTimeout(500); let t = await unit('tank'); await p.mouse.click(...t.at); assert.deepEqual(await sel(), [t.id]);
@@ -140,7 +140,7 @@ const S = {
   },
   async velitel() {
     const a = await open('Petr'), code = await createRoom(a, 2), b = await open('Samuel', { room: code }); await b.click('#pripojit'); await b.waitForSelector('.lobby', { timeout: 20000 }); await b.click('[data-slot="1"] button[title="Duna"]'); await a.click('[data-mode=duel]'); await b.waitForFunction(() => tg.client.room.mode === 'duel' && tg.client.room.slots[1].faction === 'duna'); await a.waitForFunction(() => !tg.client.problem); await a.click('#start'); await Promise.all([playing(a), playing(b)]);
-    const W = (f, x) => a.evaluate(`(() => { const w = tg.server.host.battle.world, x = ${JSON.stringify(x ?? null)}; return (${f})(w, x); })()`), px = (p, x, z) => p.evaluate(([x, z]) => { tg.view.jump(x, z + 4, 60); return new Promise((r) => setTimeout(() => { const s = tg.view.screen(x, tg.view.map.heightAt(x, z), z); r([s.x, s.y]); }, 350)); }, [x, z]);
+    const W = (f, x) => a.evaluate(`(() => { const w = tg.server.host.battle.world, x = ${JSON.stringify(x ?? null)}; return (${f})(w, x); })()`), px = (p, x, z) => p.evaluate(([x, z]) => { tg.view.jump(x, z + 4, 60); return new Promise((r) => setTimeout(() => { const s = tg.view.screen(x, tg.view.map.topAt(x, z), z); r([s.x, s.y]); }, 350)); }, [x, z]);
     const own = (p, k) => p.evaluate((k) => { const b = [...tg.client.world.blds.values()].find((q) => q.kind === k && q.owner === tg.client.slot); return b && { id: b.id, x: b.x, z: b.z }; }, k);
     await step('klávesa H vrátí pohled na základnu', async () => { for (const p of [a, b]) { await p.evaluate(() => tg.view.jump(0, 0, 60)); await p.keyboard.press('h'); await p.waitForTimeout(700); const h = await own(p, 'velitelstvi'), c = await p.evaluate(() => [tg.view.cam.x, tg.view.cam.z]); assert.ok(Math.hypot(c[0] - h.x, c[1] - h.z) < 14); } });
     await step('nabídky se vejdou na obrazovku i v malém okně', async () => { for (const [w, h] of [[1440, 700], [1280, 560], [1000, 620]]) { await a.setViewportSize({ width: w, height: h }); for (const k of ['e', 't', 'x']) { await a.keyboard.press(k); await a.waitForTimeout(250); const r = await a.evaluate(() => { const l = document.querySelector('.buildlist'), q = l.getBoundingClientRect(); return { top: q.top, over: l.scrollHeight - l.clientHeight, n: l.querySelectorAll('button').length }; }); assert.ok(r.top >= 50 && r.n >= 5, JSON.stringify(r)); assert.ok(r.over < 2, `${w}×${h} ${k}: přetéká o ${r.over}`); await a.keyboard.press(k); } } await a.setViewportSize({ width: 1280, height: 800 }); });
@@ -189,6 +189,42 @@ const S = {
     await step('pauzu může dát kdokoli', async () => { await c.keyboard.press('p'); await b.waitForSelector('text=Pauza – Samuel'); assert.ok(await a.evaluate(() => tg.server.host.isPaused())); await b.keyboard.press('p'); await a.waitForFunction(() => !tg.server.host.isPaused()); });
     await step('armáda hráče, který vypadl, přejde na spojence', async () => { await c.ctx.close(); await a.waitForSelector('[data-ally="1"]', { timeout: 15000 }); await a.click('[data-ally="1"]'); await b.waitForFunction(() => tg.client.owners().has(2)); await b.keyboard.press('q'); assert.equal(await b.evaluate(() => tg.input.sel.size), 10); });
     await step('společný boj proti Impériu má stejný výsledek', async () => { await clash(a); await a.waitForTimeout(3500); await b.screenshot({ path: OUT + 'tri-boj.png' }); await Promise.all([a, b].map((p) => p.waitForSelector('.dialog table', { timeout: 60000 }))); assert.equal(await a.textContent('.dialog h2'), await b.textContent('.dialog h2')); });
+  },
+  // Moře: přístav, lodě a ponorky skutečnou myší a klávesnicí ve dvou oknech
+  async more() {
+    const a = await open('Petr'), code = await createRoom(a, 2), b = await open('Filip', { room: code }); await b.click('#pripojit'); await b.waitForSelector('.lobby', { timeout: 20000 });
+    await a.click('[data-mode=duel]'); await a.click('[data-slot="0"] button[title="Dynastie"]'); await b.click('[data-slot="1"] button[title="Duna"]'); await a.waitForTimeout(250); await a.click('#start'); await Promise.all([playing(a), playing(b)]);
+    const all = [a, b], W = (f, x) => a.evaluate(`(() => { const w = tg.server.host.battle.world, x = ${JSON.stringify(x ?? null)}; return (${f})(w, x); })()`), toast = (p, t) => p.waitForFunction((t) => document.body.innerText.includes(t), t, { timeout: 4000 });
+    const near = (p) => p.evaluate(async () => { const { shore } = await import('./js/sim/map.js'), h = tg.input.ownBlds(['velitelstvi'])[0]; let best, bd = 1e9; for (let x = -130; x <= 130; x += 2) for (let z = -130; z <= 130; z += 2) { const d = Math.hypot(x - h.x, z - h.z); if (d < bd && Math.abs(shore(x, z)) < 5 && tg.input.check('pristav', { x, z }).ok) { bd = d; best = [x - h.x, z - h.z]; } } return best; });
+    await step('přístav: uvnitř ostrova nejde, na břehu ano, stojí i u soupeře', async () => {
+      await rich(a, 30000); await b.waitForFunction(() => tg.input.purse.m > 20000); assert.equal(await a.evaluate(() => { const h = tg.input.ownBlds(['velitelstvi'])[0]; return tg.input.check('pristav', { x: h.x * 0.8, z: h.z * 0.8 }).ok; }), false);
+      await Promise.all(all.map(async (p) => { const o = await near(p); assert.ok(o, 'volný břeh'); await build(p, 'pristav', 'L', ...o); })); await hurry(a); await Promise.all(all.map((p) => done(p, 'pristav'))); await a.waitForTimeout(400); await a.screenshot({ path: OUT + 'more-pristav.png' });
+    });
+    await step('lodě z nabídky klávesami 9, 0 a L vyplují na moře', async () => {
+      await Promise.all(all.map(async (p) => { await p.keyboard.press('t'); await p.waitForSelector('[data-unit=lod]'); for (const k of ['Digit9', 'Digit0', 'KeyL']) await p.keyboard.press(k); await p.waitForFunction(() => Object.values(tg.input.purse.b).some((x) => x.q?.length === 3)); })); await a.screenshot({ path: OUT + 'more-nabidka.png' });
+      for (let i = 0; i < 20; i++) { await W(`(w) => { for (const q of w.blds) for (const x of q.queue) x.t = 999; }`); if (await W(`(w) => w.list.filter((u) => u.def.sea).length`) === 6) break; await a.waitForTimeout(1000); }
+      assert.equal(await W(`(w) => w.list.filter((u) => u.def.sea && !w.map.isBlocked(u.x, u.z, true)).length`), 6); await all[1].keyboard.press('Escape'); await all[0].keyboard.press('Escape');
+    });
+    await step('loď jde vybrat a poslat myší, na souš nevjede', async () => {
+      await a.waitForTimeout(2500); const id = await W(`(w) => w.list.find((u) => u.owner === 0 && u.def.role === 'lod').id`), look = async () => { await a.evaluate((id) => { const u = tg.client.world.units.get(id); tg.view.look(u.x, u.z); }, id); await a.waitForTimeout(900); return a.evaluate((id) => { const s = tg.view.unitScreen(tg.client.world.units.get(id)); return [s.x, s.y]; }, id); };
+      let c = await look(); await a.mouse.click(...c); assert.deepEqual(await a.evaluate(() => [...tg.input.sel]), [id]); await a.waitForSelector('text=Bitevní loď'); await a.screenshot({ path: OUT + 'more-lod.png' });
+      const g = await W(`(w, id) => { const u = w.units.get(id); let best = null; for (let i = 0; i < 40; i++) { const p = { x: u.x + Math.sin(i * 0.157) * 16, z: u.z + Math.cos(i * 0.157) * 16 }; if (!w.map.isBlocked(p.x, p.z, true) && (!best || Math.hypot(p.x, p.z) > Math.hypot(best.x, best.z))) best = p; } return [best.x, best.z]; }`, id);
+      await a.mouse.click(...(await at(a, ...g))); await a.waitForFunction(([id, x, z]) => { const u = tg.client.world.units.get(id); return Math.hypot(u.x - x, u.z - z) < 5; }, [id, ...g], { timeout: 15000 });
+      await a.evaluate((id) => { const h = tg.input.ownBlds(['velitelstvi'])[0]; tg.client.command({ k: 'move', ids: [id], x: h.x, z: h.z }); }, id); await a.waitForTimeout(3000); assert.equal(await W(`(w, id) => { const u = w.units.get(id); return w.map.isBlocked(u.x, u.z, true); }`, id), false);
+    });
+    await step('velká loď zničí z moře budovu, soupeř to vidí', async () => {
+      const r = await W(`(w) => { const p = w.blds.find((q) => q.owner === 1 && q.kind === 'pristav'), h = w.blds.find((q) => q.owner === 1 && q.kind === 'velitelstvi'); let s = null, bd = 1e9; for (let x = -158; x < 158; x += 3) for (let z = -158; z < 158; z += 3) if (!w.map.isBlocked(x, z, true)) { const d = Math.abs(Math.hypot(x - h.x, z - h.z) - 40); if (d < bd) { bd = d; s = { x, z }; } } for (const u of w.list) if (u.owner === 1) { const q = w.way(u).nearestFree(u.def.sea ? 0 : 0, u.def.sea ? 150 : 0); u.x = q.x; u.z = q.z; u.order = { k: 'idle', hold: true }; u.path = null; u.anchor = { x: u.x, z: u.z }; } const u = w.list.find((q) => q.owner === 0 && q.def.role === 'lod'); u.x = s.x; u.z = s.z; u.path = null; u.order = { k: 'idle' }; u.anchor = { ...s }; h.hp = 900; return [u.id, h.id, h.x, h.z, s.x, s.z]; }`);
+      await Promise.all(all.map((p) => p.evaluate(([x, z]) => tg.view.jump(x, z, 62), [(r[2] + r[4]) / 2, (r[3] + r[5]) / 2]))); await a.waitForFunction((id) => tg.client.world.blds.has(id), r[1], { timeout: 6000 }); await a.evaluate(([u]) => { tg.input.sel = new Set([u]); }, r); await a.waitForTimeout(300);
+      await a.mouse.click(...(await at(a, r[2], r[3]))); await a.waitForTimeout(1500); await a.screenshot({ path: OUT + 'more-palba.png' }); await b.waitForFunction((id) => { const q = tg.client.world.blds.get(id); return !q || q.gone || q.hp < 700; }, r[1], { timeout: 25000 }); await b.screenshot({ path: OUT + 'more-obrana.png' });
+    });
+    await step('ponorka pod hladinou je pro soupeře neviditelná, člun ji najde a potopí', async () => {
+      const r = await W(`(w) => { for (const u of w.list) if (u.def.sea && u.def.role !== 'ponorka') u.order = { k: 'idle', hold: true }; const s = w.list.find((u) => u.owner === 1 && u.def.sub), l = w.list.find((u) => u.owner === 0 && u.def.role === 'lod'), c = w.list.find((u) => u.owner === 0 && u.def.role === 'clun'), S = w.list.find((u) => u.owner === 0 && u.def.sub); const put = (u, x, z) => { const q = w.seaPath.nearestFree(x, z); u.x = q.x; u.z = q.z; u.path = null; u.target = 0; u.order = { k: 'idle', hold: true }; u.anchor = { ...q }; u.rest = 9; }; put(s, 0, 146); put(l, 42, 146); let n = 0; for (const q of w.list) if (q.owner === 1 && q.def.sea && q !== s) put(q, -146, -20 + 25 * n++); put(c, 0, -146); put(S, 60, -146); return [s.id, l.id, c.id]; }`);
+      await a.evaluate(() => tg.view.jump(14, 143, 48)); await b.evaluate(() => tg.view.jump(0, 143, 40)); await a.waitForTimeout(1500); assert.equal(await a.evaluate((id) => { const u = tg.client.world.units.get(id); return !!u && !u.gone; }, r[0]), false, 'ponorka je vidět'); assert.equal(await b.evaluate((id) => tg.client.world.units.get(id).fl & 4, r[0]), 4); await b.screenshot({ path: OUT + 'more-ponorka.png' });
+      await W(`(w, id) => { const u = w.units.get(id), q = w.seaPath.nearestFree(-22, 146); u.x = q.x; u.z = q.z; u.path = null; u.order = { k: 'idle' }; u.anchor = { ...q }; }`, r[2]); await a.waitForFunction((id) => { const u = tg.client.world.units.get(id); return u && !u.gone; }, r[0], { timeout: 5000 });
+      await a.evaluate((id) => { tg.input.sel = new Set([id]); tg.input.attack([...tg.client.world.units.values()].find((u) => u.owner === 1 && u.def.sub)); }, r[1]); await toast(a, 'Na ponorku stačí jen hlídkový člun');
+      await a.waitForTimeout(900); await a.screenshot({ path: OUT + 'more-lov.png' }); await a.waitForFunction((id) => { const u = tg.client.world.units.get(id); return !u || u.gone; }, r[0], { timeout: 30000 }); await a.screenshot({ path: OUT + 'more-potopena.png' }); assert.equal(await W(`(w, id) => w.units.has(id)`, r[0]), false);
+      console.log(`        odchylka ${(await compare(a, b, 1)).toFixed(2)} m`);
+    });
   },
 };
 await S[which](); await step('bez chyb v konzoli', async () => assert.deepEqual(errors.filter((e) => !/Failed to load resource|Could not connect to peer/.test(e)), []));

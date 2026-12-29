@@ -4,11 +4,11 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.5.2 (čísla skupin, dostřel věží, plynulejší posun; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.6.0 (moře kolem mapy, přístav, lodě a ponorky; na webu je zatím 0.5.2), větev `three-generals`.
 
 ```
-Etapa 5  [#########-----------]  47 %   (hotová grafika, zbytek etapy čeká na pokyn)
-Celá hra [##################--]  92 %
+Etapa 5  [###########---------]  54 %   (hotová grafika a moře, zbytek etapy čeká na pokyn)
+Celá hra [###################-]  93 %
 ```
 
 | Etapa | Váha | Stav |
@@ -17,7 +17,7 @@ Celá hra [##################--]  92 %
 | 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | hotovo, na webu |
 | 3. Plný boj, mlha války, Impérium, ukládání | 25 % | hotovo, na webu, čeká na test hráčů |
 | 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | hotovo, na webu, čeká na test hráčů |
-| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | nová grafika hotová a na webu, ostatní nezačato |
+| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | nová grafika na webu, moře s loděmi hotové a čeká na nahrání, ostatní nezačato |
 
 ## Etapa 1: úkoly
 
@@ -168,6 +168,11 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 30. Čísla skupin jednotek (přání hráčů)
 - [x] 31. Kruh dostřelu u věží (přání hráčů)
 - [x] 32. Plynulejší posun mapy (přání hráčů)
+- [x] 33. Moře kolem mapy, pláže a plavba lodí (přání hráčů)
+- [x] 34. Přístav, hlídkové čluny, ponorky a velké lodě všech frakcí (přání hráčů)
+- [x] 35. Modely lodí, brázda, torpéda a potápění (přání hráčů)
+- [x] 36. Počítačový velitel staví přístav a používá lodě (přání hráčů)
+- [x] 37. Zkoušky moře ve 2 oknech a vyvážení (přání hráčů)
 
 ## Rozhodnutí
 
@@ -203,9 +208,14 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - **Zvuky** se skládají přímo v kódu (`js/ui/sound.js`), žádné nahrávky. Základ je přidaný už v etapě 4 na přání hráčů. Prohlížeč je pustí až po prvním kliknutí nebo klávese.
 - **Ničivá zbraň:** každý může mít jednu, nabíjí se 4 minuty a jen s dostatkem energie. Budovu i odpočet vidí všichni.
 - **Schopnosti** stojí body, které velitel sbírá za zničené nepřátele. Vlastnosti frakcí jsou v `js/sim/traits.js`.
-- **Uložené hry** z verze 0.3 jdou načíst, chybějící údaje se doplní.
+- **Uložené hry:** starší než 0.6.0 se odmítnou se srozumitelnou hláškou.
 - Knihovny jsou uložené v `lib/`. Hra nic nestahuje odjinud.
 - **Plán není na webu:** hlavička `published: false` na začátku tohoto souboru ho z webu vynechá. Neodstraňovat. V repozitáři na GitHubu čitelný je.
+
+- **Moře:** mapa je ostrov, souš zůstala stejně velká. Lodě mají vlastní hledání cest (`seaPath`), na souš nemohou a tanky nemohou do vody. Střílet na sebe mohou, když mají dostřel.
+- **Přístav** stojí na břehu (kus na souši, kus ve vodě), staví a opravuje lodě. Klávesy: E a L přístav, T a 9 člun, 0 ponorka, L velká loď.
+- **Lodní protitahy:** velká loď ostřeluje budovy a jednotky z moře, ponorka potápí lodě a přístavy, hlídkový člun najde a potopí ponorky. Ponorku pod hladinou odhalí jen člun, ponorka a přístav. Na velké lodě platí i vrtulníky.
+- **Počítač a lodě:** přístav staví podle obtížnosti od 4 až 9 minut a jen s dost velkou pozemní armádou, na lodě šetří mimo ni. Má nejvýš 3, 6 nebo 9 lodí.
 
 ## Známé chyby a omezení
 
@@ -217,8 +227,9 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - Bitvy počítačů (verze 0.5.1, 26 bitev) trvají většinou 10–37 minut, cílem je 20–40. Nejkratší jsou u tří spojenců proti Impériu, 7–15 minut. Skutečné hraní lidí změřeno nebylo.
 - V bitvách počítačů vyšlo Unie : Duna 4:1, Unie : Dynastie 1:4, Duna : Dynastie 2:3. Je to jen 5 bitev na dvojici.
 - V Příměří nevyhrálo Impérium žádnou ze 4 bitev počítačů, samo proti Unii 2 ze 4.
+- Po přidání moře (14 bitev počítačů) trvaly bitvy 6–33 minut a všechny skončily. Unie : Duna 4:0, Unie : Dynastie 2:2, Duna : Dynastie 3:1. Impérium nevyhrálo žádnou ze 6 bitev, proti lidem to změřené není.
 - Zvuk je ověřený měřením v Chromu, ne poslechem a ne v Safari.
-- Uložená hra z jedné verze nemusí jít načíst v jiné verzi.
+- Bitvy uložené před verzí 0.6.0 nejdou načíst, protože mapa je jiná.
 - Mluvené hlášky, hudba, výuka a další mapy chybí (zbytek etapy 5).
 - Nová grafika je náročnější než stará. Na M1 má v bitvě se 187 jednotkami 60 snímků/s, na slabším Macu ani v Safari měřená není.
 - Volba Nejvyšší v plném rozlišení má na M1 ve velké bitvě méně než 60 snímků/s (změřeno kolem 40).
@@ -241,6 +252,7 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node okna.mjs zakladna` | stavění, těžba a výroba ve 3 oknech |
 | `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
 | `node vykon.mjs` | plynulost s 200 jednotkami |
+| `node okna.mjs more` | přístav, lodě, ostřelování z moře a ponorky ve 2 oknech |
 | `node okna.mjs sberac` | ovládání levým tlačítkem, posun u okraje, stavění sběračem |
 | `node posun.mjs [okno / bitva]` | plynulost při posunu mapy, v klidu i v rozjeté bitvě |
 | `node kvalita.mjs` | volba kvality obrazu a obnova po výpadku grafiky |

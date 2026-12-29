@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { tex } from './textures.js';
 import { fogged, shared } from './warfog.js';
-import { noise } from '../sim/map.js';
+import { noise, WATER_Y } from '../sim/map.js';
 
 const MAX = 2600;
 export class Effects {
-  constructor(scene, heightAt) {
-    this.h = heightAt; this.n = 0; this.shake = 0; this.shells = []; this.debris = []; this.fires = [];
+  // heightAt = výška povrchu (nad mořem hladina), wet = je tu voda?
+  constructor(scene, heightAt, wet = () => false) {
+    this.h = heightAt; this.wet = wet; this.n = 0; this.shake = 0; this.shells = []; this.debris = []; this.fires = [];
     this.p = new Float32Array(MAX * 3); this.c = new Float32Array(MAX * 4); this.s = new Float32Array(MAX * 4);
     this.d = Array.from({ length: MAX }, () => ({}));
     const g = new THREE.BufferGeometry();
@@ -40,6 +41,11 @@ export class Effects {
     const TR = (this.trackMax = 1600), tg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), born = (this.born = new THREE.InstancedBufferAttribute(new Float32Array(TR).fill(-999), 1)); tg.setAttribute('aBorn', born); const tm = new THREE.MeshLambertMaterial({ map: treads, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     tm.onBeforeCompile = (q) => { Object.assign(q.uniforms, shared); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBorn; varying float vA; uniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvA=1.-smoothstep(12.,45.,uTime-aBorn);'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a*=vA*.75;'); };
     this.tracks = dummy(tg, fogged(tm), TR); this.tracks.receiveShadow = true; this.trackI = 0;
+    // Brázda za lodí: pěna, která se rozšiřuje a mizí
+    const foam = paint(64, 64, (u, v) => { const e = Math.min(Math.abs(u - 0.1), Math.abs(u - 0.9)), k = Math.max(0, 1 - e / 0.12) * 0.9 + Math.max(0, 1 - Math.abs(u - 0.5) / 0.26) * 0.75, q = noise(u * 11, v * 6, 5) * 0.7 + noise(u * 24, v * 13, 6) * 0.6; return [225, 238, 236, 255 * Math.sin(Math.PI * v) ** 0.8 * Math.max(0, Math.min(1, (k * q - 0.2) * 1.7))]; });
+    const WK = (this.wakeMax = 700), wg = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), wb = (this.wakeBorn = new THREE.InstancedBufferAttribute(new Float32Array(WK * 2).fill(-999), 2)); wg.setAttribute('aBorn', wb); const wm = new THREE.MeshBasicMaterial({ map: foam, transparent: true, depthWrite: false });
+    wm.onBeforeCompile = (q) => { Object.assign(q.uniforms, shared); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBorn; varying float vA; uniform float uTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat ag=uTime-aBorn.x; vA=aBorn.y*(1.-smoothstep(.6,6.,ag))*.5; transformed.x*=1.+ag*.32;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vA;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.a*=vA; if(diffuseColor.a<.01) discard;'); };
+    this.wakes = dummy(wg, wm, WK); this.wakes.renderOrder = 1.5; this.wakeI = 0;
     // Tlaková vlna a světla výbuchů
     this.waves = Array.from({ length: 5 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 1.7, 1.1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; m.t = 9; scene.add(m); return m; }); this.waveI = 0;
     this.lights = Array.from({ length: 3 }, () => { return { position: new THREE.Vector3(), color: new THREE.Color(), intensity: 0, power0: 0, t: 0, T: 1 }; });
@@ -60,6 +66,16 @@ export class Effects {
     const y = this.h(x, z) + 0.06, nx = this.h(x - 1, z) - this.h(x + 1, z), nz = this.h(x, z - 1) - this.h(x, z + 1); if (y < -1.1) return; const up = this.v.set(nx, 2, nz).normalize(), f = this.w.set(Math.sin(h), 0, Math.cos(h)); f.addScaledVector(up, -f.dot(up)).normalize(); const rt = new THREE.Vector3().crossVectors(up, f), i = this.trackI++ % this.trackMax;
     this.tracks.setMatrixAt(i, this.m.makeBasis(rt.multiplyScalar(w), up, f.multiplyScalar(l)).setPosition(x, y, z)); this.tracks.instanceMatrix.needsUpdate = true; this.born.array[i] = shared.uTime.value; this.born.needsUpdate = true; this.tracks.count = Math.min(this.trackMax, this.trackI);
   }
+  wake(x, z, h, w, l, k = 1) {
+    const i = this.wakeI++ % this.wakeMax, s = Math.sin(h), c = Math.cos(h); this.wakes.setMatrixAt(i, this.m.makeBasis(this.v.set(c * w, 0, -s * w), this.one.set(0, 1, 0), this.w.set(s * l, 0, c * l)).setPosition(x, WATER_Y + 0.05 + (i % 7) * 0.004, z));
+    this.wakes.instanceMatrix.needsUpdate = true; this.wakeBorn.array.set([shared.uTime.value, k], i * 2); this.wakeBorn.needsUpdate = true; this.wakes.count = Math.min(this.wakeMax, this.wakeI);
+  }
+  // Pěna u přídě a sloup vody po dopadu střely
+  spray(x, z, vx, vz, s) { this.add(x, WATER_Y + 0.2, z, vx, 0.7, vz, 0.75, s * 0.7, s * 1.9, 0.86, 0.93, 0.92, 0.32, 0, 1.2, 1.2); }
+  splash(x, z, k = 1) {
+    const y = WATER_Y; this.burst(Math.round(9 + k * 9), (a, r, q) => this.add(x + Math.cos(a) * r * 0.6 * k, y + 0.2, z + Math.sin(a) * r * 0.6 * k, Math.cos(a) * r * 2.6 * k, (4 + q * 7) * Math.sqrt(k), Math.sin(a) * r * 2.6 * k, 0.7 + r * 0.5, 0.6 * k, 1.9 * k, 0.8, 0.9, 0.92, 0.5, 0, 0.9, 13));
+    this.burst(Math.round(6 + k * 4), (a, r) => this.add(x, y + 0.15, z, Math.cos(a) * (3 + r * 3) * k, 0.3, Math.sin(a) * (3 + r * 3) * k, 0.9 + r * 0.4, 0.8 * k, 2.4 * k, 0.85, 0.93, 0.93, 0.3, 0, 2.4));
+  }
   burst(n, fn) { for (let i = 0; i < n; i++) fn(Math.random() * 6.283, Math.random(), Math.random()); }
 
   muzzle(p, dx, dz, big) {
@@ -69,8 +85,8 @@ export class Effects {
   }
   // o.y = výška cíle ve vzduchu, o.kind = druh zbraně, o.to = jednotka, za kterou střela letí
   shell(from, x, z, sec, o = {}) {
-    const kind = o.kind || 'granat', gun = kind === 'kulky' || kind === 'kulomet' || kind === 'protiletadlo' || kind === 'obranaletadel', n = !gun ? 1 : kind === 'kulky' ? 2 : 3;
-    for (let i = 0; i < n; i++) this.shells.push({ x0: from.x, y0: from.y, z0: from.z, x: x + (gun ? Math.random() - 0.5 : 0), y: o.y ?? this.h(x, z) + 0.9, z: z + (gun ? Math.random() - 0.5 : 0), t: -i * 0.07, T: Math.max(0.05, sec), s: gun ? 0.6 : 1, trail: kind === 'raketa' || kind === 'strela' ? 0.01 : 0, to: o.to, arc: gun ? 0 : kind === 'houfnice' ? 16 : 0.7 });
+    const kind = o.kind || 'granat', gun = kind === 'kulky' || kind === 'kulomet' || kind === 'protiletadlo' || kind === 'obranaletadel' || kind === 'clunove', torp = kind === 'torpedo', far = Math.hypot(x - from.x, z - from.z), n = !gun ? 1 : kind === 'kulky' ? 2 : 3;
+    for (let i = 0; i < n; i++) this.shells.push({ x0: from.x, y0: torp ? WATER_Y - 0.2 : from.y, z0: from.z, x: x + (gun ? Math.random() - 0.5 : 0), y: torp ? WATER_Y - 0.2 : o.y ?? this.h(x, z) + 0.9, z: z + (gun ? Math.random() - 0.5 : 0), t: -i * 0.07, T: Math.max(0.05, sec), s: torp ? 0.01 : gun ? 0.6 : 1, torp, trail: kind === 'raketa' || kind === 'strela' || kind === 'lodniraketa' || torp ? 0.01 : 0, to: o.to, arc: gun ? 0 : torp ? 0 : kind === 'houfnice' ? 16 : kind === 'lodnidelo' ? 3 + far * 0.2 : kind === 'lodniraketa' ? 2 + far * 0.14 : 0.7 });
   }
   // Drobný zásah: jiskry od kulek, obláčky protiletadlové palby
   ping(x, y, z, flak) {
@@ -80,7 +96,8 @@ export class Effects {
   // Padlý pěšák: jen obláček prachu
   fall(x, z) { const y = this.h(x, z) + 0.6; this.burst(7, (a, r) => this.add(x, y, z, Math.cos(a) * r * 3, 0.5 + r, Math.sin(a) * r * 3, 0.6 + r * 0.5, 0.7, 2.1, 0.55, 0.47, 0.36, 0.45)); }
 
-  hit(x, z, armor, up) {
+  hit(x, z, armor, up, big) {
+    if (up === undefined && this.wet(x, z)) { this.splash(x, z, big ? 1.7 : armor ? 0.8 : 1.1); if (!armor) return; }
     const y = up ?? this.h(x, z) + (armor ? 1.2 : 0.2);
     this.add(x, y, z, 0, 0, 0, 0.13, 2.2, 3.6, 1, 0.75, 0.35, 1, 1);
     this.burst(armor ? 9 : 4, (a, r, q) => this.add(x, y, z, Math.cos(a) * (3 + r * 9), 2 + q * 7, Math.sin(a) * (3 + r * 9), 0.25 + r * 0.3, 0.3, 0.05, 1, 0.75, 0.3, 1, 1, 1, 16));
@@ -104,7 +121,7 @@ export class Effects {
     this.burst(26, (a, r) => this.add(x, y + 0.3, z, Math.cos(a) * (5 + r * 15), 5 + r * 11, Math.sin(a) * (5 + r * 15), 0.7 + r * 0.8, 0.3, 0.08, 1, 0.65, 0.2, 1, 1, 0.7, 17));
     this.burst(14, (a, r) => this.add(x + Math.cos(a), y - 0.7, z + Math.sin(a), Math.cos(a) * 12, 0.5, Math.sin(a) * 12, 0.8 + r * 0.4, 1.2, 4, 0.62, 0.53, 0.42, 0.34, 0, 3.2));
     for (let i = 0; i < 9; i++) { const a = Math.random() * 6.283, r = 3 + Math.random() * 8; this.debris.push({ x, y, z, vx: Math.cos(a) * r, vy: 6 + Math.random() * 9, vz: Math.sin(a) * r, a: Math.random() * 6, w: 4 + Math.random() * 10, t: 0, s: 0.6 + Math.random(), smoke: i < 4 ? 0.05 : 0 }); }
-    this.scar(x, z, 7.5); this.fires.push({ x, y: this.h(x, z) + 1, z, t: 0, T: 16, next: 0 });
+    const wet = this.wet(x, z); this.scar(x, z, 7.5); this.fires.push({ x, y: this.h(x, z) + (wet ? 0.3 : 1), z, t: 0, T: wet ? 6 : 16, next: 0 });
   }
   // Výbuch schopnosti nebo ničivé zbraně. kind viz BLASTS
   blast(x, z, r, kind, big) {
@@ -120,9 +137,10 @@ export class Effects {
   // Rozsáhlé spáleniště z menších skvrn, aby kopírovalo terén
   burn(x, z, r, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r; this.scar(x + Math.cos(a) * d, z + Math.sin(a) * d, 4 + Math.random() * 3); } }
   sparkle(x, y, z, c, n = 12) { this.burst(n, (a, q, w) => this.add(x + Math.cos(a) * 1.4, y + w, z + Math.sin(a) * 1.4, Math.cos(a), 2 + q * 3, Math.sin(a), 0.7 + q * 0.5, 0.6, 0.1, c[0], c[1], c[2], 1, 1, 1)); }
-  dust(x, z) { this.add(x + Math.random() - 0.5, this.h(x, z) + 0.3, z + Math.random() - 0.5, 0.3, 0.6, 0.1, 1.1, 0.7, 2.4, 0.6, 0.51, 0.39, 0.15, 0, 1); }
+  dust(x, z) { if (this.wet(x, z)) return; this.add(x + Math.random() - 0.5, this.h(x, z) + 0.3, z + Math.random() - 0.5, 0.3, 0.6, 0.1, 1.1, 0.7, 2.4, 0.6, 0.51, 0.39, 0.15, 0, 1); }
 
   scar(x, z, s) {
+    if (this.wet(x, z)) return;
     this.scorch.count = Math.min(220, this.scorch.count + 1); const y = this.h(x, z) + 0.12;
     const nx = this.h(x - 1, z) - this.h(x + 1, z), nz = this.h(x, z - 1) - this.h(x, z + 1);
     this.q.setFromUnitVectors(this.v.set(0, 1, 0), this.w.set(nx, 2, nz).normalize());
@@ -161,7 +179,7 @@ export class Effects {
       if (s.to && !s.to.gone) { s.x = s.to.x; s.z = s.to.z; if (s.to.def.air) s.y = s.to.view?.fy ?? s.y; }
       const k = s.t / s.T; this.v.set(s.x0 + (s.x - s.x0) * k, s.y0 + (s.y - s.y0) * k + Math.sin(k * Math.PI) * s.arc, s.z0 + (s.z - s.z0) * k);
       this.q.setFromUnitVectors(this.fwd, this.w.set(s.x - s.x0, s.y - s.y0, s.z - s.z0).normalize()); this.tracer.setMatrixAt(i, this.m.compose(this.v, this.q, this.one.set(s.s, s.s, s.s)));
-      if (s.trail && (s.trail -= dt) <= 0) { s.trail = 0.03; this.add(this.v.x, this.v.y, this.v.z, 0, 0.5, 0, 0.7, 0.45, 1.5, 0.75, 0.72, 0.68, 0.45, 0, 0.5); this.add(this.v.x, this.v.y, this.v.z, 0, 0, 0, 0.08, 1, 0.5, 1, 0.7, 0.3, 0.9, 1); }
+      if (s.trail && (s.trail -= dt) <= 0) { if (s.torp) { s.trail = 0.05; this.add(this.v.x, WATER_Y + 0.12, this.v.z, 0, 0.1, 0, 1.5, 0.5, 1.3, 0.88, 0.95, 0.95, 0.42, 0, 1); return; } s.trail = 0.03; this.add(this.v.x, this.v.y, this.v.z, 0, 0.5, 0, 0.7, 0.45, 1.5, 0.75, 0.72, 0.68, 0.45, 0, 0.5); this.add(this.v.x, this.v.y, this.v.z, 0, 0, 0, 0.08, 1, 0.5, 1, 0.7, 0.3, 0.9, 1); }
     });
     this.tracer.instanceMatrix.needsUpdate = true;
     this.debris = this.debris.filter((o) => (o.t += dt) < 6); if (this.debris.length > 220) this.debris.splice(0, this.debris.length - 220);
@@ -175,5 +193,5 @@ export class Effects {
     });
     this.bits.instanceMatrix.needsUpdate = true;
   }
-  clear() { this.beam = null; this.n = 0; this.shells = []; this.debris = []; this.fires = []; this.scorch.count = 0; this.scorchI = 0; this.tracks.count = 0; this.trackI = 0; for (const l of this.lights) l.intensity = 0; for (const m of this.waves) m.visible = false; this.shake = 0; }
+  clear() { this.beam = null; this.n = 0; this.shells = []; this.debris = []; this.fires = []; this.scorch.count = 0; this.scorchI = 0; this.tracks.count = 0; this.trackI = 0; this.wakes.count = 0; this.wakeI = 0; for (const l of this.lights) l.intensity = 0; for (const m of this.waves) m.visible = false; this.shake = 0; }
 }

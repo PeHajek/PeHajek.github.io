@@ -2,15 +2,16 @@
 // Stejný kód používá logika hry i vykreslování, takže se nemohou rozejít.
 
 export const MAPS = {
-  jezero: { name: 'Čtyři rohy', desc: 'Jezero uprostřed, skalní hřebeny a široké průjezdy.' },
+  jezero: { name: 'Čtyři rohy', desc: 'Ostrov s jezerem uprostřed, skalní hřebeny a kolem dokola moře.' },
 };
 
 export const CELL = 2;      // velikost políčka v metrech
-export const N = 120;       // počet políček na stranu
+export const N = 160;       // počet políček na stranu
 export const HALF = (N * CELL) / 2; // okraj herní plochy
-export const EXT = 160;     // terén se kreslí až sem
+export const EXT = 200;     // výšky (i mořské dno) jsou známé až sem
 const VN = (EXT * 2) / CELL + 1;
 export const WATER_Y = -1.3;
+const LAND = 120, ROUND = 32, SEABED = -5.6; // ostrov: polovina strany, zaoblení rohů a hloubka dna
 
 function hash(ix, iz, seed) {
   let h = (ix * 374761393 + iz * 668265263 + seed * 1442695041) | 0;
@@ -46,6 +47,20 @@ function rot(p, q) {
   let { x, z } = p;
   for (let i = 0; i < q; i++) [x, z] = [z, -x];
   return { x, z };
+}
+
+// Vzdálenost od pobřeží (kladná = v moři). Čtyřikrát stejné, aby měl každý hráč ke břehu stejně daleko.
+export function shore(x, z) {
+  const ax = Math.abs(x) - LAND + ROUND, az = Math.abs(z) - LAND + ROUND;
+  let d = Math.hypot(Math.max(0, ax), Math.max(0, az)) + Math.min(0, Math.max(ax, az)) - ROUND;
+  if (d > -30 && d < 30) for (let q = 0; q < 4; q++) { const p = rot({ x, z }, q); d += 2.6 * (noise(p.x * 0.055 + 30, p.z * 0.055 + 70, 13) - 0.5) + 1.1 * (noise(p.x * 0.16 + 10, p.z * 0.16 + 40, 17) - 0.5); }
+  return d;
+}
+
+// Kterým směrem je z místa na břehu moře (0, 90, 180 nebo 270 stupňů)
+export function seaDir(x, z) {
+  let best = 0, bd = -Infinity; for (let q = 0; q < 4; q++) { const a = (q * Math.PI) / 2, d = shore(x + Math.sin(a) * 9, z + Math.cos(a) * 9); if (d > bd + 0.01) { bd = d; best = a; } }
+  return best;
 }
 
 function buildHeights() {
@@ -88,9 +103,9 @@ function buildHeights() {
       h += ridge;
       const lake = Math.hypot(x, z) + 3 * (noise(x * 0.12, z * 0.12, 21) - 0.5);
       h = h * smooth(13, 26, lake) - 4.2 * smooth(19, 11, lake);
-      // Hory za okrajem mapy
-      const edge = Math.max(Math.abs(x), Math.abs(z));
-      h += smooth(HALF - 1, HALF + 26, edge) * (9 + 16 * noise(x * 0.06, z * 0.06, 9));
+      // Pobřeží: pláž, mělčina a mořské dno
+      const sea = shore(x, z), k = smooth(-7, 9, sea); if (lake > 40) h = Math.max(h, WATER_Y + 0.7);
+      h = h * (1 - k) + SEABED * k;
       heights[j * VN + i] = h;
     }
   }
@@ -144,9 +159,16 @@ function buildMap(id) {
   }
   for (let k = 0; k < N * N; k++) if (!seen[k]) blocked[k] = 1;
 
+  // Moře pro lodě: hluboká voda spojená s rohem mapy (jezero uprostřed do ní nepatří).
+  const seaBlocked = new Uint8Array(N * N).fill(1), deep = (k) => { const i = k % N, j = (k / N) | 0, x = i * CELL - HALF, z = j * CELL - HALF; return i >= 2 && j >= 2 && i < N - 2 && j < N - 2 && Math.max(heightAt(x, z), heightAt(x + CELL, z), heightAt(x, z + CELL), heightAt(x + CELL, z + CELL)) < WATER_Y - 1.1; };
+  stack.push(3 * N + 3); seaBlocked[stack[0]] = 0;
+  while (stack.length) { const k = stack.pop(); for (const n of [k + 1, k - 1, k + N, k - N]) if (seaBlocked[n] && deep(n)) { seaBlocked[n] = 0; stack.push(n); } }
+
   // Rozšířené překážky: střed tanku nesmí až ke skále.
   const nav = new Uint8Array(N * N);
   inflate(blocked, nav, 0, 0, N - 1, N - 1);
+  const seaNav = new Uint8Array(N * N); inflate(seaBlocked, seaNav, 0, 0, N - 1, N - 1);
+  const topAt = (x, z) => Math.max(WATER_Y, heightAt(x, z)); // povrch, na který je vidět: zem nebo hladina
   const cellOf = (x, z) => {
     const i = toCell(x), j = toCell(z);
     return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i;
@@ -160,7 +182,7 @@ function buildMap(id) {
     }
     return true;
   };
-  return withGrid({ id, heights, VN, heightAt, high, starts, deposits, cellOf, shotClear }, blocked, nav);
+  return withGrid({ id, heights, VN, heightAt, topAt, high, starts, deposits, cellOf, shotClear }, blocked, nav, seaBlocked, seaNav);
 }
 
 function inflate(blocked, nav, i0, j0, i1, j1) {
@@ -175,14 +197,17 @@ function inflate(blocked, nav, i0, j0, i1, j1) {
 }
 
 // Mapa je společná, ale každá bitva má vlastní mřížku průchodnosti, protože se v ní staví.
-function withGrid(core, blocked, nav) {
+// base a seaBase = souš a moře bez budov.
+function withGrid(core, blocked, nav, seaBlocked, seaNav) {
+  const base = core.base || blocked, seaBase = core.seaBase || seaBlocked;
   return {
-    ...core, blocked, nav, base: core.base || blocked,
-    isBlocked: (x, z) => { const c = core.cellOf(x, z); return c < 0 || blocked[c] === 1; },
-    fork: () => withGrid({ ...core, base: core.base || blocked }, blocked.slice(), nav.slice()),
+    ...core, blocked, nav, seaBlocked, seaNav, base, seaBase,
+    isBlocked: (x, z, sea) => { const c = core.cellOf(x, z); return c < 0 || (sea ? seaBlocked : blocked)[c] === 1; },
+    fork: () => withGrid({ ...core, base, seaBase }, blocked.slice(), nav.slice(), seaBlocked.slice(), seaNav.slice()),
+    // value 1 = stojí tu budova, 0 = místo je zase takové jako bez ní
     setRect(i0, j0, size, value) {
-      for (let j = j0; j < j0 + size; j++) for (let i = i0; i < i0 + size; i++) blocked[j * N + i] = value;
-      inflate(blocked, nav, i0 - 1, j0 - 1, i0 + size, j0 + size);
+      for (let j = j0; j < j0 + size; j++) for (let i = i0; i < i0 + size; i++) { const k = j * N + i; blocked[k] = value || base[k]; seaBlocked[k] = value || seaBase[k]; }
+      inflate(blocked, nav, i0 - 1, j0 - 1, i0 + size, j0 + size); inflate(seaBlocked, seaNav, i0 - 1, j0 - 1, i0 + size, j0 + size);
     },
   };
 }

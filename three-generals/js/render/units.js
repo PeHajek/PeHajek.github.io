@@ -3,13 +3,15 @@ import * as THREE from 'three';
 import { ALTITUDE } from '../sim/data.js';
 import { fogged } from './warfog.js';
 import { buildModel, teamMaterial } from './models.js';
+import './ships.js';
+import { WATER_Y } from '../sim/map.js';
 import { tex } from './textures.js';
 
 const CAP = 320;
 export { CAP };
 export class UnitsView {
   constructor(scene, map, over = scene) {
-    this.map = map; this.models = {}; this.sets = []; this.time = 0;
+    this.map = map; this.sinking = []; this.models = {}; this.sets = []; this.time = 0;
     const mat = teamMaterial('kov'), burnt = fogged(new THREE.MeshStandardMaterial({ color: '#4a3f37', map: tex.kov, normalMap: tex.nKov, roughness: 0.95, metalness: 0.25 })); fogged(mat);
     const inst = (geo, m, n, shadow) => {
       const i = new THREE.InstancedMesh(geo, m, n); i.count = 0; i.frustumCulled = false; i.castShadow = shadow; i.receiveShadow = shadow;
@@ -25,7 +27,7 @@ export class UnitsView {
       return (this.models[t] = m);
     };
     this.sand = new THREE.Color(); this.sandy = new THREE.Color('#8d7a4c'); this.colors = {}; this.up = new THREE.Vector3(); this.f = new THREE.Vector3(); this.r = new THREE.Vector3(); this.p = new THREE.Vector3(); this.M = new THREE.Matrix4(); this.T = new THREE.Matrix4();
-    this.frustum = new THREE.Frustum(); this.sph = new THREE.Sphere(new THREE.Vector3(), 4); this.pm = new THREE.Matrix4();
+    this.frustum = new THREE.Frustum(); this.sph = new THREE.Sphere(new THREE.Vector3(), 6); this.pm = new THREE.Matrix4();
 
     this.ring = inst(new THREE.RingGeometry(0.88, 1, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }), CAP, false);
     this.ring.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); this.ring.renderOrder = 2;
@@ -53,7 +55,13 @@ export class UnitsView {
 
   // Výška letu plynule sleduje terén, aby vrtulník neposkakoval přes skály.
   flightY(u, ground = this.map.heightAt(u.x, u.z)) { const v = u.view, want = Math.max(0, ground) * 0.75 + ALTITUDE; if (!v) return want; v.fy = v.fy === undefined ? want : v.fy + (want - v.fy) * 0.05; return v.fy + Math.sin(this.time * 1.7 + u.id) * 0.25; }
-  setPlayers(players) { this.colors = {}; for (const p of players) this.colors[p.slot] = new THREE.Color(p.color); }
+  setPlayers(players) { this.sinking = []; this.colors = {}; for (const p of players) this.colors[p.slot] = new THREE.Color(p.color); }
+  // Loď se houpe na vlnách a v zatáčce se naklání, ponorka se noří.
+  float(u, dt) {
+    const v = u.view, t = this.time, a = u.id * 1.7, big = u.def.radius > 3 ? 0.5 : 1, turn = dt > 0 && v.lh !== undefined ? Math.atan2(Math.sin(u.h - v.lh), Math.cos(u.h - v.lh)) / dt : 0; v.lh = u.h; v.lean = (v.lean || 0) + (Math.max(-1, Math.min(1, turn)) * 0.1 * big - (v.lean || 0)) * Math.min(1, dt * 2);
+    const roll = Math.sin(t * 1.05 + a) * 0.028 * big + v.lean, nose = Math.sin(t * 0.8 + a * 2) * 0.014 * big - Math.min(0.05, u.speed * 0.004), s = Math.sin(u.h), c = Math.cos(u.h);
+    this.up.set(c * roll + s * nose, 1, -s * roll + c * nose).normalize(); return WATER_Y + Math.sin(t * 1.3 + a) * 0.07 * big;
+  }
   basis(h, up) {
     this.f.set(Math.sin(h), 0, Math.cos(h)); this.f.addScaledVector(up, -this.f.dot(up)).normalize(); this.r.crossVectors(up, this.f);
     return this.M.makeBasis(this.r, up, this.f);
@@ -71,16 +79,16 @@ export class UnitsView {
     for (const t in this.models) for (const d of this.models[t].draw) d.n = 0;
     let rings = 0, bars = 0; const cp = camera.position;
     for (const u of units) {
-      const air = u.def.air, g = this.map.heightAt(u.x, u.z), v = u.view || (u.view = { up: air ? new THREE.Vector3(0, 1, 0) : this.normal(u.x, u.z, u.h, new THREE.Vector3()), kick: 0, m: new THREE.Vector3(), dust: 0, step: 0 });
+      const air = u.def.air, sea = u.def.sea, g = this.map.topAt(u.x, u.z), v = u.view || (u.view = { up: air || sea ? new THREE.Vector3(0, 1, 0) : this.normal(u.x, u.z, u.h, new THREE.Vector3()), kick: 0, m: new THREE.Vector3(), dust: 0, step: 0 });
       // Vrtulník se vznáší a při letu se naklání, pěšák při chůzi poskakuje.
-      let y = g; if (air) { y = this.flightY(u, g); const k = Math.min(0.3, u.speed * 0.016); this.up.set(Math.sin(u.h) * k, 1, Math.cos(u.h) * k).normalize(); } else this.normal(u.x, u.z, u.h, this.up);
+      let y = g; if (air) { y = this.flightY(u, g); const k = Math.min(0.3, u.speed * 0.016); this.up.set(Math.sin(u.h) * k, 1, Math.cos(u.h) * k).normalize(); } else if (sea) y = this.float(u, dt); else this.normal(u.x, u.z, u.h, this.up);
       if (u.def.walk) { v.step += dt * Math.min(12, u.speed * 2.4); if (u.speed > 0.6) { y += Math.abs(Math.sin(v.step)) * 0.22; const s = Math.sin(v.step) * 0.09; this.up.x = Math.cos(u.h) * s; this.up.z = -Math.sin(u.h) * s; this.up.y = 1; this.up.normalize(); } else this.up.set(0, 1, 0); }
-      const lvl = u.fl & 3, hid = (u.fl & 4) > 0; v.hid = (v.hid || 0) + ((hid ? 1 : 0) - (v.hid || 0)) * Math.min(1, dt * 3); if (v.hid > 0.02) y -= v.hid * (u.def.walk ? 0.9 : 0.75); // zamaskovaná jednotka se zahrabe
+      const lvl = u.fl & 3, hid = (u.fl & 4) > 0; v.hid = (v.hid || 0) + ((hid ? 1 : 0) - (v.hid || 0)) * Math.min(1, dt * 3); if (v.hid > 0.02) y -= v.hid * (sea ? 1.25 : u.def.walk ? 0.9 : 0.75); // zamaskovaná jednotka se zahrabe
       v.up.lerp(this.up, Math.min(1, dt * 9)).normalize(); v.kick = Math.max(0, v.kick - dt * 3.2);
       const model = this.model(u.type); this.sph.center.set(u.x, y + 1, u.z); v.y = y;
       const vis = (v.vis = this.frustum.intersectsSphere(this.sph));
       if (!vis && v.kick === 0) continue;
-      const dist = cp.distanceTo(this.sph.center), lod = dist < 56 ? 0 : dist < 100 ? 1 : dist < 135 ? 2 : 3, d = model.draw[lod], n = d.n, base = this.colors[u.owner], col = base && v.hid > 0.02 ? this.sand.copy(base).lerp(this.sandy, v.hid * 0.65) : base;
+      const dist = cp.distanceTo(this.sph.center), lod = dist < 56 ? 0 : dist < 100 ? 1 : dist < 135 ? 2 : 3, d = model.draw[lod], n = d.n, base = this.colors[u.owner], col = base && v.hid > 0.02 && !sea ? this.sand.copy(base).lerp(this.sandy, v.hid * 0.65) : base;
       // korba
       const M = this.basis(u.h, v.up); M.setPosition(u.x, y, u.z);
       this.p.fromArray(model.at).applyMatrix4(M); if (n < CAP) { d.hull.setMatrixAt(n, M); v.roll = (v.roll || 0) + (air ? 1 : u.speed) * dt; d.anim.array[n] = u.def.walk ? (u.speed > 0.6 ? v.step : 0) : v.roll; }
@@ -92,10 +100,17 @@ export class UnitsView {
       if (!vis) continue;
       const sel = selected?.has(u.id), hov = u.id === hover, mine = own?.has(u.owner);
       if ((sel || hov) && rings < CAP) {
-        const s = u.def.radius * 1.5; T.makeBasis(this.r.set(s, 0, 0), this.f.copy(v.up).multiplyScalar(1), this.p.set(0, 0, s)); T.setPosition(u.x, (air ? y - 1.3 : g + 0.18), u.z); this.ring.setMatrixAt(rings, T);
+        const s = u.def.radius * 1.5; T.makeBasis(this.r.set(s, 0, 0), this.f.copy(v.up).multiplyScalar(1), this.p.set(0, 0, s)); T.setPosition(u.x, (air ? y - 1.3 : g + (sea ? 0.3 : 0.18)), u.z); this.ring.setMatrixAt(rings, T);
         const a = this.ring.instanceColor.array; a.set(sel ? [0.55, 1, 0.45] : mine ? [1, 1, 1] : [1, 0.2, 0.12], rings * 3); rings++;
       }
-      const full = sel || hov || u.hp < u.maxHp, num = groups?.get(u.id) || 0; if ((full || lvl || num) && bars < CAP) { this.barL.array[bars] = lvl + (full ? 10 : 0) + num * 100; this.barA.array.set([u.x, y + (air ? 2.4 : u.def.walk ? 3 : 3.6), u.z, u.hp / u.maxHp], bars * 4); if (col) this.barC.array.set([col.r, col.g, col.b], bars * 3); bars++; }
+      const full = sel || hov || u.hp < u.maxHp, num = groups?.get(u.id) || 0; if ((full || lvl || num) && bars < CAP) { this.barL.array[bars] = lvl + (full ? 10 : 0) + num * 100; this.barA.array.set([u.x, y + (air ? 2.4 : u.def.walk ? 3 : sea ? 2.6 + u.def.radius : 3.6), u.z, u.hp / u.maxHp], bars * 4); if (col) this.barC.array.set([col.r, col.g, col.b], bars * 3); bars++; }
+    }
+    // Potápějící se lodě: nakloní se a pomalu zmizí pod hladinou.
+    this.sinking = this.sinking.filter((s) => (s.t += dt) < 5);
+    for (const s of this.sinking) {
+      const model = this.model(s.type), d = model.draw[1], n = d.n; if (n >= CAP) continue; const k = s.t / 5, a = (s.id % 2 ? 1 : -1) * k * 0.7, e = k * 0.45; this.up.set(Math.cos(s.h) * a - Math.sin(s.h) * e, 1, -Math.sin(s.h) * a - Math.cos(s.h) * e).normalize();
+      const M = this.basis(s.h, this.up); M.setPosition(s.x, WATER_Y - k * k * 5, s.z); d.hull.setMatrixAt(n, M); this.p.fromArray(model.at).applyMatrix4(M); const T = this.basis(s.th, this.up); T.setPosition(this.p.x, this.p.y, this.p.z); d.turret.setMatrixAt(n, T); d.anim.array[n] = 0;
+      const col = this.colors[s.owner]; if (col) { d.hull.setColorAt(n, col); d.turret.setColorAt(n, col); } d.n++;
     }
     for (const t in this.models) for (const d of this.models[t].draw) for (const i of [d.hull, d.turret]) { i.count = d.n; i.visible = d.n > 0; if (d.n) d.anim.needsUpdate = true; if (d.n) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; } }
     this.ring.count = rings; this.ring.visible = rings > 0; if (rings) { this.ring.instanceMatrix.needsUpdate = true; this.ring.instanceColor.needsUpdate = true; }

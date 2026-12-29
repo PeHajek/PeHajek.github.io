@@ -8,6 +8,7 @@ const createBattle = (r, o) => create(r, { tanks: 5, base: false, ...o }); // bi
 
 import { applyCommand } from '../js/sim/commands.js';
 import { STEP } from '../js/sim/world.js';
+import { placeCheck } from '../js/sim/economy.js';
 import { packBattle, unpackBattle } from '../js/sim/save.js';
 import { typeOf, PLAYABLE } from '../js/sim/data.js';
 
@@ -246,7 +247,7 @@ test('Dynastie: přesila a dělo přes skály, které zblízka nestřílí', () 
 test('věž Duny jde postavit u vlastní jednotky daleko od základny, jiným frakcím ne', () => {
   for (const [f, ok] of [['duna', true], ['unie', false]]) { const b = base(room([slot('human', f, 1), slot('human', 'unie', 2)])), w = b.world; b.bots.clear(); w.player(0).money = 9999; { const h = find(w, 'velitelstvi'); at(w, 'elektrarna', 0, h.x + 20 * Math.sign(-h.x), h.z); } const spot = w.path.nearestFree(10, 78); w.spawn('tank_' + f, 0, spot.x, spot.z); let done = false; for (let i = 0; i < 60 && !done; i++) done = applyCommand(w, me, { k: 'build', o: 0, b: 'vez', x: spot.x + Math.sin(i) * 9, z: spot.z + Math.cos(i) * 9 }); assert.equal(done, ok, f); }
 });
-test('uložená hra z verze 0.3 jde načíst', () => {
+test('uložená hra bez novějších údajů jde načíst', () => {
   const b = base(room([slot('ai', 'unie', 1), slot('ai', 'duna', 2)]), { seed: 4 }); run(b, 120); const d = JSON.parse(JSON.stringify(packBattle(b)));
   for (const k of ['zones', 'eyes', 'strikes', 'blasts', 'tick']) delete d[k]; for (const p of d.players || []) for (const k of ['xp', 'rank', 'points', 'powers']) delete p[k]; for (const u of d.units) for (const k of ['xp', 'lvl', 'calm', 'rest', 'hid', 'horde', 'home', 'slow', 'found', 'charge']) delete u[k];
   const c = unpackBattle(d); run(c, 60); assert.ok(c.world.player(0).powers); assert.ok(c.world.list.every((u) => Number.isFinite(u.hp) && Number.isFinite(u.x) && u.lvl >= 0));
@@ -255,5 +256,42 @@ test('uložená bitva pokračuje přesně stejně', () => {
   const b = base(room([slot('ai', 'unie', 1), slot('ai', 'dynastie', 2), slot('ai', 'duna', 3)], true), { seed: 3 }); run(b, 420); const s = JSON.stringify(packBattle(b)), c = unpackBattle(JSON.parse(s)); console.log(`        velikost ${(s.length / 1024).toFixed(0)} kB, ${b.world.list.length} jednotek`);
   assert.ok(s.length < 700000); run(b, 60); run(c, 60); const f = (x) => JSON.stringify(packBattle(x)); assert.equal(f(c), f(b));
   for (const bad of [null, {}, { f: 1 }, { ...JSON.parse(s), units: [{ type: 'nic' }] }, { ...JSON.parse(s), map: '__proto__' }]) assert.throws(() => unpackBattle(bad));
+});
+// ---- Moře a lodě ----
+// Najde nejbližší místo pro přístav k zadanému bodu.
+const home = (w, o) => w.blds.find((q) => q.owner === o && q.kind === 'velitelstvi');
+const harborSpot = (w, o, near = home(w, o)) => { let best = null, bd = Infinity; for (let x = -130; x <= 130; x += 2) for (let z = -130; z <= 130; z += 2) { const d = Math.hypot(x - near.x, z - near.z); if (d < bd) { const c = placeCheck(w, o, 'pristav', x, z); if (c.ok) { best = c; bd = d; } } } return best; };
+const seaBattle = () => { const b = createBattle(room([slot('human', 'unie', 1), slot('human', 'dynastie', 2)]), { base: true, tanks: 0, fog: true }); for (const p of b.world.players) p.money = 50000; return b; };
+const seaPort = (b, o) => b.world.addBuilding('pristav', o, harborSpot(b.world, o), true);
+test('každý hráč má u základny břeh pro přístav, ve vnitrozemí ani na moři ho postavit nejde', () => {
+  const b = createBattle(room([slot('human', 'unie', 1), slot('human', 'dynastie', 2), slot('human', 'duna', 3)], true), { base: true });
+  for (const p of b.world.players) { const s = harborSpot(b.world, p.slot); p.start = home(b.world, p.slot); assert.ok(s, 'místo pro ' + p.faction); assert.ok(Math.hypot(s.x - p.start.x, s.z - p.start.z) < 50); assert.equal(placeCheck(b.world, p.slot, 'pristav', p.start.x * 0.75, p.start.z * 0.75).why, 'breh'); assert.equal(placeCheck(b.world, p.slot, 'elektrarna', Math.sign(p.start.x) * 140, p.start.z).why, 'teren'); }
+});
+test('sběrač postaví přístav, loď vypluje a obepluje ostrov jen po vodě', () => {
+  const b = seaBattle(), w = b.world, s = harborSpot(w, 0); assert.ok(applyCommand(w, new Set([0]), { k: 'build', o: 0, b: 'pristav', x: s.x, z: s.z })); const h = w.blds.find((q) => q.kind === 'pristav');
+  assert.ok(run(b, 90, () => h.prog >= 1), 'přístav stojí'); for (const r of ['clun', 'ponorka', 'lod']) assert.ok(applyCommand(w, new Set([0]), { k: 'train', id: h.id, u: r + '_unie' }));
+  assert.ok(run(b, 60, () => own(w, 0).filter((u) => u.def.sea).length === 3), 'tři lodě'); const f = own(w, 0).filter((u) => u.def.sea), st = home(w, 0);
+  run(b, 8); applyCommand(w, new Set([0]), { k: 'move', ids: f.map((u) => u.id), x: -st.x * 1.5, z: -st.z * 1.5 });
+  assert.ok(run(b, 90, () => { for (const u of w.list) assert.ok(!w.map.isBlocked(u.x, u.z, u.def.sea), u.type + ' je mimo svůj terén'); return f.every((u) => u.order.k === 'idle'); }), 'dopluly'); for (const u of f) assert.ok(Math.hypot(u.x + st.x * 1.5, u.z + st.z * 1.5) < 20, 'blízko cíle');
+});
+test('velká loď rozstřílí z moře budovu na břehu, tank do vody nevjede', () => {
+  const b = seaBattle(), w = b.world, s = home(w, 1), k = Math.sign(s.x), c = placeCheck(w, 1, 'elektrarna', s.x + k * 14, s.z - k * 14); assert.ok(c.ok, c.why); const t = w.addBuilding('elektrarna', 1, c, true), u = w.spawn('lod_unie', 0, k * 145, s.z);
+  assert.ok(applyCommand(w, new Set([0]), { k: 'amove', ids: [u.id], x: t.x, z: t.z })); assert.ok(run(b, 120, () => !w.units.has(t.id)), 'budova zničena'); assert.ok(!w.map.isBlocked(u.x, u.z, true));
+  const q = w.spawn('tank_unie', 0, 0, 100); applyCommand(w, new Set([0]), { k: 'move', ids: [q.id], x: 0, z: 150 }); run(b, 20); assert.ok(!w.map.isBlocked(q.x, q.z) && q.z < 125, 'tank zůstal na břehu');
+});
+test('ponorku vidí až člun, tanky na ni nestřílí a po výstřelu se vynoří', () => {
+  const b = seaBattle(), w = b.world, p = w.spawn('ponorka_dynastie', 1, 0, 145), l = w.spawn('lod_unie', 0, 0, 118 + 60), tank = w.spawn('tank_unie', 0, 0, 108); run(b, 1);
+  assert.equal(w.visible(1, l), true); assert.equal(w.visible(1, p), true); run(b, 0.2); w.list.splice(w.list.indexOf(l), 1); w.units.delete(l.id); run(b, 6); assert.equal(p.hid, 1); assert.equal(w.visible(0, p), false, 'schovaná'); assert.equal(tank.target, 0);
+  const l2 = w.spawn('lod_unie', 0, 25, 145); let up = false; run(b, 12, () => (up ||= w.visible(0, p))); assert.ok(up, 'výstřel ji prozradí'); run(b, 2.5); assert.ok(l2.hp < l2.def.hp); assert.ok(p.hp === p.def.hp, 'tank ani velká loď ji nezasáhnou');
+  const c = w.spawn('clun_unie', 0, -30, 145); w.spawn('clun_unie', 0, -26, 150); run(b, 8); assert.equal(c.team, 1); assert.ok(run(b, 60, () => !w.units.has(p.id)), 'čluny ji potopí'); assert.ok(!w.wrecks.some((x) => x.id === p.id), 'po lodi vrak na souši nezůstane');
+});
+test('tanky cestou neuváznou kvůli lodi, na kterou nedosáhnou, a loď opraví přístav', () => {
+  const b = seaBattle(), w = b.world, e = w.spawn('lod_dynastie', 1, 0, 154); w.spawn('clun_dynastie', 1, 60, 150); const g = [0, 1, 2].map((i) => w.spawn('tank_unie', 0, -30 + i * 5, 95)); e.hp = 1e6; for (const u of g) u.hp = 1e5;
+  applyCommand(w, new Set([0]), { k: 'amove', ids: g.map((u) => u.id), x: 40, z: 95 }); assert.ok(run(b, 40, () => g.every((u) => u.x > 28)), 'dojely');
+  const h = seaPort(b, 0), s = w.spawn('clun_unie', 0, h.x * 1.1, h.z * 1.1); s.hp = 50; assert.ok(run(b, 60, () => s.hp >= s.def.hp), 'opravená');
+});
+test('uložená bitva s loděmi pokračuje přesně stejně', () => {
+  const b = seaBattle(), w = b.world, h = seaPort(b, 0); seaPort(b, 1); applyCommand(w, new Set([0]), { k: 'train', id: h.id, u: 'lod_unie' }); for (const [t, o, x] of [['lod_dynastie', 1, 30], ['ponorka_dynastie', 1, 10], ['clun_unie', 0, -20], ['ponorka_unie', 0, -35]]) w.spawn(t, o, x, 146); run(b, 6);
+  const c = unpackBattle(JSON.parse(JSON.stringify(packBattle(b)))), sum = (q) => JSON.stringify(q.world.list.map((u) => [u.id, u.x, u.z, u.hp, u.hid])); run(b, 25); run(c, 25); assert.equal(sum(b), sum(c)); assert.throws(() => unpackBattle({ ...packBattle(b), f: 1 }));
 });
 console.log(`Část ${part + 1}: ${ok} testů v pořádku`);

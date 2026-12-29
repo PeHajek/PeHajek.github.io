@@ -25,7 +25,7 @@ export class Minimap {
     const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const x = (i + 0.5) * CELL - HALF, z = (j + 0.5) * CELL - HALF, h = map.heightAt(x, z), k = (j * N + i) * 4, light = (map.heightAt(x + 2, z + 2) - h) * 14;
-      const col = h < WATER_Y ? [38, 92, 108] : map.high[j * N + i] ? [96, 91, 84] : [112, 106, 66]; for (let q = 0; q < 3; q++) im.data[k + q] = Math.max(0, Math.min(255, col[q] - light + Math.min(24, h * 2))); im.data[k + 3] = 255;
+      const col = h < WATER_Y ? [30 + Math.max(0, 5 + h) * 4, 78 + Math.max(0, 5 + h) * 8, 98 + Math.max(0, 5 + h) * 8] : map.high[j * N + i] ? [96, 91, 84] : [112, 106, 66]; for (let q = 0; q < 3; q++) im.data[k + q] = Math.max(0, Math.min(255, col[q] - (h < WATER_Y ? 0 : light) + (h < WATER_Y ? 0 : Math.min(24, h * 2)))); im.data[k + 3] = 255;
     }
     g.putImageData(im, 0, 0); return c;
   }

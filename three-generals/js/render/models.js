@@ -89,7 +89,7 @@ function tracks(b, lod, { x, w, h, len, y = 0, color = '#23262a', wheel = '#4a4f
   });
 }
 
-const MODELS = {
+export const MODELS = {
   // Unie: nízký klín s dvojicí ocasních křídel a dlouhou tenkou hlavní
   tank_unie(lod) {
     const h = new Builder(), t = new Builder(), W = '#bcc5cc', G = '#aab6c4', D = '#39434f';
@@ -192,7 +192,7 @@ MODELS.sberac_imperium = harvester({ body: '#4b4e54', dark: '#1b1c1f', metal: '#
 
 // ---- Pěchota, džípy, protiletadlové vozy a vrtulníky ----
 // Základ je společný, barvy a doplňky dávají každé frakci vlastní siluetu.
-const LOOK = {
+export const LOOK = {
   unie: { body: '#b7c0c8', dark: '#39434f', metal: '#9fb0c2', glow: '#7fdcff', skin: '#aab6c4' },
   dynastie: { body: '#55643f', dark: '#1d211f', metal: '#d9a934', glow: '#ffcf5a', skin: '#d9b48a' },
   duna: { body: '#b8915c', dark: '#2a2521', metal: '#7a5426', glow: '#58e0d6', skin: '#b98a5c' },
@@ -297,7 +297,7 @@ MODELS.zvlastni_imperium = (lod) => {
 };
 
 export function buildModel(type) {
-  const lods = [[0, 0], [0, 0.5], [1, 1], [2, 1]].map(([lod, d]) => { setDetail(d); const m = MODELS[type](lod); return { hull: m.hull.build(m.spin ? 50 : 0), turret: m.turret.build(m.spin ? 50 : m.at[1]), at: m.at, muzzle: m.muzzle, spin: !!m.spin }; });
+  const lods = [[0, 0], [0, 0.5], [1, 1], [2, 1]].map(([lod, d]) => { setDetail(d); const m = MODELS[type](lod); return { hull: m.hull.build(m.spin || m.sea ? 50 : 0), turret: m.turret.build(m.spin || m.sea ? 50 : m.at[1]), at: m.at, muzzle: m.muzzle, spin: !!m.spin }; });
   return { lods, at: lods[0].at, muzzle: lods[0].muzzle, spin: lods[0].spin };
 }
 

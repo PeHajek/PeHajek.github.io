@@ -1,6 +1,7 @@
 // Hospodářství: energie, stavba, výroba, výzkum a sběrače. Funkce pracují nad světem (World).
 import { BUILDINGS, UNITS, TECHS, ECONOMY, typeOf, makes } from './data.js';
 import { checkPlace, edge } from './place.js';
+import { seaDir } from './map.js';
 import { turnTo } from './world.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -101,6 +102,10 @@ export function stepEconomy(world, dt) {
 }
 
 function produce(world, b, type) {
+  if (UNITS[type].sea) { // loď vypluje na hlubokou vodu před přístavem
+    const h = seaDir(b.x, b.z), out = (r) => ({ x: b.x + Math.sin(h) * (b.def.radius + r), z: b.z + Math.cos(h) * (b.def.radius + r) }), p = out(4), g = b.rally || out(12 + world.random() * 5), u = world.spawn(type, b.owner, p.x, p.z, h);
+    world.player(b.owner).made++; world.order([u], { k: 'amove', x: g.x + (b.rally ? 0 : (world.random() - 0.5) * 12), z: g.z + (b.rally ? 0 : (world.random() - 0.5) * 12) }); return;
+  }
   const u = world.spawn(type, b.owner, b.x + (world.random() - 0.5) * 2, b.z + (UNITS[type].air ? 0 : b.def.radius + 3), 0); world.player(b.owner).made++;
   if (UNITS[type].cargo) u.order = { k: 'mine', p: 'go', d: 0 };
   else if (b.rally) world.order([u], { k: 'amove', x: b.rally.x, z: b.rally.z });

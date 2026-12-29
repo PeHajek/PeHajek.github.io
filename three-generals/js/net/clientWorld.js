@@ -82,7 +82,7 @@ export class ClientWorld {
     for (const b of this.blds.values()) { if (b.gone && t >= b.gone) { this.blds.delete(b.id); this.razed.set(b.id, b); } else b.th += wrap(b.tw - b.th) * Math.min(1, dt / 90); }
     while (this.queue.length && this.queue[0].t <= t) {
       const { e } = this.queue.shift();
-      if (e[0] === 'k') { const w = unpackWreck(e, 1); if (!UNITS[w.type].walk) this.wrecks.push(w); }
+      if (e[0] === 'k') { const w = unpackWreck(e, 1); if (!UNITS[w.type].walk && !UNITS[w.type].sea) this.wrecks.push(w); }
       if (e[0] === 'r' && !e[5]) this.rubble.push({ x: e[3] / 10, z: e[4] / 10, size: BUILDINGS[BUILDING_KEYS[e[2]]].size });
       if (!skip) this.events.push(e);
     }

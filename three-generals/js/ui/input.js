@@ -146,6 +146,7 @@ export class Input {
   }
   attack(u) {
     const ids = this.ids(); if (!ids.length) return; if (u.def.air && !this.selected().some((q) => effect(q.def, u) > 0)) return this.app.no('Na vrtulníky a drony střílí jen rakety a protiletadlová obrana');
+    const armed = this.selected().filter((q) => q.def.damage); if (armed.length && !armed.some((q) => effect(q.def, u) > 0)) { if (u.def.sub) return this.app.no('Na ponorku stačí jen hlídkový člun nebo jiná ponorka'); if (armed.every((q) => q.def.sub)) return this.app.no('Torpéda ponorky ničí jen lodě a přístavy'); }
     this.app.client.command({ k: 'attack', ids, t: u.id }); this.view.mark(u.x, u.z, '#ff4a30'); this.app.sound.play('utok'); }
   point(k, g) { const ids = this.ids(); if (!ids.length) return; this.app.sound.play(k === 'amove' ? 'utok' : 'rozkaz'); this.app.client.command({ k, ids, x: Math.round(g.x * 10) / 10, z: Math.round(g.z * 10) / 10 }); this.view.mark(g.x, g.z, { move: '#8dff6a', amove: '#ff4a30', patrol: '#62c8ff' }[k]); }
   command(k) {
@@ -162,7 +163,8 @@ export class Input {
     if (e.code === 'KeyF') { if (!e.repeat) app.fullscreen(); return; } if (!this.active) return;
     const map = { KeyA: 'amove', KeyM: 'move', KeyW: 'patrol', KeyS: 'stop', KeyQ: 'all' }; if (map[e.code]) { if (!e.repeat) this.command(map[e.code]); return; }
     if (!e.repeat) {
-      const base = { KeyH: () => this.goHome(), KeyE: () => this.toggleMenu('build'), KeyT: () => this.toggleMenu('units'), KeyX: () => this.toggleMenu('powers'), KeyI: () => this.app.toggleSound(), KeyR: () => this.train('sberac'), KeyO: () => this.repair(), KeyU: () => this.app.saveNow(), KeyC: () => this.cycle(['kasarna', 'tovarna', 'letiste']), KeyV: () => this.cycle(['vyzkum']), KeyD: () => this.app.showGive(), KeyG: () => this.command('mark'), Backspace: () => this.sell(), Delete: () => this.sell() }[e.code]; if (base) { e.preventDefault(); return base(); }
+      const base = { KeyH: () => this.goHome(), KeyE: () => this.toggleMenu('build'), KeyT: () => this.toggleMenu('units'), KeyX: () => this.toggleMenu('powers'), KeyI: () => this.app.toggleSound(), KeyR: () => this.train('sberac'), KeyO: () => this.repair(), KeyU: () => this.app.saveNow(), KeyC: () => this.cycle(['kasarna', 'tovarna', 'letiste', 'pristav']), KeyV: () => this.cycle(['vyzkum']), KeyD: () => this.app.showGive(), KeyG: () => this.command('mark'), Backspace: () => this.sell(), Delete: () => this.sell() }[e.code]; if (base) { e.preventDefault(); return base(); }
+      if (e.code === 'KeyL' && this.menu === 'units') return this.train(ROLES[10]); if (e.code === 'KeyL' && this.menu === 'build') return this.place(BUILDING_KEYS[10]);
       const t = ['KeyJ', 'KeyK', 'KeyL'].indexOf(e.code), lab = this.building(); if (t >= 0) { if (lab?.kind === 'vyzkum') this.app.client.command({ k: 'tech', id: lab.id, t: TECH_KEYS[t] }); return; }
     }
     if (e.code.startsWith('Arrow')) { this.keys.add(e.code); e.preventDefault(); return; }
@@ -170,7 +172,7 @@ export class Input {
     if (e.code === 'Space') { e.preventDefault(); if (this.alert) this.view.look(this.alert.x, this.alert.z); return; }
     // + a - na hlavní i numerické klávesnici
     if (e.code === 'Equal' || e.code === 'NumpadAdd' || e.key === '+') { if (!/^Digit/.test(e.code)) { this.view.zoom(0.87); return; } } if (e.code === 'Minus' || e.code === 'Slash' || e.code === 'NumpadSubtract') { this.view.zoom(1.15); return; }
-    const m = /^Digit([0-9])$/.exec(e.code); if (!m) return; const n = m[1]; e.preventDefault(); if (this.menu) { if (this.menu === 'powers') this.commander(n - 1); else if (this.menu === 'units') { if (ROLES[n - 1]) this.train(ROLES[n - 1]); } else { const k = BUILDING_KEYS[n === '0' ? 9 : n - 1]; if (k) this.place(k); } return; } if (n === '0') return;
+    const m = /^Digit([0-9])$/.exec(e.code); if (!m) return; const n = m[1]; e.preventDefault(); if (this.menu) { if (this.menu === 'powers') this.commander(n - 1); else if (this.menu === 'units') { const r = ROLES[n === '0' ? 9 : n - 1]; if (r) this.train(r); } else { const k = BUILDING_KEYS[n === '0' ? 9 : n - 1]; if (k) this.place(k); } return; } if (n === '0') return;
     if (e.shiftKey || e.altKey || e.ctrlKey) return this.setGroup(n); this.pickGroup(n);
   }
   // Skupiny 1 až 9. Každá jednotka má jen jedno číslo, poslední platí.
@@ -206,7 +208,7 @@ export class Input {
     if (this.placing) { const g = M.in && !M.ui ? this.view.ground(M.x, M.y) : null; this.spot = g ? this.check(this.placing, g) : null; this.spotWhy = this.spot && !this.spot.ok ? this.why(this.placing, this.spot.why) : ''; this.view.base.setGhost(this.faction(), this.placing, this.spot); }
     const ar = this.aimRadius(), ag = ar && M.in ? this.view.ground(M.x, M.y) : null; this.view.setAim(ag && !M.ui ? ag : null, ar);
     // Dostřel: vybraná vlastní věž, věž při umisťování a cizí věž pod kurzorem
-    const T = this.building(), R = []; if (T?.def.range) R.push({ x: T.x, z: T.z, r: T.def.range, color: '#8dffa0' }); if (this.placing && this.spot && BUILDINGS[this.placing].range) R.push({ x: this.spot.x, z: this.spot.z, r: BUILDINGS[this.placing].range, color: '#8dffa0' }); if (hb?.def.range && hb.id !== this.bsel) R.push({ x: hb.x, z: hb.z, r: hb.def.range, color: this.foe(hb) ? '#ff5a40' : '#8dffa0' }); this.view.setReach(R);
+    const T = this.building(), R = [], S = this.sel.size === 1 && this.selected()[0]; if (S && S.def.sea && S.def.arc) R.push({ x: S.x, z: S.z, r: S.def.range, color: '#8dffa0' }); if (T?.def.range) R.push({ x: T.x, z: T.z, r: T.def.range, color: '#8dffa0' }); if (this.placing && this.spot && BUILDINGS[this.placing].range) R.push({ x: this.spot.x, z: this.spot.z, r: BUILDINGS[this.placing].range, color: '#8dffa0' }); if (hb?.def.range && hb.id !== this.bsel) R.push({ x: hb.x, z: hb.z, r: hb.def.range, color: this.foe(hb) ? '#ff5a40' : '#8dffa0' }); this.view.setReach(R);
     const sb = this.building(), r = sb && this.cw.me[sb.owner]?.b[sb.id]?.r; this.view.base.setFlag(r ? { x: r[0], z: r[1] } : null);
     if (this.sel.size) this.canvas.style.cursor = (u && this.foe(u)) || (hb && this.foe(hb)) ? 'crosshair' : (u && this.mine(u)) || (hb && this.mine(hb)) ? 'pointer' : ''; else this.canvas.style.cursor = '';
   }

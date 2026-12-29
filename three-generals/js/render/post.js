@@ -12,11 +12,12 @@ export class Post {
     this.r = renderer; this.ao = true; this.bloom = true; this.msaa = 4; // úsporný formát s velkým rozsahem jasu; bez podpory obyčejné barvy
     this.hdr = renderer.extensions.has('EXT_color_buffer_float') ? { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type } : { type: THREE.UnsignedByteType }; const V = () => new THREE.Vector2();
     this.mAO = mat(`${DEPTH} uniform vec2 uPx;
-      void main(){ vec3 p=vp(vUv); if(-p.z>uP.w*.6){ gl_FragColor=vec4(1.); return; }
-        vec3 r=vp(vUv+vec2(uPx.x,0.)),l=vp(vUv-vec2(uPx.x,0.)),t=vp(vUv+vec2(0.,uPx.y)),b=vp(vUv-vec2(0.,uPx.y));
+      vec2 mid(vec2 u){ vec2 t=uPx*.5; return (floor(u/t+.25)+.5)*t; } // střed bodu v hloubce, jinak by na rovné hladině vznikly pruhy
+      void main(){ vec2 U=mid(vUv); vec3 p=vp(U); if(-p.z>uP.w*.6){ gl_FragColor=vec4(1.); return; }
+        vec3 r=vp(U+vec2(uPx.x,0.)),l=vp(U-vec2(uPx.x,0.)),t=vp(U+vec2(0.,uPx.y)),b=vp(U-vec2(0.,uPx.y));
         vec3 dx=abs(r.z-p.z)<abs(p.z-l.z)?r-p:p-l, dy=abs(t.z-p.z)<abs(p.z-b.z)?t-p:p-b, n=normalize(cross(dx,dy));
         float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.283, o=0.; const float R=2.2;
-        for(int i=0;i<7;i++){ float k=(float(i)+.5)/7.; a+=2.39996; vec2 s=vec2(cos(a),sin(a))*sqrt(k)*R/(-p.z)/uP.xy*.5; vec3 v=vp(vUv+s)-p; float d=dot(v,v); o+=max(0.,dot(v,n)-.04-.002*-p.z)/(d+.12)*max(0.,1.-d/(R*R*1.6)); }
+        for(int i=0;i<7;i++){ float k=(float(i)+.5)/7.; a+=2.39996; vec2 s=vec2(cos(a),sin(a))*sqrt(k)*R/(-p.z)/uP.xy*.5; vec3 v=vp(mid(U+s))-p; float d=dot(v,v); o+=max(0.,dot(v,n)-.04-.002*-p.z)/(d+.12)*max(0.,1.-d/(R*R*1.6)); }
         gl_FragColor=vec4(clamp(1.-o*.8,0.,1.)); }`, { tD: null, uP: new THREE.Vector4(), uPx: V() });
     this.mBlur = mat(`${DEPTH} uniform sampler2D tA; uniform vec2 uPx;
       void main(){ float z=vz(vUv),s=0.,w=0.; for(int y=-2;y<2;y++) for(int x=-2;x<2;x++){ vec2 u=vUv+(vec2(x,y)+.5)*uPx; float k=exp(-abs(vz(u)-z)*1.6)+.001; s+=texture2D(tA,u).r*k; w+=k; } gl_FragColor=vec4(s/w); }`, { tD: null, tA: null, uP: new THREE.Vector4(), uPx: V() });

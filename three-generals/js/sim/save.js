@@ -5,7 +5,7 @@ import { World } from './world.js';
 import { Bot } from './ai.js';
 import { packGrid, unpackGrid } from './fog.js';
 
-export const SAVE_FORMAT = 1; // zvyš, když se staré uložené hry nedají načíst
+export const SAVE_FORMAT = 2; // zvyš, když se staré uložené hry nedají načíst
 // Doplní hodnoty, které hry uložené ve starší verzi nemají.
 const fill = (o, d) => { for (const k in d) if (!(k in o)) o[k] = d[k]; return o; };
 const strip = ({ def, ...o }) => o;
