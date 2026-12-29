@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.13.0 (víc peněz z těžby, stavění kdekoli, věže i proti letadlům, silnější bombardér, Overload s kulometem, obtížnost Beta; hotová ve větvi, na webu zatím není), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.13.0 (víc peněz z těžby, stavění kdekoli, věže i proti letadlům, silnější bombardér, Overload s kulometem, obtížnost Beta; nahrána na web 29. 12. 2026), větev `three-generals`.
 
 ```
 Etapa 5  [#################---]  86 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
@@ -325,6 +325,7 @@ Procenta: hotovo 64 z 75 úkolů. Dva úkoly s hudbou se škrtly, z přání hr�
 - Verze 0.12.0: vyvážení nových tanků, Karla a vylepšené obrany je změřené jen v bitvách počítačů, ne mezi lidmi.
 - Vyvážení a délka bitev jsou z větší části změřené s dřívější částkou 3 500 a menšími výdělky.
 - Verze 0.13.0: plynulost v bitvě s 200 jednotkami (kolem 35 snímků/s) i posun mapy vyšly stejně jako u 0.12.0 měřené ve stejnou chvíli. První posun v rozjeté bitvě má dál asi 20 pomalejších snímků. Všech 14 scénářů v oknech prošlo. Zkouška skrytého okna jednou naměřila 95 % rychlosti hned po jiných zkouškách, dvě opakování 100 %.
+- Verze 0.13.0 na webu: scénáře jeden, dva, tri, novinky a vrty prošly napoprvé. U scénáře `mlha` se jednomu oknu do 30 s nenačetla stránka, dvě opakování prošla celá.
 - Verze 0.13.0: s víc penězi jsou bitvy počítačů kratší, 12 zkušebních bitev trvalo 6 až 24 minut a všechny skončily (měřeno ještě s o čtvrtinu větším výdělkem sběračů). Mezi lidmi vyvážení změřené není.
 - Bombardér zničí při jednom náletu na osamělou základní věž většinou větší část jejích životů, ne celou věž.
 - Nová grafika je náročnější než stará. Na M1 má v bitvě se 187 jednotkami 60 snímků/s, na slabším Macu ani v Safari měřená není.
