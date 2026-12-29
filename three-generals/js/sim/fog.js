@@ -1,7 +1,7 @@
 // Mlha války: mřížka viditelnosti. Stejný výpočet používá hostitel (co komu pošle) i klient (co ztmaví).
-import { HALF } from './map.js';
+import { HALF, N } from './map.js';
 
-export const FOG_N = 80;                         // políček na stranu
+export const FOG_N = N / 2;                      // políček na stranu
 export const FOG_CELL = (HALF * 2) / FOG_N;      // 4 metry
 const at = (v) => Math.min(FOG_N - 1, Math.max(0, Math.floor((v + HALF) / FOG_CELL)));
 export const cellAt = (x, z) => at(z) * FOG_N + at(x);

@@ -94,7 +94,7 @@ input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0
 .supers{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.supers button{--c:#888;display:flex;align-items:center;gap:8px;background:var(--panel);border-left:4px solid var(--c);border-radius:3px;padding:4px 12px 4px 8px;font-size:14px}.supers svg{width:20px;height:20px;color:var(--c)}.supers b{font-variant-numeric:tabular-nums;color:var(--gold)}
 .supers .full b{color:#ff8a6e}.supers .hit{background:#a3241a}.supers .hit b{color:#fff}
 .points{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px;padding:6px 8px;color:var(--dim);font-size:14px}.points b{font-size:22px;color:var(--gold)}.points .bar{flex:1 0 100%}
-.buildlist.two .points{grid-column:1/-1}.buildlist.mini small{display:none}.buildlist.mini button{padding:5px 8px}
+.buildlist.two .points{grid-column:1/-1}.buildlist.mini small{display:none}.buildlist.mini button{padding:3px 8px}.buildlist.mini .tip{display:none}
 .traits{margin:8px 0 0;padding-left:17px;font-size:13px;line-height:1.35;color:var(--dim)}
 .lobby .start{position:sticky;bottom:calc(-1*clamp(18px,3.4vh,38px));margin:auto calc(-1*clamp(18px,4vw,60px)) calc(-1*clamp(18px,3.4vh,38px));padding:10px clamp(18px,4vw,60px) 14px;background:rgba(17,21,23,.94)}.lobby .start .btn.main{font-size:21px;padding:10px 30px}
 

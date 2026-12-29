@@ -9,8 +9,9 @@ const CLOTH = { unie: '#8d99a5', dynastie: '#5f6a45', duna: '#a58a5e', imperium:
 const bust = (b, secs, c, o) => loft(b, secs, c, { M: UP, ...o });
 const limb = (b, p, r, c) => tube(b, p, r, c, { seg: [9, 6, 4, 4][level()], step: [3, 1, 1, 1][level()] });
 
-function soldier(f, rocket) {
-  const st = LOOK[f], cloth = CLOTH[f], vest = f === 'imperium' ? st.dark : st.body, heavy = f === 'imperium'; return () => {
+// what = 'puska', 'raketa', nebo 'pirat' (tankový pirát s hákem a lanem)
+function soldier(f, what) {
+  const rocket = what === 'raketa', pir = what === 'pirat', st = LOOK[f], cloth = pir ? '#4d4438' : CLOTH[f], vest = pir ? '#8f3b2c' : f === 'imperium' ? st.dark : st.body, heavy = f === 'imperium'; return () => {
     const h = new Builder(), t = new Builder();
     both((s) => h.moving([1, 1.0, 0, s * 0.55], () => {
       limb(h, [[s * 0.17, 1.02, -0.01], [s * 0.2, 0.58, 0.05], [s * 0.21, 0.2, -0.02]], [0.2, 0.155, 0.115], cloth);
@@ -23,7 +24,7 @@ function soldier(f, rocket) {
     if (mid()) { bust(t, [[0.05, 0.31, 0.22, 0.22, 2.6], [0.16, 0.31, 0.22, 0.22, 2.6]], IRON, { sub: 1 }); loft(t, [[0.2, 0.2, 0.07, 0.07, 3, 0.68], [0.32, 0.18, 0.06, 0.06, 3, 0.68]], TEAM, { sub: 1, seg: [14, 8, 4, 4][level()] }); }
     both((s) => { const r = heavy ? 0.215 : 0.165; turn(t, near() ? [[r * 1.02, -0.08], [r * 1.05, 0], [r * 0.92, r * 0.5], [r * 0.55, r * 0.85], [0, r * 0.95]] : [[r, -0.06], [r * 0.8, r * 0.6], [0, r * 0.95]], s * (heavy ? 0.47 : 0.45), 0.76, 0, TEAM, { rz: -s * 0.55, seg: 16, crease: 60 }); if (heavy && near()) turn(t, [[r * 1.1, -0.11], [r * 1.12, -0.07], [r * 1.03, -0.03]], s * 0.47, 0.76, 0, '#7b7f86', { rz: -s * 0.55, seg: 16 }); });
     // ruce podle zbraně
-    const P = rocket ? { 1: [[0.45, 0.74, 0], [0.62, 0.52, 0.22], [0.42, 0.88, 0.42]], '-1': [[-0.45, 0.74, 0], [-0.4, 0.5, 0.4], [0.3, 0.92, 0.72]] } : { 1: [[0.45, 0.74, -0.02], [0.58, 0.4, 0.02], [0.28, 0.44, 0.3]], '-1': [[-0.45, 0.74, 0], [-0.42, 0.4, 0.34], [0.18, 0.5, 0.74]] };
+    const P = pir ? { 1: [[0.45, 0.74, 0], [0.74, 0.66, 0.16], [0.7, 1.16, 0.34]], '-1': [[-0.45, 0.74, 0], [-0.62, 0.42, 0.12], [-0.4, 0.36, 0.42]] } : rocket ? { 1: [[0.45, 0.74, 0], [0.62, 0.52, 0.22], [0.42, 0.88, 0.42]], '-1': [[-0.45, 0.74, 0], [-0.4, 0.5, 0.4], [0.3, 0.92, 0.72]] } : { 1: [[0.45, 0.74, -0.02], [0.58, 0.4, 0.02], [0.28, 0.44, 0.3]], '-1': [[-0.45, 0.74, 0], [-0.42, 0.4, 0.34], [0.18, 0.5, 0.74]] };
     if (mid()) both((s) => { const p = P[s]; limb(t, p, [0.135, 0.115, 0.08], cloth); turn(t, [[0.06, -0.08], [0.085, 0], [0.06, 0.08], [0, 0.09]], ...p[2], f === 'dynastie' || f === 'duna' ? LEATHER : IRON, { axis: 'z', seg: 10 }); if (near()) { const e = p[1]; turn(t, [[0.09, -0.05], [0.135, 0], [0.09, 0.05], [0, 0.06]], ...e, heavy ? '#55585e' : st.dark, { axis: 'x', ry: s > 0 ? 0 : Math.PI, seg: 12 }); } });
     // batoh, sumky
     if (mid()) { loft(t, [[-0.52, 0.19, 0.24, 0.22, 3.4, 0.52], [-0.46, 0.25, 0.3, 0.27, 3.6, 0.52], [-0.24, 0.26, 0.3, 0.28, 3.6, 0.52]], rocket ? st.dark : cloth, { sub: 1, seg: [18, 8, 4, 4][level()] }); }
@@ -46,7 +47,12 @@ function soldier(f, rocket) {
       if (near()) { turn(t, [[0.09, 0], [0.095, 0.08], [0.07, 0.1], [0.05, 0.08, BLACK], [0, 0.08, BLACK]], 0, 1.0, 0.18, IRON, { axis: 'z', rx: 0.3, seg: 14 }); both((s) => tube(t, [[s * 0.06, 0.98, 0.22], [s * 0.24, 0.9, 0.26], [s * 0.26, 0.76, 0.1]], 0.03, IRON)); slab(t, [[-0.3, 1.34], [-0.1, 1.5], [0.1, 1.48], [0.26, 1.32]], 0.05, TEAM, { r: 0.05, e: 0.02 }); }
     }
     // zbraň
-    if (rocket) {
+    if (pir) {
+      // hák na tyči, smotané lano a páčidlo na zádech
+      tube(t, [[0.7, 0.7, 0.26], [0.7, 1.86, 0.44]], 0.045, '#6b4a28'); tube(t, [[0.7, 1.84, 0.44], [0.7, 2.1, 0.5], [0.7, 2.2, 0.72], [0.7, 2.02, 0.92], [0.7, 1.84, 0.84]], [0.06, 0.06, 0.055, 0.04, 0.012], STEEL, { seg: [9, 6, 4, 3][level()] });
+      if (mid()) { turn(t, [[0.17, -0.07], [0.25, -0.06], [0.27, 0], [0.25, 0.06], [0.17, 0.07], [0.17, -0.07]], -0.4, 0.34, 0.5, '#b89a62', { axis: 'x', seg: 18 }); tube(t, [[-0.34, 0.1, -0.62], [0.3, 1.16, -0.6], [0.4, 1.2, -0.48]], 0.04, '#b5402f'); }
+      if (near()) { turn(t, [[0.075, 0], [0.09, 0.04], [0, 0.05]], 0.09, 1.16, 0.2, BLACK, { axis: 'z', seg: 12 }); tube(t, [[-0.24, 1.02, 0.12], [0.09, 1.16, 0.24], [0.22, 1.24, 0.1]], 0.014, BLACK, { seg: 4 }); for (const x of [-0.24, -0.08, 0.1, 0.25]) tube(t, [[x, 0.14, 0.26], [x, -0.14, 0.28]], [0.02, 0.035], x > 0 ? STEEL : '#b5402f', { seg: 5 }); both((s) => tube(t, [[s * 0.12, 1.3, -0.24], [s * 0.2, 1.1, -0.4], [s * 0.26, 0.86, -0.42]], [0.06, 0.05, 0.02], TEAM, { seg: 6 })); }
+    } else if (rocket) {
       turn(t, near() ? [[0.2, -1.0, st.dark], [0.21, -0.96, st.dark], [0.13, -0.72, st.dark], [0.125, -0.7], [0.125, 0.72], [0.155, 0.74, st.dark], [0.155, 0.84, st.dark], [0.14, 0.85], [0.1, 0.85, BLACK]] : [[0.2, -1.0, st.dark], [0.13, -0.72, st.dark], [0.13, 0.85], [0, 0.85]], 0.42, 1.08, 0.15, '#5b6148', { axis: 'z', seg: 16 }); turn(t, [[0.1, 0.0], [0.19, 0.06], [0.19, 0.14], [0.07, 0.38], [0, 0.42]], 0.42, 1.08, 0.98, TEAM, { axis: 'z', seg: 16 });
       if (near()) { pad(t, 0.08, 0.2, 0.1, 0.42, 0.9, 0.42, IRON, { r: 0.03, M: mat(0, 0, 0, 0.25) }); pad(t, 0.07, 0.18, 0.09, 0.42, 0.91, 0.76, IRON, { r: 0.03 }); pad(t, 0.13, 0.16, 0.32, 0.24, 1.2, 0.34, IRON, { r: 0.04 }); turn(t, [[0.055, 0], [0.055, 0.03], [0, 0.02, '#58d8cf']], 0.24, 1.2, 0.5, IRON, { axis: 'z', seg: 12 }); for (const z of [-0.35, 0.25]) turn(t, [[0.135, -0.03], [0.15, 0], [0.135, 0.03]], 0.42, 1.08, z, st.metal, { axis: 'z', seg: 16 }); }
     } else {
@@ -57,4 +63,5 @@ function soldier(f, rocket) {
     return { hull: h, turret: t, at: [0, 1.0, 0], muzzle: rocket ? [0.42, 1.08, 1.3] : [0.26, 0.59, 1.4] };
   };
 }
-for (const f of Object.keys(LOOK)) { MODELS['strelec_' + f] = soldier(f, false); MODELS['raketak_' + f] = soldier(f, true); }
+for (const f of Object.keys(LOOK)) { MODELS['strelec_' + f] = soldier(f, 'puska'); MODELS['raketak_' + f] = soldier(f, 'raketa'); }
+MODELS.elita_duna = soldier('duna', 'pirat');

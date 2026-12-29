@@ -3,7 +3,7 @@ import { BLOCKED, SKILLS, UNITS, typeOf } from './data.js';
 
 const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const vehicle = (u) => !u.def.air && !u.def.sea && !u.def.walk;
+export const vehicle = (u) => !u.def.air && !u.def.sea && !u.def.walk;
 const guard = (b) => !!(b.def.range || b.def.dome || b.def.pull); // věž nebo jiná obrana
 export const stunned = (w, u) => u.stun > w.time;
 const powered = (w, b) => w.player(b.owner).ratio >= 1 && !stunned(w, b);
@@ -30,7 +30,7 @@ export function blocked(w, s) {
   if (s.sx === undefined || s.w === 'torpedo') return false;
   const k = clamp((w.time - s.t0) / Math.max(0.01, s.at - s.t0), 0, 1), t = s.to ? w.units.get(s.to) : null, ex = t ? t.x : s.x, ez = t ? t.z : s.z, x = s.sx + (ex - s.sx) * k, z = s.sz + (ez - s.sz) * k;
   // Střela obloukem kopuli přeletí, když míří až za ni.
-  const b = w.domes.find((q) => q.team !== s.team && inside(q, x, z) && !inside(q, s.sx, s.sz) && (!s.arc || inside(q, ex, ez)));
+  const b = w.domes.find((q) => q.team !== s.team && inside(q, x, z) && (s.w === 'pumy' || !inside(q, s.sx, s.sz)) && (!s.arc || inside(q, ex, ez)));
   return !!b && absorb(w, b, s.sx, s.sz, s.dmg * (BLOCKED[s.w] ?? 1));
 }
 // Bomby a granáty velitele kopule zastaví, ničivou zbraň ne.
@@ -99,6 +99,6 @@ function stepForge(w, u) {
 }
 // Kolik kusů jednotky hráč má, i s těmi ve výrobě
 export const owned = (w, owner, type) => w.list.filter((u) => u.owner === owner && u.type === type).length + w.blds.reduce((n, b) => n + (b.owner === owner ? b.queue.filter((q) => q.type === type).length : 0), 0);
-export const FRESH = { stun: 0, pull: 0, rage: 0, ready: 0, under: 0, dig: null, cast: null, load: [] }; // výchozí hodnoty jednotky
+export const FRESH = { stun: 0, pull: 0, rage: 0, ready: 0, under: 0, dig: null, cast: null, load: [], in: null, run: null, drop: null }; // výchozí hodnoty jednotky
 export const freshBuilding = (def) => ({ stun: 0, quiet: 0, sh: def.dome ? def.dome.hp : 0, down: 0, up: 0, amb: 0, hid: 0, found: null });
 export const loadDefs = (u) => { u.load = (u.load || []).map((q) => ({ ...q, def: UNITS[q.type] })); return u; };

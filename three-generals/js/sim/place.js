@@ -3,7 +3,7 @@ import { BUILDINGS, ECONOMY, hasTunnel } from './data.js';
 import { N, CELL, HALF } from './map.js';
 
 export const WHY = {
-  teren: 'Tady je příliš nerovný terén', budova: 'Moc blízko jiné budovy', nalez: 'Moc blízko krystalů', daleko: 'Moc daleko od základny',
+  teren: 'Tady je příliš nerovný terén', budova: 'Moc blízko jiné budovy', nalez: 'Moc blízko krystalů', vrt: 'Moc blízko ropného vrtu', daleko: 'Moc daleko od základny',
   nepritel: 'V cestě stojí nepřítel', velitelstvi: 'Nejdřív postav velitelství', needs: 'Chybí potřebná budova', max: 'Tuhle budovu můžeš mít jen jednu', penize: 'Nedostatek peněz', breh: 'Přístav musí stát na břehu moře: kus na souši a kus ve vodě',
 };
 
@@ -53,6 +53,7 @@ export function checkPlace(ctx, kind, x, z) {
     if (q < 6.5) return no('nalez');
     if (q < 26 && d.left > 0) ore = true;
   }
+  for (const d of ctx.map.wells) if (Math.hypot(Math.max(0, Math.abs(d.x - p.x) - r), Math.max(0, Math.abs(d.z - p.z) - r)) < 4.5) return no('vrt'); // ať se k němu pěšáci dostanou
   for (const u of ctx.units) {
     if (u.gone || u.def.air) continue;
     const q = Math.max(Math.abs(u.x - p.x), Math.abs(u.z - p.z)) - r;

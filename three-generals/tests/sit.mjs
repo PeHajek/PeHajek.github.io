@@ -40,10 +40,10 @@ test('klient nesmí měnit cizí místa ani spustit hru', () => {
 for (const n of [1, 2, 3]) test(`stav u ${n} hráčů je po boji stejný jako u hostitele`, () => {
   const { host, mk, run } = setup(n); const cs = [mk('A', 'a', true)]; if (n > 1) cs.push(mk('B', 'b')); if (n > 2) cs.push(mk('C', 'c'));
   cs[0].send({ k: 'start' }); assert.equal(host.state, 'play'); assert.equal(host.battle.world.list.length, n * 5 + n * 5);
-  for (const c of cs) { const ids = [...c.world.units.values()].filter((u) => u.owner === c.slot).map((u) => u.id); assert.equal(ids.length, 5); c.send({ k: 'cmd', c: { k: 'amove', ids, x: 60, z: 70 } }); }
-  run(45, cs); assert.ok(host.battle.world.wrecks.length > 0, 'bojovalo se');
+  for (const c of cs) { const ids = [...c.world.units.values()].filter((u) => u.owner === c.slot).map((u) => u.id); assert.equal(ids.length, 5); c.send({ k: 'cmd', c: { k: 'amove', ids, x: 100, z: 115 } }); }
+  run(75, cs); assert.ok(host.battle.world.wrecks.length > 0, 'bojovalo se');
   if (host.steps % 2) run(0.05, cs); for (const c of cs) { same(host, c); assert.equal(c.world.wrecks.length + c.world.queue.filter((x) => x.e[0] === 'k').length, host.battle.world.wrecks.length); }
-  if (n > 1) console.log(`        po síti ${(cs[1].bytes / 45 / 1024).toFixed(1)} kB/s, ${(cs[1].snaps / 45).toFixed(1)} snímků/s`);
+  if (n > 1) console.log(`        po síti ${(cs[1].bytes / 75 / 1024).toFixed(1)} kB/s, ${(cs[1].snaps / 75).toFixed(1)} snímků/s`);
 });
 test('výpadek zastaví hru, počítač převezme, hráč se vrátí', () => {
   const { host, mk, run } = setup(2); const a = mk('A', 'a', true), b = mk('B', 'b'); a.send({ k: 'start' }); run(1, [a, b]);
@@ -76,7 +76,7 @@ test('zahlcení příkazy hostitel přibrzdí', () => {
 test('základna: každý vidí budovy všech, ale jen své peníze a výrobu', () => {
   const { host, mk, run } = setup(2, { fog: false }); const a = mk('A', 'a', true), b = mk('B', 'b'); a.send({ k: 'mode', mode: 'duel' }); a.send({ k: 'start' }); run(1, [a, b]);
   const w = host.battle.world, h = w.blds.find((x) => x.owner === 1); assert.deepEqual(Object.keys(b.world.me), ['1']); assert.deepEqual(Object.keys(a.world.me), ['0']);
-  b.send({ k: 'cmd', c: { k: 'build', o: 1, b: 'tovarna', x: h.x + 16, z: h.z } }); b.send({ k: 'cmd', c: { k: 'build', o: 0, b: 'tovarna', x: 60, z: 84 } }); run(26, [a, b]);
+  b.send({ k: 'cmd', c: { k: 'build', o: 1, b: 'tovarna', x: h.x + 16, z: h.z } }); b.send({ k: 'cmd', c: { k: 'build', o: 0, b: 'tovarna', x: 100, z: 124 } }); run(26, [a, b]);
   const f = w.blds.find((x) => x.kind === 'tovarna'); assert.equal(w.blds.filter((x) => x.kind === 'tovarna').length, 1); b.send({ k: 'cmd', c: { k: 'train', id: f.id, u: 'tank_dynastie' } }); a.send({ k: 'cmd', c: { k: 'cancel', id: f.id, i: 0 } }); run(3, [a, b]);
   assert.equal(b.world.me[1].b[f.id].q.length, 1); if (host.steps % 2) run(0.05, [a, b]);
   for (const c of [a, b]) { assert.equal(c.world.blds.size, w.blds.length); assert.equal(c.world.blds.get(f.id).prog, 1); assert.equal(c.world.deposits.size, 12); }

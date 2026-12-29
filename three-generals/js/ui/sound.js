@@ -4,11 +4,12 @@ import { BOOM, RATE, render, echo } from './boom.js';
 const S = {
   paprsek: { n: [[0, 0.45, 0.5, 'bandpass', 2600, 1800]], t: [[0, 0.42, 620, 560, 0.22, 'sawtooth'], [0, 0.42, 62, 55, 0.7, 'sine']] }, prach: { n: [[0, 0.35, 0.3, 'lowpass', 600, 150]] }, prelet: { n: [[0, 1.5, 0.7, 'bandpass', 300, 1500]], t: [[0, 1.4, 210, 90, 0.2, 'sawtooth']] },
   penize: { t: [[0, 0.07, 1300, 1300, 0.2, 'triangle'], [0.07, 0.12, 1750, 1750, 0.2, 'triangle']] }, hodnost: { t: [[0, 0.1, 660, 660, 0.25, 'triangle'], [0.1, 0.1, 880, 880, 0.25, 'triangle'], [0.2, 0.22, 1320, 1320, 0.25, 'triangle']] },
+  pumy: { n: [[0, 0.9, 0.14, 'bandpass', 1100, 420]], t: [[0, 1, 1350, 430, 0.1, 'sine']] }, obsazeno: { n: [[0, 0.09, 0.5, 'bandpass', 2400, 900], [0.16, 0.07, 0.4, 'bandpass', 3200, 1500]], t: [[0, 0.1, 210, 120, 0.4, 'triangle'], [0.3, 0.11, 523, 523, 0.26, 'triangle'], [0.42, 0.11, 698, 698, 0.26, 'triangle'], [0.54, 0.26, 1047, 1047, 0.26, 'triangle']] },
   klik: { t: [[0, 0.035, 520, 380, 0.16, 'triangle']] }, rozkaz: { t: [[0, 0.05, 420, 620, 0.18, 'triangle']] }, utok: { t: [[0, 0.06, 330, 250, 0.22, 'square']] }, signal: { t: [[0, 0.09, 700, 700, 0.2, 'triangle'], [0.12, 0.12, 700, 700, 0.2, 'triangle']] },
   hotovo: { t: [[0, 0.1, 520, 520, 0.28, 'triangle'], [0.11, 0.2, 780, 780, 0.28, 'triangle']] }, chyba: { t: [[0, 0.12, 200, 150, 0.22, 'square']] }, poplach: { t: [[0, 0.16, 880, 660, 0.25, 'square'], [0.22, 0.16, 880, 660, 0.25, 'square']] },
   sirena: { t: [[0, 0.7, 380, 760, 0.3, 'sawtooth'], [0.7, 0.7, 760, 380, 0.3, 'sawtooth'], [1.4, 0.7, 380, 760, 0.3, 'sawtooth'], [2.1, 0.7, 760, 380, 0.3, 'sawtooth']] }, vyhra: { t: [[0, 0.18, 523, 523, 0.3, 'triangle'], [0.18, 0.18, 659, 659, 0.3, 'triangle'], [0.36, 0.18, 784, 784, 0.3, 'triangle'], [0.54, 0.6, 1047, 1047, 0.3, 'triangle']] }, prohra: { t: [[0, 0.3, 392, 392, 0.3, 'triangle'], [0.3, 0.3, 330, 330, 0.3, 'triangle'], [0.6, 0.8, 262, 247, 0.3, 'triangle']] },
 };
-const GAP = { prach: 90, paprsek: 200, hotovo: 900, poplach: 3000, sirena: 3000, chyba: 200, rozkaz: 60, utok: 60, penize: 150 }, MAX = 26;
+const GAP = { prach: 90, prelet: 1600, pumy: 60, paprsek: 200, hotovo: 900, poplach: 3000, sirena: 3000, chyba: 200, rozkaz: 60, utok: 60, penize: 150 }, MAX = 26;
 
 export class Sound {
   constructor(volume = 1) {

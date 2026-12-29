@@ -1,7 +1,8 @@
 // Herní panel během bitvy.
 import { el, btn } from './dom.js';
 import { emblem } from './emblems.js';
-import { UNITS, BUILDINGS, BUILDING_KEYS, TECHS, TECH_KEYS, ROLES, UNIT_KEYS, ECONOMY, LEVELS, POWERS, makes, typeOf, buildingText, hasTunnel, powersOf, buildable, SKILLS } from '../sim/data.js';
+import { UNITS, BUILDINGS, BUILDING_KEYS, TECHS, TECH_KEYS, rolesOf, UNIT_KEYS, ECONOMY, LEVELS, POWERS, makes, typeOf, buildingText, hasTunnel, powersOf, buildable, SKILLS, TUNNEL } from '../sim/data.js';
+import { WELL } from '../sim/wells.js';
 import { Minimap } from './minimap.js';
 
 export const money = (n) => Math.floor(n).toLocaleString('cs-CZ');
@@ -24,7 +25,7 @@ export class Hud {
     this.root = el('div', { id: 'hud', vars: { '--me': this.me.color } },
       el('div.top', {}, el('div', {}, el('div.armies', {}, chips), this.supers = el('div.supers', { id: 'odpocty' })), el('div.tools', {}, !c.isHost && this.ping, this.clock, btn('Základna (H)', () => app.input.goHome(), { id: 'domu' }), this.pauseB, btn('Menu (Esc)', () => app.showMenu()))),
       this.note, el('div.low', {}, this.mini.root, el('div.bottom', {}, this.sel, this.cmds),
-        this.ecoBox = el('div.eco', {}, this.list, el('div.purse', {}, el('span', {}, 'Peníze'), this.cash), el('div.purse', {}, el('span', {}, 'Energie'), this.power), this.powerBar, this.eco)));
+        this.ecoBox = el('div.eco', {}, this.list, el('div.purse', {}, this.cashL = el('span', {}, 'Peníze'), this.cash), el('div.purse', {}, el('span', {}, 'Energie'), this.power), this.powerBar, this.eco)));
     this.root.addEventListener('pointerdown', () => { this.hold = performance.now(); }); this.root.addEventListener('click', (e) => { this.hold = 0; if (e.target.closest('button')) app.sound.play('klik'); });
     this.root.addEventListener('mousedown', (e) => { if (e.target.tagName !== 'CANVAS') e.preventDefault(); });
   }
@@ -46,7 +47,7 @@ export class Hud {
     const s = Math.max(0, Math.floor((w.renderT || 0) / 1000)); this.clock.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); this.ping.textContent = 'Odezva ' + Math.round(c.rtt) + ' ms' + (c.link?.relay ? ' (oklikou)' : ''); this.pauseB.textContent = c.status.by ? 'Pokračovat (P)' : 'Pauza (P)';
     this.watch(w); this.drawSupers(w); if (now - (this.hold || 0) > 500) { this.drawEco(w); this.drawSel(w); } // během stisku se tlačítka nepřekreslují, jinak by se klik ztratil
     const i = app.input; let t = '', big = false;
-    if (c.status.by) { t = 'Pauza – ' + c.status.by + ' (P = pokračovat)'; big = true; } else if (i.placing) t = i.spot && !i.spot.ok ? i.spotWhy : `${this.bname(i.placing)}: klikni na místo stavby, přijede sběrač (Esc zruší)`;
+    if (c.status.by) { t = 'Pauza – ' + c.status.by + ' (P = pokračovat)'; big = true; } else if (i.placing) t = i.spot && !i.spot.ok ? i.spotWhy : `${this.bname(i.placing)}: klikni na místo stavby, přijede buldozer (Esc zruší)`;
     else if (i.mode) t = (i.mode === 'power' ? `${POWERS[i.power].name}: klikni na místo` : i.mode === 'strike' ? `${this.bname('zbran')}: klikni, kam má dopadnout` : MODE[i.mode]) + ' (Esc zruší)'; else if (now < this.toastT) t = this.toastText; else if (!w.over && w.snaps > 5 && w.out.has(c.slot)) t = 'Tvoje armáda padla. Bitvu můžeš sledovat dál.';
     this.note.hidden = !t; this.note.textContent = t; this.note.classList.toggle('big', big);
   }
@@ -64,6 +65,18 @@ export class Hud {
     this.supers.replaceChildren(...rows.map(([k, o, id, left, s]) => el('button', { type: 'button', tabIndex: -1, class: k === 'st' ? 'hit' : left ? '' : 'full', vars: { '--c': P(o).color }, 'data-super': k + o, onclick: () => { const b = s ? { x: s[1], z: s[2] } : w.blds.get(id); if (!s && o === this.me.slot && !left) return this.app.input.commander(4); if (b) this.app.view.look(b.x, b.z); } }, emblem(P(o).faction), el('span', {}, k === 'st' ? 'Dopad za' : this.bname('zbran', o)), el('b', {}, k === 'st' ? left + ' s' : left ? clock(left) : 'Připraveno'))));
   }
 
+  // Pirát obsadil vozidlo: e = ['z', jednotka, nový majitel, starý majitel, x, z]
+  seized(e) {
+    const [, id, to, from, x, z] = e, u = this.app.client.world?.units.get(id), n = u ? u.def.name : 'Vozidlo', at = { x: x / 10, z: z / 10 };
+    if (to === this.me.slot) { (this.seen.had ||= new Set()).add(id); this.toast(`Obsazeno: ${n} teď poslouchá tebe`, 'hotovo'); this.say('Vozidlo je naše.', 'obsazeno', 4000); }
+    else if (from === this.me.slot) { this.toast(`Nepřítel ti ukradl vozidlo: ${n} (mezerník = podívat se)`, 'poplach'); this.say('Nepřítel nám ukradl vozidlo!', 'ukradeno', 6000); this.app.input.alert = at; this.mini.flash(at.x, at.z, '#ff3b24'); }
+  }
+  // Ropný vrt změnil majitele: e = ['w', vrt, nový majitel, starý majitel]
+  well(e, o) {
+    const team = (s) => this.app.client.players.find((p) => p.slot === s)?.team, [, , to, from] = e; if (!o) return;
+    if (to === this.me.slot) { this.toast(`Ropný vrt je tvůj: každých ${WELL.every} s přidá ${WELL.pay} peněz`, 'hotovo'); this.say('Ropný vrt je náš.', 'vrt', 4000); }
+    else if (team(from) === this.me.team) { this.toast(from === this.me.slot ? 'Nepřítel ti bere ropný vrt! (mezerník = podívat se)' : 'Nepřítel bere spojenci ropný vrt!', 'poplach'); if (from === this.me.slot) this.say('Přišli jsme o ropný vrt.', 'vrtpryc', 8000); this.app.input.alert = { x: o.x, z: o.z }; this.mini.flash(o.x, o.z, '#ff3b24'); }
+  }
   // Hlášení o tom, co se v základně změnilo
   watch(w) {
     const me = this.mine, own = [...w.blds.values()].filter((b) => b.owner === this.me.slot), S = this.seen, first = !S.done;
@@ -72,6 +85,9 @@ export class Hud {
     const made = new Set([...w.units.values()].filter((u) => u.owner === this.me.slot).map((u) => u.id)), had = (S.had ||= new Set()), fresh = [...made].some((id) => !had.has(id)); for (const id of made) had.add(id); if (fresh && !first) { this.app.sound.play('hotovo', 0.35); this.say('Posily jsou připravené.', 'posily', 20000); }
     if (S.pt !== undefined && me.pt > S.pt) this.toast('Máš nový bod velitele. Stiskni X a vyber schopnost.', 'hodnost'), this.say('Máš nový bod velitele.', 'bod', 10000); S.pt = me.pt ?? S.pt;
     const low = me.d > me.s; if (low && !S.low) this.toast('Málo energie: výroba je pomalá a věže nestřílí. Postav elektrárnu.', 'chyba'), this.say('Dochází energie. Postav elektrárnu.', 'energie', 30000); S.low = low;
+    // Jednotky zmizely v tunelu: vybere se věž, ať je po ruce tlačítko Vyjet ven.
+    const tn = me.tn?.length || 0, inp = this.app.input; if (tn > (S.tn || 0) && !S.tunnel) { S.tunnel = true; this.toast('Schováno v tunelu. Klikni na kteroukoli svou věž s tunelem a stiskni J: vyjedou ven.'); }
+    if (tn && inp.dugAt && !inp.sel.size && !inp.bsel) { const b = w.blds.get(inp.dugAt); inp.dugAt = 0; if (b && !b.gone) inp.selectBuilding(b); } S.tn = tn;
     // Zvláštní obrana a schopnosti soupeře
     for (const b of own) if (b.def.dome && b.prog >= 1) { const was = (S.dome ||= new Map()).get(b.id); if (was && !b.st && !low && !b.stun) { this.toast('Štít je přetížený, za chvíli naskočí', 'chyba'); this.say('Štít nevydržel.', 'stit', 15000); } S.dome.set(b.id, b.st); }
     const dead = own.some((b) => b.stun) || [...w.units.values()].some((u) => u.owner === this.me.slot && u.fl & 64); if (dead && !S.dead) { this.toast('Výpadek! Tvoje stroje v okolí na chvíli nefungují.', 'poplach'); this.say('Stroje neodpovídají. Nepřítel nás ruší.', 'vypadek', 15000); } S.dead = dead;
@@ -84,19 +100,19 @@ export class Hud {
     if (l.scrollHeight > room) l.classList.add('two'); if (l.scrollHeight > room) l.classList.add('mini'); /* bez popisků */ l.style.maxHeight = Math.max(150, room) + 'px';
   }
   drawEco(w) {
-    const me = this.mine, { input } = this.app, own = [...w.blds.values()].filter((b) => b.owner === this.me.slot && !b.gone), low = me.d > me.s; this.cash.textContent = money(me.m);
+    const me = this.mine, { input } = this.app, own = [...w.blds.values()].filter((b) => b.owner === this.me.slot && !b.gone), low = me.d > me.s; this.cash.textContent = money(me.m); let oil = 0; for (const o of w.wells.values()) if (o.owner === this.me.slot) oil++; this.cashL.textContent = oil ? `Peníze (vrty: ${oil})` : 'Peníze';
     const q = (k) => own.filter((b) => b.kind === k && b.prog >= 1), queued = (type) => Object.values(me.b).reduce((n, b) => n + (b.q || []).filter((x) => UNIT_KEYS[x] === type).length, 0);
     const F = this.me.faction, ready = (role) => (!UNITS[typeOf(F, role)].needs || q(UNITS[typeOf(F, role)].needs).length > 0) && own.some((b) => b.prog >= 1 && makes(F, b.kind).includes(typeOf(F, role)));
-    const sig = [innerWidth, innerHeight, me.d, me.s, input.menu, input.placing, own.map((b) => b.kind + (b.prog >= 1)).join(), buildable(F).map((k) => me.m >= BUILDINGS[k].cost), ROLES.map((r) => [ready(r), UNITS[typeOf(F, r)].max && input.owned(typeOf(F, r)), queued(typeOf(F, r)), me.m >= UNITS[typeOf(F, r)].cost]), me.pt, JSON.stringify(me.pw), input.menu === 'powers' && [Math.floor((me.xp || 0) / 25), JSON.stringify(input.myWeapon() || 0)]].join(); if (sig === this.ecoSig) return; this.ecoSig = sig;
+    const sig = [innerWidth, innerHeight, me.d, me.s, input.menu, input.placing, own.map((b) => b.kind + (b.prog >= 1)).join(), buildable(F).map((k) => me.m >= BUILDINGS[k].cost), rolesOf(F).map((r) => [ready(r), UNITS[typeOf(F, r)].max && input.owned(typeOf(F, r)), queued(typeOf(F, r)), me.m >= UNITS[typeOf(F, r)].cost]), me.pt, JSON.stringify(me.pw), input.menu === 'powers' && [Math.floor((me.xp || 0) / 25), JSON.stringify(input.myWeapon() || 0)]].join(); if (sig === this.ecoSig) return; this.ecoSig = sig;
     this.power.textContent = `${me.d} z ${me.s}`; this.power.className = low ? 'low' : ''; this.powerBar.replaceChildren(bar(Math.min(1, me.s ? me.d / me.s : 1), low ? '#ef6a52' : '#8fd16a'));
     this.eco.replaceChildren(this.button('stavet', 'Stavět budovy', 'E', () => input.toggleMenu('build'), { on: input.menu === 'build' || !!input.placing, disabled: !own.length }), this.button('vyrabet', 'Vyrábět jednotky', 'T', () => input.toggleMenu('units'), { on: input.menu === 'units', disabled: !own.length }),
       this.button('velitel', 'Velitel', 'X', () => input.toggleMenu('powers'), { on: input.menu === 'powers' || input.mode === 'power' || input.mode === 'strike', badge: me.pt }),
       ...(this.allies.length ? [this.button('poslat', 'Poslat peníze', 'D', () => this.app.showGive()), this.button('znacka', 'Značka', 'G', () => input.command('mark'))] : []));
     const top = this.list.scrollTop; this.list.hidden = !input.menu; if (!input.menu) return; queueMicrotask(() => { this.fitList(); this.list.scrollTop = top; });
-    const row = (i, data, why, name, desc, cost, fn, badge) => el('button', { type: 'button', tabIndex: -1, ...data, disabled: !!why, onclick: fn }, el('span.key', {}, '1234567890LK'[i]), el('span', {}, el('b', {}, name, badge ? el('i.badge', {}, String(badge)) : null), el('small', {}, why || desc)), el('span.num', {}, typeof cost === 'string' ? cost : money(cost)));
+    const row = (i, data, why, name, desc, cost, fn, badge) => el('button', { type: 'button', tabIndex: -1, ...data, disabled: !!why, onclick: fn }, el('span.key', {}, '1234567890LKJO'[i]), el('span', {}, el('b', {}, name, badge ? el('i.badge', {}, String(badge)) : null), el('small', {}, why || desc)), el('span.num', {}, typeof cost === 'string' ? cost : money(cost)));
     if (input.menu === 'powers') { this.list.replaceChildren(...this.commander(me, F, row)); return; }
     if (input.menu === 'units') {
-      this.list.replaceChildren(...ROLES.map((r, i) => { const t = typeOf(F, r), U = UNITS[t], miss = !q(U.from).length && !(r === 'sberac' && q('velitelstvi').length) ? U.from : U.needs, why = !ready(r) ? 'Nejdřív ' + BUILDINGS[miss].name.toLowerCase() : U.max && input.owned(t) >= U.max ? `Víc než ${U.max} najednou mít nemůžeš.` : me.m < U.cost ? 'Nedostatek peněz' : ''; return row(i, { 'data-unit': r }, why, U.name, U.desc, U.cost, () => input.train(r), queued(t)); }), el('p.tip', {}, 'Vícekrát stisknuté číslo přidá víc kusů. Zavřít: T'));
+      this.list.replaceChildren(...rolesOf(F).map((r, i) => { const t = typeOf(F, r), U = UNITS[t], miss = !q(U.from).length && !(r === 'sberac' && q('velitelstvi').length) ? U.from : U.needs, why = !ready(r) ? 'Nejdřív ' + BUILDINGS[miss].name.toLowerCase() : U.max && input.owned(t) >= U.max ? `Víc než ${U.max} najednou mít nemůžeš.` : me.m < U.cost ? 'Nedostatek peněz' : ''; return row(i, { 'data-unit': r }, why, U.name, U.desc, U.cost, () => input.train(r), queued(t)); }), el('p.tip', {}, 'Vícekrát stisknuté číslo přidá víc kusů. Zavřít: T'));
       return;
     }
     this.list.replaceChildren(...buildable(F).map((k, i) => { const d = BUILDINGS[k], T = buildingText(F, k), why = d.max && own.filter((b) => b.kind === k).length >= d.max ? 'Už ji máš. Víc než jedna být nemůže.' : k !== 'velitelstvi' && !q('velitelstvi').length ? 'Nejdřív velitelství' : d.needs && !q(d.needs).length ? 'Nejdřív ' + BUILDINGS[d.needs].name.toLowerCase() : me.m < d.cost ? 'Nedostatek peněz' : '';
@@ -120,21 +136,27 @@ export class Hud {
   }
   drawSel(w) {
     const { input } = this.app, sel = input.selected(), b = input.building(), info = b && (w.me[b.owner]?.b[b.id] || {}), me = b && w.me[b.owner];
-    const sig = b ? 'b' + JSON.stringify([b.id, b.hp, b.prog, b.st, b.stun, info, me?.t, b.kind === 'zbran' && w.g.sw, me && [...makes(this.app.client.players.find((p) => p.slot === b.owner).faction, b.kind).map((t) => UNITS[t].cost), 1200, 1500].map((v) => me.m >= v), input.selling]) : sel.map((u) => u.id + ':' + u.hp + ':' + u.fl).join() + input.mode + this.groupSig() + sel.filter((u) => u.def.skill).map((u) => input.skillWait(u) + '/' + this.load(u)).join(); if (sig === this.sig) return; this.sig = sig;
+    const sig = b ? 'b' + JSON.stringify([b.id, b.hp, b.prog, b.st, b.stun, info, me?.t, b.kind === 'zbran' && w.g.sw, b.kind === 'vez' && me?.tn, me && [...makes(this.app.client.players.find((p) => p.slot === b.owner).faction, b.kind).map((t) => UNITS[t].cost), 1200, 1500].map((v) => me.m >= v), input.selling]) : sel.map((u) => u.id + ':' + u.hp + ':' + u.fl).join() + input.mode + this.groupSig() + sel.filter((u) => u.def.skill).map((u) => input.skillWait(u) + '/' + this.load(u)).join(); if (sig === this.sig) return; this.sig = sig;
     if (b) return this.drawBuilding(b, info, me);
     const any = sel.length > 0; this.cmds.replaceChildren(...CMDS.map(([k, t, key]) => { const e = this.button('', t, key, () => input.command(k), { disabled: !any && k !== 'all', on: input.mode === k }); e.dataset.cmd = k; return e; }), ...this.skillButton());
     if (!any) return this.sel.replaceChildren(el('div', {}, el('h3', {}, 'Nic není vybráno'), el('p', {}, 'Vyber jednotky tažením nebo klávesou Q. Klikni na budovu pro výrobu.'), this.groupRow([])));
-    const one = sel.length === 1 && sel[0], kinds = new Set(sel.map((u) => u.type)), har = sel.every((u) => u.def.cargo), tile = (u) => { const k = u.hp / u.maxHp; return el('i', { vars: { '--h': Math.round(k * 100) + '%', '--t': k > 0.6 ? '#6fc552' : k > 0.3 ? '#efba3a' : '#e8533c' } }); };
-    this.sel.replaceChildren(el('div', {}, el('h3', {}, one ? UNITS[one.type].name + (one.fl & 3 ? ' ' + '★'.repeat(one.fl & 3) : '') : `${kinds.size === 1 ? UNITS[sel[0].type].name : 'Smíšená skupina'} × ${sel.length}`), el('p', {}, one ? `${UNITS[one.type].desc} Životy ${one.hp} z ${one.maxHp}.` + (one.fl & 3 ? ` Zkušenost: ${LEVELS[one.fl & 3].name.toLowerCase()}.` : '') + (one.fl & 4 ? (one.def.sub ? ' Je pod hladinou, nepřítel ji nevidí.' : ' Je zamaskovaná.') : '') + (one.fl & 8 ? ' Bonus za početnou skupinu.' : '') + (one.fl & 32 ? ' Právě staví.' : '') + (one.fl & 64 ? ' Je vyřazená výpadkem!' : '') + (one.fl & 128 ? ' Drží ji magnet.' : '') + (one.fl & 256 ? ' Pod bojovým povelem střílí rychleji.' : '') + (one.fl & 512 ? ` Jede pod zemí${this.load(one) ? `, veze pěšáky: ${this.load(one)}` : ''}.` : '') : har ? 'Klikni na krystaly: těžit. Klikni na rozestavěnou budovu: stavět.' : 'Klikni do mapy: přesun nebo útok'), this.groupRow(sel)), ...(one ? [] : [el('div.tiles', {}, sel.slice(0, 36).map(tile))]));
+    const one = sel.length === 1 && sel[0], kinds = new Set(sel.map((u) => u.type)), har = sel.every((u) => u.def.cargo), pir = sel.every((u) => u.def.seize), doz = sel.every((u) => u.def.dozer), tile = (u) => { const k = u.hp / u.maxHp; return el('i', { vars: { '--h': Math.round(k * 100) + '%', '--t': k > 0.6 ? '#6fc552' : k > 0.3 ? '#efba3a' : '#e8533c' } }); };
+    this.sel.replaceChildren(el('div', {}, el('h3', {}, one ? UNITS[one.type].name + (one.fl & 3 ? ' ' + '★'.repeat(one.fl & 3) : '') : `${kinds.size === 1 ? UNITS[sel[0].type].name : 'Smíšená skupina'} × ${sel.length}`), el('p', {}, one ? `${UNITS[one.type].desc} Životy ${one.hp} z ${one.maxHp}.` + (one.fl & 3 ? ` Zkušenost: ${LEVELS[one.fl & 3].name.toLowerCase()}.` : '') + (one.fl & 4 ? (one.def.sub ? ' Je pod hladinou, nepřítel ji nevidí.' : ' Je zamaskovaná.') : '') + (one.fl & 8 ? ' Bonus za početnou skupinu.' : '') + (one.fl & 32 ? ' Právě staví.' : '') + (one.def.cargo ? [' Korba je prázdná.', ' Nakládá krystaly.', ' Korba je přes půlku plná.', ' Korba je plná krystalů.'][(one.fl >> 11) & 3] : '') + (one.fl & 64 ? ' Je vyřazená výpadkem!' : '') + (one.fl & 128 ? ' Drží ji magnet.' : '') + (one.fl & 256 ? ' Pod bojovým povelem střílí rychleji.' : '') + (one.fl & 512 ? ` Jede pod zemí${this.load(one) ? `, veze pěšáky: ${this.load(one)}` : ''}.` : '') : har ? 'Klikni na krystaly: těžit.' : doz ? 'Klikni na rozestavěnou budovu: stavět. Novou začneš klávesou E.' : pir ? 'Klikni na nepřátelské vozidlo: obsadit.' : 'Klikni do mapy: přesun nebo útok'), this.groupRow(sel)), ...(one ? [] : [el('div.tiles', {}, sel.slice(0, 36).map(tile))]));
   }
   load(u) { return this.app.client.world.me[u.owner]?.sk?.[u.id]?.[1] || 0; }
   // Tlačítko schopnosti vybrané jednotky; během nabíjení ukazuje odpočet.
   skillButton() {
     const { input } = this.app, u = input.skilled(); if (!u) return []; const S = SKILLS[u.def.skill], left = input.skillWait(u), e = this.button('schopnost', left ? `${S.name} ${left} s` : S.name, 'J', () => input.useSkill(), { disabled: left > 0, on: input.mode === 'skill', title: S.desc }); e.classList.add('schopnost'); return [e];
   }
+  // Věž s tunelem: kdo je uvnitř a tlačítko, které je pustí ven
+  tunnel(b, me, parts, cmds) {
+    const l = me.tn || [], n = {}; for (const i of l) n[UNIT_KEYS[i]] = (n[UNIT_KEYS[i]] || 0) + 1;
+    parts.push(el('p', { id: 'tunel' }, l.length ? `V tunelu je schováno ${l.length} z ${TUNNEL.cap}: ${Object.entries(n).map(([t, k]) => `${UNITS[t].name} × ${k}`).join(', ')}. Uvnitř se pomalu uzdravují.` : 'Tunel je prázdný. Vyber jednotky a klikni na věž: schovají se dovnitř a vyjedou u kterékoli tvé věže.'));
+    cmds.push(this.button('vyjet', l.length ? `Vyjet ven (${l.length})` : 'Vyjet ven', 'J', () => this.app.input.leaveTunnel(b), { disabled: !l.length, title: 'Všichni schovaní vyjedou u této věže' }));
+  }
   drawBuilding(b, info, me) {
     const { app } = this, send = (c) => app.client.command({ id: b.id, ...c }), types = makes(app.client.players.find((p) => p.slot === b.owner).faction, b.kind), cmds = [], parts = [], q = info.q || [];
-    let text = b.prog < 1 ? `Hotovo ${Math.round(b.prog * 100)} %. ` + (!info.w ? (b.prog === 0 ? 'Čeká na volný sběrač. Můžeš ho poslat i ručně.' : 'Stavba stojí: vyber sběrač a klikni na ni.') : b.prog > 0 ? 'Sběrač staví.' : 'Sběrač je na cestě.') : `Životy ${b.hp} z ${b.maxHp}` + (info.f ? '. Opravuje se.' : '');
+    let text = b.prog < 1 ? `Hotovo ${Math.round(b.prog * 100)} %. ` + (!info.w ? (b.prog === 0 ? 'Čeká na volný buldozer. Můžeš ho poslat i ručně.' : 'Stavba stojí: vyber buldozer a klikni na ni.') : b.prog > 0 ? 'Buldozer staví.' : 'Buldozer je na cestě.') : `Životy ${b.hp} z ${b.maxHp}` + (info.f ? '. Opravuje se.' : '');
     if (b.prog >= 1 && types.length) {
       for (const type of types) { const U = UNITS[type]; cmds.push(this.button('vyrobit-' + U.role, U.name, '', () => send({ k: 'train', u: type }), { cost: U.cost, disabled: me.m < U.cost || q.length >= ECONOMY.queue || (U.max && app.input.owned(type) >= U.max) || (U.needs && ![...this.app.client.world.blds.values()].some((x) => x.owner === b.owner && x.kind === U.needs && x.prog >= 1)), title: U.desc + (U.needs ? ` Potřebuje ${BUILDINGS[U.needs].name.toLowerCase()}.` : '') })); }
       parts.push(q.length ? el('div.queue', {}, q.map((x, i) => el('button', { type: 'button', tabIndex: -1, title: 'Zrušit a vrátit peníze', onclick: () => send({ k: 'cancel', i }) }, UNITS[UNIT_KEYS[x]].name, i === 0 && bar(Math.min(1, info.p / 10 / UNITS[UNIT_KEYS[x]].time), '#e2b04a')))) : el('p', {}, 'Klikni do mapy a určíš, kam hotové jednotky pojedou.'));
@@ -144,7 +166,7 @@ export class Hud {
       TECH_KEYS.forEach((k, i) => cmds.push(this.button('tech-' + k, TECHS[k].name, me.t.includes(k) ? '✓' : 'JKL'[i], () => send({ k: 'tech', t: k }), { cost: me.t.includes(k) ? undefined : TECHS[k].cost, disabled: !!info.t || me.t.includes(k) || me.m < TECHS[k].cost, title: TECHS[k].desc })));
     }
     if (b.prog >= 1 && b.kind === 'zbran') { const s = app.client.world.g.sw.find((x) => x[1] === b.id), left = s ? s[2] : 0; text += left ? `. Nabíjí se: ${clock(left)}` : '. Připraveno k odpálení'; if (b.owner === this.me.slot) cmds.push(this.button('odpalit', 'Odpálit', '', () => app.input.commander(4), { disabled: left > 0 })); }
-    if (b.prog >= 1 && hasTunnel(app.client.players.find((p) => p.slot === b.owner).faction, b.kind)) parts.push(el('p', {}, 'Tunel: vyber jednotky a klikni na jinou věž.'));
+    if (b.prog >= 1 && hasTunnel(app.client.players.find((p) => p.slot === b.owner).faction, b.kind)) this.tunnel(b, me, parts, cmds);
     if (b.def.range && b.prog >= 1) text += `. Dostřel ${b.def.range} m`;
     if (b.def.min && b.prog >= 1) text += `, zblízka do ${b.def.min} m nestřílí`;
     if (b.def.range && me.d > me.s) text += '. Nestřílí, chybí energie!';

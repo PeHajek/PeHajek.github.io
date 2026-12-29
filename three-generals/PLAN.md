@@ -4,11 +4,11 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.10.1 (náhradní spojení pro hráče z různých sítí; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.11.0 (budovy frakcí, buldozer, tunel, nejsilnější jednotky, ropné vrty, větší mapa; na web zatím nenahrána, tam je 0.10.1), větev `three-generals`.
 
 ```
-Etapa 5  [###############-----]  74 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
-Celá hra [###################-]  96 %
+Etapa 5  [################----]  79 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
+Celá hra [###################-]  97 %
 ```
 
 | Etapa | Váha | Stav |
@@ -182,11 +182,27 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 44. Zvláštní jednotka se schopností pro každou frakci (přání hráčů, návrh odsouhlasen 29. 12. 2026)
 - [x] 45. Modely, efekty, zvuky a hlášky zvláštních staveb a jednotek (přání hráčů)
 - [x] 46. Počítačový velitel zvláštní věci staví a používá (přání hráčů)
+- [x] 47. Každá frakce má vlastní vzhled budov (přání hráčů)
+- [x] 48. Na sběrači je vidět, kolik veze (přání hráčů)
+- [x] 49. Buldozer staví, sběrač jen vydělává (přání hráčů)
+- [x] 50. Do tunelu Duny se dá opravdu schovat (přání hráčů)
+- [x] 51. Letecký bombardér Unie (přání hráčů)
+- [x] 52. Dvouhlavňový tank Dynastie (přání hráčů)
+- [x] 53. Tankový pirát Duny, obsadí cizí vozidlo (přání hráčů)
+- [x] 54. Ropné vrty s nekonečným příjmem (přání hráčů)
+- [x] 55. Větší mapa a převod starých uložených her (přání hráčů)
+- [x] 56. Počítačový velitel používá vrty a nové jednotky (přání hráčů)
 
-Procenta: hotovo 32 z 43 úkolů. Dva úkoly s hudbou se škrtly, čtyři z přání hráčů přibyly.
+Procenta: hotovo 42 z 53 úkolů. Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
 
 ## Rozhodnutí
 
+- **Větší mapa (0.11.0):** ostrov sahá do 160 m od středu místo 120 m, celá mapa má 400 × 400 m. Uložené bitvy z menší mapy se při načtení samy převedou (`js/sim/oldmap.js`).
+- **Ropné vrty** (`js/sim/wells.js`): 8 na mapě, dva u každého rohu, z toho jeden blízko základny. Obsadí je jen pěchota do 9 m, osm sekund, cizí vrt se nejdřív uvolní. Vrt dává 25 každých 5 s a nikdy nedojde. Zničit nejde.
+- **Buldozer** je jediný, kdo staví. Víc buldozerů staví rychleji. Vyrábí ho velitelství i továrna.
+- **Tunel Duny:** jednotky po kliknutí na věž zajedou dovnitř a jsou schované. Klávesa J je vypustí u právě vybrané věže.
+- **Nejsilnější jednotky** (klávesa O, potřebují výzkumné centrum): Letecký bombardér, Dvouhlavňový tank, Tankový pirát. Impérium žádnou nemá, má Obří tank.
+- **Impérium** proti dvěma a třem spojencům vydělává méně než dřív (násobek 1,3 a 2 místo 1,4 a 2,3), protože na větší mapě mu pomáhá delší cesta útočníků.
 - **Grafika** vzniká celá v kódu, žádné stažené obrázky ani modely. Povrchy se spočítají při spuštění na grafické kartě (`js/render/textures.js`), oblohu a odlesky dělá `sky.js`, závěrečné úpravy obrazu `post.js`.
 - **Plynulost má přednost:** obraz se kreslí v rozlišení 1,4 místo plných 2 a stíny mají levnější výpočet. Bitva s 190 jednotkami se tak bez omezení kreslí 90 snímky za sekundu, dřív 73. Když počítač vynechává snímky (stačí každý dvacátý), hra sama ubere rozlišení, pak stíny v koutech a trávu. V Nastavení jde vybrat Automaticky, Nejvyšší (kolem 40 snímků) a Úsporně.
 
@@ -266,7 +282,9 @@ Procenta: hotovo 32 z 43 úkolů. Dva úkoly s hudbou se škrtly, čtyři z př�
 - Zvuk je ověřený měřením v Chromu, ne poslechem a ne v Safari.
 - S verzí 0.10.0 (celé bitvy počítačů ve dvojicích, těžká obtížnost, měřeno nejvýš 25 minut hry): Unie : Dynastie 6:6 a 6 nerozhodnutých, Unie : Duna 6:9 a 3 nerozhodnuté, Dynastie : Duna 4:9 a 4 nerozhodnuté. Duna je v rukou počítače o něco silnější, bylo to tak i před novinkami. Mezi lidmi vyvážení změřené není.
 - Opraveno v 0.10.0: počítač, kterému došlo místo u základny, se donekonečna pokoušel postavit výzkumné centrum a už nic nového nezačal.
-- Bitvy uložené před verzí 0.6.0 nejdou načíst, protože mapa je jiná.
+- Bitvy uložené před verzí 0.6.0 nejdou načíst, protože mapa je jiná. Novější ano; po převodu na větší mapu může pár budov stát kouskem na skále, fungují dál.
+- Verze 0.11.0, bitvy počítačů po 15 minutách: na větší mapě častěji nejsou do 15 minut rozhodnuté. Tři spojenci proti Impériu na těžkou obtížnost vyhráli do 15 minut 1 z 5 bitev (s o málo starším nastavením počítače 3 z 5), ostatní rozhodnuté nebyly a Impérium žádnou nevyhrálo. Ve verzi 0.10.1 vyhráli spojenci 3 ze 3 za 5–8 minut. Mezi lidmi to změřené není.
+- Počítač Dynastie si Dvouhlavňový tank kupuje jen občas, protože je drahý.
 - Zprávy chatu procházejí počítačem hostitele, technicky zdatný hostitel by se k soukromým zprávám ostatních dostal. Hra mu je neukáže.
 - Výuka a další mapy chybí (zbytek etapy 5).
 - Zvuky zbraní a hlášky jsou ověřené měřením a záznamem řečených vět, ne poslechem.
@@ -298,7 +316,8 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node oklika.mjs` a `verejna 60` | samotná náhradní cesta, místně a přes skutečné veřejné služby |
 | `node okna.mjs zvlastni` | zvláštní stavby a schopnosti (klávesy K a J) ve 2 oknech |
 | `node okna.mjs more` | přístav, lodě, ostřelování z moře a ponorky ve 2 oknech |
-| `node okna.mjs sberac` | ovládání levým tlačítkem, posun u okraje, stavění sběračem |
+| `node okna.mjs sberac` | ovládání levým tlačítkem, posun u okraje, stavění buldozerem |
+| `node okna.mjs vrty` | ropné vrty, pirát, bombardér a nabídka jednotek ve 2 oknech |
 | `node posun.mjs [okno / bitva]` | plynulost při posunu mapy, v klidu i v rozjeté bitvě |
 | `node kvalita.mjs` | volba kvality obrazu a obnova po výpadku grafiky |
 

@@ -2,16 +2,17 @@
 // Stejný kód používá logika hry i vykreslování, takže se nemohou rozejít.
 
 export const MAPS = {
-  jezero: { name: 'Čtyři rohy', desc: 'Ostrov s jezerem uprostřed, skalní hřebeny a kolem dokola moře.' },
+  jezero: { name: 'Čtyři rohy', desc: 'Velký ostrov s jezerem uprostřed, skalní hřebeny, ropné vrty a kolem dokola moře.' },
 };
 
 export const CELL = 2;      // velikost políčka v metrech
-export const N = 160;       // počet políček na stranu
+export const N = 200;       // počet políček na stranu
 export const HALF = (N * CELL) / 2; // okraj herní plochy
-export const EXT = 200;     // výšky (i mořské dno) jsou známé až sem
+export const EXT = 240;     // výšky (i mořské dno) jsou známé až sem
 const VN = (EXT * 2) / CELL + 1;
 export const WATER_Y = -1.3;
-const LAND = 120, ROUND = 32, SEABED = -5.6; // ostrov: polovina strany, zaoblení rohů a hloubka dna
+export const LAND = 160;
+const ROUND = 32, SEABED = -5.6; // ostrov: polovina strany, zaoblení rohů a hloubka dna
 
 function hash(ix, iz, seed) {
   let h = (ix * 374761393 + iz * 668265263 + seed * 1442695041) | 0;
@@ -33,15 +34,19 @@ const smooth = (a, b, v) => {
 
 // Skály jedné čtvrtiny mapy; zbylé tři vzniknou otočením o 90 stupňů.
 const RIDGES = [
-  { x: 47, z: 47, a: -Math.PI / 4, l: 17, w: 6.5, h: 9 },
-  { x: 0, z: 82, a: Math.PI / 2, l: 13, w: 7, h: 11 },
-  { x: 24, z: 52, a: 0.35, l: 6, w: 4.5, h: 6 },
-  { x: 108, z: 50, a: Math.PI / 2, l: 9, w: 5, h: 7 },
+  { x: 81, z: 81, a: -Math.PI / 4, l: 19, w: 7, h: 10 },
+  { x: 0, z: 110, a: Math.PI / 2, l: 16, w: 8, h: 12 },
+  { x: 31, z: 66, a: 0.35, l: 8, w: 5, h: 7 },
+  { x: 148, z: 62, a: Math.PI / 2, l: 11, w: 5.5, h: 8 },
+  { x: 50, z: 47, a: Math.PI / 4, l: 8, w: 5, h: 8 },
+  { x: 60, z: 120, a: 1.2, l: 10, w: 5.5, h: 8 },
 ];
-const START = { x: 84, z: 84 };
+const START = { x: 124, z: 124 };
 // Naleziště jedné čtvrtiny: před základnou, sporné na kraji a sporné u jezera.
 // Leží na osách souměrnosti, aby nikdo neměl své blíž k soupeři.
-const DEPOSITS = [{ x: 61, z: 61, left: 22000 }, { x: 0, z: 105, left: 26000 }, { x: 0, z: 44, left: 18000 }];
+const DEPOSITS = [{ x: 101, z: 101, left: 22000 }, { x: 0, z: 145, left: 26000 }, { x: 0, z: 54, left: 18000 }];
+// Ropné vrty jedné čtvrtiny: jeden nedaleko základny a jeden sporný na půl cesty k sousedovi
+const WELLS = [{ x: 90, z: 142 }, { x: 0, z: 78 }];
 
 function rot(p, q) {
   let { x, z } = p;
@@ -74,6 +79,7 @@ function buildHeights() {
   const starts = [0, 1, 2, 3].map((q) => rot(START, q));
   const deposits = [];
   for (let q = 0; q < 4; q++) for (const d of DEPOSITS) deposits.push({ id: deposits.length + 1, ...rot(d, q), left: d.left });
+  const wells = []; for (const d of WELLS) for (let q = 0; q < 4; q++) wells.push({ id: wells.length + 1, ...rot(d, q) });
   const heights = new Float32Array(VN * VN);
   for (let j = 0; j < VN; j++) {
     for (let i = 0; i < VN; i++) {
@@ -89,7 +95,7 @@ function buildHeights() {
         const d = Math.hypot(x - s.x, z - s.z);
         h *= smooth(16, 34, d);
       }
-      for (const s of deposits) h *= smooth(5, 15, Math.hypot(x - s.x, z - s.z));
+      for (const s of [...deposits, ...wells]) h *= smooth(5, 15, Math.hypot(x - s.x, z - s.z));
       let ridge = 0;
       for (const r of ridges) {
         const dx = x - r.x, dz = z - r.z;
@@ -101,15 +107,15 @@ function buildHeights() {
         ridge = Math.max(ridge, k);
       }
       h += ridge;
-      const lake = Math.hypot(x, z) + 3 * (noise(x * 0.12, z * 0.12, 21) - 0.5);
+      const lake = Math.hypot(x, z) / 1.25 + 3 * (noise(x * 0.12, z * 0.12, 21) - 0.5);
       h = h * smooth(13, 26, lake) - 4.2 * smooth(19, 11, lake);
       // Pobřeží: pláž, mělčina a mořské dno
-      const sea = shore(x, z), k = smooth(-7, 9, sea); if (lake > 40) h = Math.max(h, WATER_Y + 0.7);
+      const sea = shore(x, z), k = smooth(-7, 9, sea); if (lake > 21) h = Math.max(h, WATER_Y + 0.7);
       h = h * (1 - k) + SEABED * k;
       heights[j * VN + i] = h;
     }
   }
-  return { heights, starts, deposits };
+  return { heights, starts, deposits, wells };
 }
 
 const cache = new Map();
@@ -119,7 +125,7 @@ export function createMap(id = 'jezero') {
 }
 
 function buildMap(id) {
-  const { heights, starts, deposits } = buildHeights();
+  const { heights, starts, deposits, wells } = buildHeights();
 
   const heightAt = (x, z) => {
     let fx = (x + EXT) / CELL, fz = (z + EXT) / CELL;
@@ -143,7 +149,7 @@ function buildMap(id) {
       if ((a + b + c + d) / 4 > 3.6) { high[k] = 1; blocked[k] = 1; }
     }
   }
-  for (const d of deposits) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+  for (const d of [...deposits, ...wells]) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     if (Math.hypot((i + 0.5) * CELL - HALF - d.x, (j + 0.5) * CELL - HALF - d.z) < 2.6) blocked[j * N + i] = 1;
   }
   // Nedosažitelná místa (třeba vršky skal) označ také jako neprůjezdná.
@@ -182,7 +188,7 @@ function buildMap(id) {
     }
     return true;
   };
-  return withGrid({ id, heights, VN, heightAt, topAt, high, starts, deposits, cellOf, shotClear }, blocked, nav, seaBlocked, seaNav);
+  return withGrid({ id, heights, VN, heightAt, topAt, high, starts, deposits, wells, cellOf, shotClear }, blocked, nav, seaBlocked, seaNav);
 }
 
 function inflate(blocked, nav, i0, j0, i1, j1) {

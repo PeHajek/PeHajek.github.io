@@ -1,114 +1,37 @@
 // Modely a vykreslení budov, naleziští a trosek. Každá frakce staví vlastním slohem.
 import * as THREE from 'three';
 import { BUILDINGS, BUILDING_KEYS, FACTIONS } from '../sim/data.js';
-import { Builder, teamMaterial, setDetail, F, hatch, lamp, grille, antenna, roll, cans } from './models.js';
+import { Builder, teamMaterial, setDetail, F } from './models.js';
 import { SPECIAL } from './specials.js';
+import { both, plate, door, pipe, fan, HAZ, CON } from './parts.js';
+import { UNIE } from './base-unie.js';
+import { DYNASTIE } from './base-dynastie.js';
+import { DUNA } from './base-duna.js';
+import { IMPERIUM } from './base-imperium.js';
 import { setWorn, stoneGeo } from './terrain.js';
 import { tex } from './textures.js';
 import { fogged } from './warfog.js';
 import { WATER_Y, seaDir } from '../sim/map.js';
 
 const T = 'team';
-// Sloh frakce: barvy a tvar střechy
+// Barvy frakce pro společné díly
 const STYLE = {
-  // Unie: bílé čisté plochy a křídla
-  unie: { wall: '#c9d0d6', dark: '#39434f', trim: '#a9b7c6', glow: '#7fdcff',
-    roof(b, w, d, y, lod) { b.box(w * 0.98, 0.5, d * 0.98, 0, y + 0.25, 0, '#b4bec8', { tx: 0.86, tz: 0.86 }); b.box(w * 0.5, 0.16, d * 0.5, 0, y + 0.55, 0, T); if (lod < 2) for (const s of [-1, 1]) b.box(0.22, 1.9, d * 0.42, s * w * 0.44, y + 0.95, -d * 0.2, T, { tz: 0.45, sz: -0.5, rz: -s * 0.3 }); } },
-  // Dynastie: dvoustupňová střecha se zlatými rohy
-  dynastie: { wall: '#77806a', dark: '#1d211f', trim: '#d9a934', glow: '#ffcf5a',
-    roof(b, w, d, y, lod) { b.box(w * 1.16, 0.75, d * 1.16, 0, y + 0.37, 0, T, { tx: 0.72, tz: 0.72 }); b.box(w * 0.62, 0.6, d * 0.62, 0, y + 1.0, 0, '#77806a'); b.box(w * 0.84, 0.7, d * 0.84, 0, y + 1.6, 0, T, { tx: 0.35, tz: 0.35 }); if (lod < 2) for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.3, 0.75, 0.3, sx * w * 0.56, y + 0.45, sz * d * 0.56, '#d9a934', { tx: 0.3, tz: 0.3, rz: -sx * 0.35, rx: sz * 0.35 }); } },
-  // Duna: oblé kupole a tyrkysové pásy
-  duna: { wall: '#c2a27a', dark: '#6d4a24', trim: '#2f9c93', glow: '#58e0d6',
-    roof(b, w, d, y, lod) { const r = Math.min(w, d) * 0.46, n = lod === 0 ? 14 : 8; b.cyl(r * 1.06, r * 1.06, 0.3, n, 0, y + 0.15, 0, '#2f9c93'); b.cyl(r, r * 0.78, r * 0.42, n, 0, y + 0.3 + r * 0.21, 0, '#d2b48a'); b.cyl(r * 0.78, r * 0.12, r * 0.3, n, 0, y + 0.3 + r * 0.57, 0, T); if (lod < 2) b.cyl(0.08, 0.02, 1.5, 5, 0, y + r * 0.72 + 1, 0, '#6d4a24'); } },
-  // Impérium: těžké hranoly s rudými průzory
-  imperium: { wall: '#4b4e54', dark: '#26282c', trim: '#7b7f86', glow: '#ff3b30',
-    roof(b, w, d, y, lod) { b.box(w * 1.06, 0.6, d * 1.06, 0, y + 0.3, 0, '#303237'); b.box(w * 0.7, 1.1, d * 0.7, 0, y + 1.1, 0, '#4b4e54', { tx: 0.8, tz: 0.8 }); b.box(w * 0.5, 0.2, d * 0.5, 0, y + 1.75, 0, T); if (lod < 2) for (const s of [-1, 1]) b.box(0.5, 1.7, 0.5, s * w * 0.45, y + 1.1, -d * 0.42, '#26282c', { tx: 0.7, tz: 0.7 }); } },
+  unie: { wall: '#c9d0d6', dark: '#39434f', trim: '#a9b7c6', glow: '#7fdcff' },
+  dynastie: { wall: '#77806a', dark: '#1d211f', trim: '#d9a934', glow: '#ffcf5a' },
+  duna: { wall: '#c2a27a', dark: '#6d4a24', trim: '#2f9c93', glow: '#58e0d6' },
+  imperium: { wall: '#4b4e54', dark: '#26282c', trim: '#7b7f86', glow: '#ff3b30' },
 };
 for (const f in STYLE) STYLE[f].id = f;
-// ---- Stavební díly ----
-const both = (fn) => { fn(-1); fn(1); };
-const HAZ = '#d9a520', CON = '#7f7c74';
-function slab(b, s, st, lod) {
-  b.box(s, 1.6, s, 0, -0.62, 0, CON, { tx: 0.97, tz: 0.97 }); if (lod) return; const e = s / 2 - 0.22;
-  for (const [x, z] of [[-e, -e], [e, -e], [-e, e], [e, e]]) { b.cyl(0.1, 0.08, 0.7, 6, x, 0.5, z, st.dark); b.cyl(0.13, 0.1, 0.12, 6, x, 0.9, z, st.glow); }
-  b.box(s * 0.9, 0.03, 0.12, 0, 0.185, e - 0.25, HAZ, F); both((k) => b.box(0.12, 0.03, s * 0.9, k * (e - 0.25), 0.185, 0, HAZ, F));
-}
-function door(b, st, w, h, z, lod = 1) {
-  b.box(w + 0.5, h + 0.3, 0.3, 0, h / 2 + 0.15, z, st.dark); b.box(w, h, 0.34, 0, h / 2, z + 0.02, st.trim); if (lod) return;
-  for (let i = 1; i < h / 0.3; i++) b.box(w * 0.98, 0.05, 0.05, 0, i * 0.3, z + 0.2, st.dark, F); lamp(b, 0, h + 0.42, z + 0.2, 0.12); both((s) => b.box(0.16, h * 0.7, 0.16, s * (w / 2 + 0.45), h * 0.35 + 0.1, z + 0.4, HAZ)); b.box(w + 0.8, 0.12, 0.8, 0, 0.2, z + 0.5, '#5b5954', { tz: 0.6, sz: -0.15 });
-}
-// Řada oken; o.side = stěna vlevo/vpravo, o.back = vzadu
-function win(b, st, n, w, h, x, y, z, lod, o = {}) {
-  const T0 = o.side ? { ry: Math.PI / 2 } : {}; if (lod) { b.box(n * w * 1.25, h * 0.8, 0.12, x, y, z, '#1d2a30', T0); return; }
-  for (let i = 0; i < n; i++) { const d = (i - (n - 1) / 2) * w * 1.35, X = x + (o.side ? 0 : d), Z = z + (o.side ? d : 0), on = (i * 7 + Math.round(y * 3 + x)) % 3 !== 0; b.box(w * 1.14, h * 1.16, 0.12, X, y, Z, st.dark, T0); b.box(w * 0.94, h * 0.94, 0.16, X, y, Z, on ? st.glow : '#1d2a30', { ...T0, flat: 1 }); b.box(0.05, h, 0.19, X, y, Z, st.dark, { ...T0, flat: 1 }); b.box(w * 1.3, 0.07, 0.24, X, y - h * 0.6, Z, st.trim, T0); }
-}
-const fan = (b, x, y, z, r = 0.45) => { b.box(r * 2.5, 0.4, r * 2.5, x, y + 0.2, z, '#8d9196'); b.cyl(r, r, 0.06, 10, x, y + 0.42, z, '#1c1d1f'); b.moving([3, x, z, 7], () => { for (let i = 0; i < 2; i++) b.box(r * 1.8, 0.04, r * 0.3, x, y + 0.47, z, '#55585e', { ry: (i * Math.PI) / 2, flat: 1 }); }); };
-const pipe = (b, x, y, z, len, r = 0.13, c = '#8d9196', o = { axis: 'z' }) => { b.cyl(r, r, len, 7, x, y, z, c, o); for (const s of [-0.35, 0.35]) if (o.axis === 'z') b.cyl(r * 1.35, r * 1.35, 0.12, 7, x, y, z + s * len, '#55585e', o); else if (o.axis === 'x') b.cyl(r * 1.35, r * 1.35, 0.12, 7, x + s * len, y, z, '#55585e', o); };
-const crate = (b, x, z, s = 0.6, c = '#6d6650', y = 0.18) => { b.box(s, s, s, x, y + s / 2, z, c); b.box(s * 1.04, 0.07, s * 1.04, x, y + s * 0.72, z, '#39352c'); };
-const barrel = (b, x, z, c = '#7a5426', y = 0.18) => { b.cyl(0.24, 0.24, 0.66, 7, x, y + 0.33, z, c); b.cyl(0.255, 0.255, 0.05, 7, x, y + 0.45, z, '#26282c'); };
-// Otáčivý radar
-function radar(b, st, x, y, z, r, n, lod) {
-  b.cyl(0.24, 0.16, 1.1, 7, x, y + 0.55, z, st.dark); const make = () => { b.cyl(0.12, r, r * 0.42, n, x, y + 1.3, z + r * 0.35, st.trim, { rx: 1.0 }); b.cyl(r * 0.9, r * 0.9, 0.05, n, x, y + 1.3 + Math.cos(1) * r * 0.22, z + r * 0.35 + Math.sin(1) * r * 0.22, '#26282c', { rx: 1.0 }); b.cyl(r * 0.55, r * 0.55, 0.05, n, x, y + 1.32 + Math.cos(1) * r * 0.22, z + r * 0.35 + Math.sin(1) * r * 0.24, st.trim, { rx: 1.0 }); if (!lod) { b.cyl(0.04, 0.04, r, 5, x, y + 1.3 + Math.cos(1) * r * 0.6, z + r * 0.35 + Math.sin(1) * r * 0.6, st.dark, { rx: 1.0 }); b.ball(0.12, x, y + 1.3 + Math.cos(1) * r * 1.1, z + r * 0.35 + Math.sin(1) * r * 1.1, st.glow); b.box(0.4, 0.5, 0.4, x, y + 1.15, z, st.dark); } };
-  b.moving([3, x, z, 0.7], make);
-}
-// Drobnosti na ploché střeše
-function clutter(b, st, w, d, y, seed) {
-  const R = (i) => { const v = Math.sin(seed * 12.9 + i * 78.2) * 43758.5; return v - Math.floor(v); };
-  for (let i = 0; i < 5; i++) { const x = (R(i) - 0.5) * w * 0.8, z = (R(i + 9) - 0.5) * d * 0.8, k = Math.floor(R(i + 20) * 4); if (k === 0) fan(b, x, y, z, 0.38); else if (k === 1) { b.box(0.9, 0.5, 0.6, x, y + 0.25, z, '#8d9196'); for (let q = 0; q < 4; q++) b.box(0.8, 0.05, 0.04, x, y + 0.1 + q * 0.1, z + 0.31, '#26282c', F); } else if (k === 2) { b.cyl(0.16, 0.16, 0.7, 7, x, y + 0.35, z, st.dark); b.cyl(0.26, 0.2, 0.16, 7, x, y + 0.75, z, '#8d9196'); } else hatch(b, x, y, z, 0.36); }
-  pipe(b, w * 0.38, y + 0.12, 0, d * 0.7, 0.09); antenna(b, -w * 0.4, y, -d * 0.38, 2.4);
-}
-const rail = (b, w, d, y, c) => { both((s) => { b.box(w, 0.05, 0.05, 0, y + 0.55, (s * d) / 2, c, F); b.box(0.05, 0.05, d, (s * w) / 2, y + 0.55, 0, c, F); for (let i = 0; i <= 5; i++) { b.box(0.05, 0.55, 0.05, (i / 5 - 0.5) * w, y + 0.27, (s * d) / 2, c, F); b.box(0.05, 0.55, 0.05, (s * w) / 2, y + 0.27, (i / 5 - 0.5) * d, c, F); } }); };
-
+// Budovy každé frakce mají vlastní tvary (base-*.js); společná je jen ničivá zbraň a zvláštní obrana.
+const OWN = { unie: UNIE, dynastie: DYNASTIE, duna: DUNA, imperium: IMPERIUM };
+// Nábřeží: vzadu plocha, vpředu dvě mola na pilotech a mezi nimi dok. Moře je ve směru +z.
+const quay = (b, deck, stone = CON) => { b.box(11.6, 6.4, 5.6, 0, -3.0, -3.0, stone, { tx: 0.99, tz: 0.99 }); b.box(11.3, 0.12, 5.3, 0, 0.24, -3.0, deck); both((s) => { b.box(2.7, 1.0, 6.4, s * 4.45, -0.3, 2.6, stone); b.box(2.9, 0.14, 6.5, s * 4.45, 0.24, 2.6, deck); for (const z of [1.2, 3.4, 5.4]) for (const x of [-1, 1]) b.cyl(0.28, 0.28, 5.4, 7, s * 4.45 + x, -3.3, z, '#4a4742'); }); };
+// Odkud se kouří z elektrárny
+const SMOKE = { dynastie: [1.75, 4.8, -1.6], imperium: [1.75, 5.8, -1.9] };
 const KIND = {
-  velitelstvi(b, st, lod) {
-    slab(b, 11.6, st, lod); b.box(9.4, 3.0, 8.2, 0, 1.6, -0.6, st.wall, { tx: 0.94, tz: 0.94 }); win(b, st, 3, 0.75, 0.6, -2.9, 2.2, 3.42, lod); win(b, st, 3, 0.75, 0.6, 2.9, 2.2, 3.42, lod); door(b, st, 2.4, 1.9, 3.5, lod);
-    b.box(4.8, 2.6, 4.4, 0, 4.3, -1, st.wall, { tx: 0.9, tz: 0.9 }); st.roof(b, 4.8, 4.4, 5.6, lod); win(b, st, 4, 0.75, 0.6, 0, 4.6, 1.14, lod);
-    for (const s of [-1, 1]) { b.box(1.7, 3.8, 1.7, s * 4.3, 1.9, 2.9, st.dark, { tx: 0.8, tz: 0.8 }); b.box(1.5, 0.3, 1.5, s * 4.3, 3.9, 2.9, T); }
-    radar(b, st, 3.3, 3.1, -3.1, 1.15, lod ? 7 : 12, lod);
-    if (lod === 0) { for (const s of [-1, 1]) { win(b, st, 4, 0.8, 0.7, s * 4.62, 1.5, -0.6, lod, { side: 1 }); win(b, st, 2, 0.6, 0.6, s * 2.42, 4.4, -1, lod, { side: 1 }); b.cyl(0.05, 0.05, 1.2, 5, s * 4.3, 4.6, 2.9, st.dark); b.ball(0.12, s * 4.3, 5.2, 2.9, '#ff5a3c'); b.box(0.5, 2.6, 0.5, s * 2.9, 1.5, 3.5, st.trim, { tz: 0.6 }); crate(b, s * 5.1, 0.2, 0.7); barrel(b, s * 5.2, -1.0); } fan(b, -3.4, 3.1, -3.0, 0.6); fan(b, -3.4, 3.1, -1.2, 0.6); grille(b, 3.4, 3.15, -0.2, 1.2, 1.6, 6); pipe(b, -4.1, 3.2, 0.6, 3.2, 0.12); rail(b, 9.0, 7.8, 3.1, st.dark); b.box(2.2, 0.5, 0.5, 0, 0.35, 4.6, CON); }
-  },
-  elektrarna(b, st, lod) {
-    slab(b, 7.6, st, lod); b.box(6.6, 1.8, 3.0, 0, 1, 1.7, st.wall, { tx: 0.94, tz: 0.9 }); win(b, st, 6, 0.62, 0.5, 0, 1.3, 3.14, lod);
-    const n = lod === 0 ? 14 : 8; for (const s of [-1, 1]) { b.cyl(1.55, 1.1, 2.6, n, s * 1.75, 1.4, -1.6, st.wall); b.cyl(1.1, 1.35, 1.7, n, s * 1.75, 3.5, -1.6, st.wall); b.cyl(1.4, 1.4, 0.35, n, s * 1.75, 4.4, -1.6, T); b.cyl(1.1, 1.1, 0.05, n, s * 1.75, 4.6, -1.6, st.glow); }
-    b.box(1.8, 0.9, 1.6, 0, 2.3, 1.7, T, { tx: 0.8, tz: 0.8 }); if (lod === 0) { b.cyl(0.25, 0.25, 3.4, 7, 0, 2.6, -1.6, st.trim, { axis: 'x' }); for (const s of [-1, 1]) { for (const y of [0.7, 1.6, 2.4]) b.cyl(1.58 - y * 0.16, 1.56 - y * 0.16, 0.12, 14, s * 1.75, y, -1.6, st.dark); pipe(b, s * 1.75, 0.6, 0.4, 1.9, 0.2); b.box(0.9, 1.2, 0.7, s * 2.9, 0.75, 0.2, st.dark); for (let i = 0; i < 3; i++) { b.cyl(0.07, 0.07, 0.5, 5, s * (2.65 + i * 0.25), 1.6, 0.2, '#8d9196'); b.cyl(0.12, 0.12, 0.05, 6, s * (2.65 + i * 0.25), 1.7, 0.2, '#e6e0cc'); } b.cyl(0.06, 0.06, 3.0, 5, s * 3.35, 3.2, -1.6, '#8d9196'); } fan(b, -2.4, 1.9, 1.7, 0.42); fan(b, 2.4, 1.9, 1.7, 0.42); grille(b, 0, 2.78, 1.7, 1.2, 1.1, 5); barrel(b, 3.4, 3.3); barrel(b, 2.9, 3.4, '#3f5f7a'); }
-  },
-  zpracovna(b, st, lod) {
-    slab(b, 9.6, st, lod); b.box(5.2, 3.0, 7.6, -1.9, 1.6, -0.4, st.wall, { tx: 0.95, tz: 0.95 }); b.box(5.3, 0.5, 7.7, -1.9, 2.5, -0.4, T);
-    const n = lod === 0 ? 14 : 8; b.cyl(1.6, 1.6, 4.4, n, 2.7, 2.2, -2.5, st.trim); b.cyl(1.7, 1.7, 0.4, n, 2.7, 3.3, -2.5, T); b.cyl(1.6, 0.5, 0.9, n, 2.7, 4.85, -2.5, st.wall);
-    b.box(3.4, 0.5, 3.6, 2.6, 0.45, 2.5, st.dark); b.box(2.6, 0.2, 2.8, 2.6, 0.78, 2.5, '#5fd6e8'); door(b, st, 2.6, 1.8, 3.4, lod);
-    b.cyl(0.42, 0.36, 5.4, 8, -3.4, 4.0, -2.6, st.dark); if (lod === 0) { win(b, st, 3, 0.6, 0.5, -2.9, 2.0, 3.36, lod); win(b, st, 4, 0.8, 0.6, -4.5, 1.4, -0.4, lod, { side: 1 }); for (const y of [0.8, 1.7, 4.2]) b.cyl(1.66, 1.66, 0.1, 14, 2.7, y, -2.5, st.dark); for (let i = 0; i < 9; i++) b.box(0.5, 0.05, 0.05, 2.7, 0.5 + i * 0.45, -0.85, '#8d9196', F); both((s) => b.box(0.05, 4.2, 0.05, 2.7 + s * 0.25, 2.3, -0.85, '#8d9196', F)); pipe(b, 0.95, 0.9, -2.6, 2.4, 0.22, st.trim, { axis: 'x' }); pipe(b, -3.4, 3.3, 0.4, 5.6, 0.2); pipe(b, -2.9, 3.3, 0.4, 5.6, 0.14); fan(b, -1.2, 3.1, -2.6, 0.55); fan(b, -1.2, 3.1, 2.2, 0.55); for (let i = 0; i < 10; i++) b.box(0.42, 0.42, 0.42, 2.6 + ((i * 7) % 5 - 2) * 0.42, 1.0 + (i % 3) * 0.12, 2.5 + ((i * 3) % 5 - 2) * 0.45, '#5fd6e8', { rx: i, ry: i * 2, rz: i * 0.7 }); both((s) => { b.box(0.14, 1.6, 0.14, 2.6 + s * 1.6, 1.4, 4.1, HAZ); b.box(0.14, 1.6, 0.14, 2.6 + s * 1.6, 1.4, 0.9, HAZ); }); b.box(3.4, 0.14, 0.14, 2.6, 2.2, 4.1, HAZ); b.box(3.4, 0.14, 0.14, 2.6, 2.2, 0.9, HAZ); b.box(0.8, 0.8, 5, 1.1, 3.5, 0.2, st.dark, { rx: 0.35 }); b.cyl(0.46, 0.46, 0.3, 8, -3.4, 6.4, -2.6, T); }
-  },
-  tovarna(b, st, lod) {
-    slab(b, 9.6, st, lod); b.box(8.8, 3.1, 8.2, 0, 1.65, -0.3, st.wall, { tx: 0.95, tz: 0.95 }); door(b, st, 4.6, 2.5, 3.85, lod); b.box(5.6, 0.35, 0.35, 0, 2.95, 3.95, st.trim);
-    for (const z of [-2.9, 0, 2.6]) b.box(8.2, 1.1, 1.8, 0, 3.65, z - 0.4, T, { tz: 0.2, sz: -0.75 });
-    if (lod < 2) for (const s of [-1, 1]) { b.box(0.7, 2.6, 6.8, s * 4.45, 1.5, -0.3, st.dark, { tx: 0.6 }); b.cyl(0.4, 0.34, 2.2, 8, s * 3.2, 5, -3.6, st.dark); }
-    if (lod === 0) { for (let i = -4; i <= 4; i++) b.box(0.42, 0.04, 0.6, i * 0.5, 0.22, 4.45, i % 2 ? '#26282c' : HAZ, { flat: 1, ry: 0.5 }); for (const z of [-2.9, 0, 2.6]) { win(b, st, 7, 0.8, 0.55, 0, 3.75, z + 0.56, lod); } for (const s of [-1, 1]) { win(b, st, 2, 0.55, 0.5, s * 3.45, 1.9, 3.84, lod); for (const z of [-3, -1.2, 0.6, 2.4]) b.box(0.3, 2.9, 0.3, s * 4.9, 1.5, z, st.trim, { tx: 0.5 }); b.cyl(0.46, 0.46, 0.25, 8, s * 3.2, 6.0, -3.6, HAZ); crate(b, s * 4.3, 4.25, 0.6); lamp(b, s * 2.6, 2.6, 4.1, 0.14); } pipe(b, 0, 3.3, -4.35, 7.4, 0.2, '#8d9196', { axis: 'x' }); barrel(b, -3.6, 4.3); b.moving([3, 0, 4.0, 5], () => b.box(0.3, 0.2, 0.16, 0, 3.3, 4.0, '#ff5a3c')); }
-  },
-  vyzkum(b, st, lod) {
-    slab(b, 7.6, st, lod); b.box(6.4, 2.4, 6.2, 0, 1.3, 0, st.wall, { tx: 0.86, tz: 0.86 }); for (const s of [-1, 1]) { win(b, st, 4, 0.85, 0.5, s * 2.95, 1.6, 0, lod, { side: 1 }); win(b, st, 2, 0.6, 0.5, s * 2.0, 1.6, 2.92, lod); } door(b, st, 1.8, 1.6, 2.95, lod); st.roof(b, 4.4, 4.2, 2.5, lod);
-    radar(b, st, 2.3, 2.4, -2.1, 1.5, lod ? 7 : 12, lod);
-    if (lod === 0) { b.ball(0.8, -2.4, 2.5, -2.2, '#e6e0cc', { half: 1 }); antenna(b, -2.4, 2.4, 2.2, 3); antenna(b, -2.0, 2.4, 2.4, 2.2); fan(b, 2.4, 2.45, 2.0, 0.4); b.box(1.2, 1.0, 0.8, -3.2, 0.7, 2.8, '#8d9196'); pipe(b, -3.2, 0.5, 0, 4.4, 0.12); crate(b, 3.2, 3.0, 0.55); }
-  },
-  kasarna(b, st, lod) {
-    slab(b, 7.6, st, lod); for (const s of [-1, 1]) { b.box(2.8, 2.1, 6.2, s * 1.85, 1.15, -0.3, st.wall, { tx: 0.95 }); b.box(3.0, 1.0, 6.4, s * 1.85, 2.7, -0.3, T, { tx: 0.15 }); b.box(1.1, 1.5, 0.2, s * 1.85, 0.9, 2.85, st.dark); win(b, st, 4, 0.7, 0.55, s * 3.27, 1.25, -0.3, lod, { side: 1 }); }
-    b.box(0.9, 1.5, 5.4, 0, 0.8, -0.5, st.dark); b.box(6.8, 0.5, 0.25, 0, 0.4, 3.5, st.trim); if (lod < 2) { b.cyl(0.09, 0.07, 4.6, 6, 0, 2.4, 3.0, st.dark); b.box(1.5, 0.85, 0.07, 0.8, 4.2, 3.0, T); }
-    if (lod === 0) { for (const s of [-1, 1]) { for (let i = 0; i < 5; i++) for (let j = 0; j < 2 - (i % 2); j++) b.box(0.62, 0.26, 0.36, s * (1.2 + i * 0.55), 0.3 + j * 0.25, 3.2, '#8a7c58', { b: 0.08 }); for (let z = -3; z < 3; z += 1.2) b.box(3.05, 0.1, 0.12, s * 1.85, 2.24, z, st.dark); lamp(b, s * 1.85, 1.95, 2.95, 0.12); b.cyl(0.13, 0.13, 1.0, 6, s * 1.85, 3.5, -2.2, st.dark); b.box(0.9, 0.14, 0.7, s * 1.85, 0.22, 3.1, CON); } crate(b, -0.05, 2.6, 0.5); cans(b, -0.3, 1.8, 1.5, 3); fan(b, 0, 1.55, -1.6, 0.36); }
-  },
-  letiste(b, st, lod) {
-    slab(b, 9.6, st, lod); const n = lod === 0 ? 24 : 12; b.cyl(3.1, 3.1, 0.2, n, 1.4, 0.32, 1.3, '#4a4f55'); b.cyl(2.5, 2.5, 0.06, n, 1.4, 0.46, 1.3, T); b.cyl(2.15, 2.15, 0.06, n, 1.4, 0.5, 1.3, '#4a4f55');
-    for (const s of [-1, 1]) b.box(0.4, 0.05, 1.9, 1.4 + s * 0.6, 0.55, 1.3, '#f1ede2'); b.box(1.2, 0.05, 0.4, 1.4, 0.55, 1.3, '#f1ede2');
-    b.box(8.6, 2.0, 2.7, 0, 1.15, -3.1, st.wall, { tx: 0.96, tz: 0.8 }); b.box(8.2, 0.35, 2.2, 0, 2.3, -3.1, T); b.box(1.5, 3.4, 1.5, -3.6, 1.8, 0.4, st.wall, { tx: 0.85, tz: 0.85 }); b.box(1.9, 0.8, 1.9, -3.6, 3.8, 0.4, '#1d2a30', { tx: 1.12, tz: 1.12 }); b.box(2.2, 0.2, 2.2, -3.6, 4.3, 0.4, T);
-    if (lod === 0) { for (let i = 0; i < 12; i++) { const a = i * 0.5236; b.cyl(0.09, 0.07, 0.1, 6, 1.4 + Math.cos(a) * 2.9, 0.47, 1.3 + Math.sin(a) * 2.9, i % 2 ? '#ffcf5a' : '#7fdcff'); } for (const s of [-1, 1]) for (const z of [-1, 1]) b.box(0.1, 0.9, 0.1, -3.6 + s * 1.02, 3.8, 0.4 + z * 1.02, st.dark); win(b, st, 2, 0.5, 0.5, -3.6, 1.6, 1.2, lod); b.box(4.6, 1.5, 0.1, 1.2, 0.95, -1.72, st.dark); for (let i = 0; i < 9; i++) b.box(0.05, 1.45, 0.05, -0.9 + i * 0.53, 0.95, -1.66, st.trim, F); clutter(b, st, 7.6, 1.8, 2.45, 4); antenna(b, -3.6, 4.4, 0.4, 2.2); b.moving([3, -3.0, 0.4, 2], () => b.box(1.2, 0.16, 0.1, -3.0, 4.75, 0.4, '#8d9196')); b.cyl(0.05, 0.05, 0.45, 5, -3.0, 4.5, 0.4, st.dark); for (let i = 0; i < 3; i++) barrel(b, -4.2, 2.4 + i * 0.6, i % 2 ? '#7a5426' : '#8c2f22'); crate(b, -3.4, 2.7, 0.6); }
-  },
-  protiletadlova(b, st, lod) {
-    const n = lod === 0 ? 10 : 6; b.box(3.5, 1.5, 3.5, 0, 0.05, 0, st.dark, { tx: 0.85, tz: 0.85 }); b.box(1.9, 2.5, 1.9, 0, 2.0, 0, st.wall, { tx: 0.75, tz: 0.75 }); b.cyl(1.3, 1.3, 0.3, n, 0, 3.25, 0, T); if (lod === 0) { both((s) => { win(b, st, 1, 0.6, 0.4, 0, 2.0, s * 0.86, lod); b.box(0.14, 1.9, 0.5, s * 1.0, 1.7, 0, st.dark); crate(b, s * 1.35, 1.2, 0.5, '#5b6148', 0.6); }); for (let i = 0; i < 6; i++) b.box(0.4, 0.04, 0.04, 0, 0.9 + i * 0.35, -0.95, '#8d9196', F); }
-    const h = new Builder(); h.box(1.0, 0.8, 1.3, 0, 0.45, -0.1, st.wall); h.box(0.8, 0.12, 0.9, 0, 0.9, -0.1, T); if (lod < 2) h.cyl(0.1, 0.8, 0.35, n, 0, 1.35, -0.6, st.trim, { rx: 0.9 });
-    for (const s of [-1, 1]) { h.box(0.5, 0.7, 1.0, s * 0.8, 0.5, 0, st.trim); for (const y of [0.35, 0.7]) h.cyl(0.08, 0.07, 1.9, lod ? 4 : 7, s * 0.8, y + 0.55, 1.15, st.dark, { axis: 'z', rx: -0.5 }); }
-    return h;
-  },
   // Ničivá zbraň: každá frakce má úplně jinou siluetu
   zbran(b, st, lod) {
-    slab(b, 9.6, st, lod); const n = lod === 0 ? 18 : 9;
+    plate(b, 9.6, st, lod); const n = lod === 0 ? 18 : 9;
     if (st.id === 'unie') { b.cyl(3.4, 2.6, 2.2, n, 0, 1.3, 0, st.wall); b.cyl(2.7, 2.7, 0.35, n, 0, 2.5, 0, T); b.cyl(0.6, 0.4, 2.6, 8, 0, 3.8, 0, st.dark); b.cyl(0.6, 3.5, 1.7, n, 0, 5.7, 0, st.trim, { rx: 0.35 }); b.cyl(2.9, 2.9, 0.1, n, 0, 6.55, 0.3, T, { rx: 0.35 }); b.cyl(1.9, 1.9, 0.12, n, 0, 6.6, 0.32, st.dark, { rx: 0.35 }); b.cyl(0.12, 0.05, 3.2, 6, 0, 7.4, 0.8, st.glow, { rx: 0.35 }); } else if (st.id === 'dynastie') {
       b.box(8.4, 1.6, 8.4, 0, 0.9, 0, st.wall, { tx: 0.9, tz: 0.9 }); for (const [x, z] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) { b.cyl(1.35, 1.35, 0.5, n, x, 1.9, z, T); b.cyl(0.85, 0.85, 3.6, n, x, 3.6, z, '#e6e0cc'); b.cyl(0.85, 0.05, 1.5, n, x, 6.1, z, st.trim); b.cyl(0.88, 0.88, 0.3, n, x, 4.6, z, st.dark); }
     } else if (st.id === 'duna') { b.cyl(4.2, 3.2, 1.8, n, 0, 1.0, 0, st.wall); b.cyl(3.3, 3.3, 0.3, n, 0, 2.0, 0, T); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.78; b.box(0.5, 7.2, 0.5, Math.cos(a) * 2.0, 4.6, Math.sin(a) * 2.0, st.dark, { rx: -Math.sin(a) * 0.28, rz: Math.cos(a) * 0.28 }); } b.cyl(0.95, 0.95, 2.4, n, 0, 5.2, 0, st.trim); b.cyl(0.05, 0.9, 2.6, n, 0, 2.9, 0, st.trim); b.box(2.2, 0.6, 2.2, 0, 8.2, 0, T); } else {
@@ -116,27 +39,6 @@ const KIND = {
     }
     if (lod === 0) { both((s) => { pipe(b, s * 4.2, 0.45, 0, 6.4, 0.18); fan(b, s * 3.6, 0.2, 3.1, 0.4); b.moving([3, s * 4.2, 4.2, 6], () => b.box(0.5, 0.12, 0.12, s * 4.2, 2.25, 4.2, '#ff5a3c')); }); for (let i = 0; i < 9; i++) b.box(0.5, 0.05, 0.5, -4 + i, 0.2, -4.5, i % 2 ? '#26282c' : HAZ, F); }
     door(b, st, 1.8, 1.5, 4.45, lod); if (lod < 2) for (const [x, z] of [[-4.2, -4.2], [4.2, -4.2], [-4.2, 4.2], [4.2, 4.2]]) { b.box(0.5, 1.9, 0.5, x, 0.9, z, st.dark); b.box(0.36, 0.3, 0.36, x, 2.0, z, '#ff5a3c'); }
-  },
-  // Přístav: vzadu nábřeží s loděnicí, vpředu dvě mola a mezi nimi dok s jeřábem. Moře je ve směru +z.
-  pristav(b, st, lod) {
-    const n = lod === 0 ? 14 : 8; b.box(11.6, 6.4, 5.6, 0, -3.0, -3.0, CON, { tx: 0.99, tz: 0.99 }); both((s) => { b.box(2.7, 1.0, 6.4, s * 4.45, -0.3, 2.6, CON); b.box(2.9, 0.14, 6.5, s * 4.45, 0.24, 2.6, '#5b5954'); for (const z of [1.2, 3.4, 5.4]) for (const x of [-1, 1]) b.cyl(0.28, 0.28, 5.4, 7, s * 4.45 + x, -3.3, z, '#4a4742'); });
-    b.box(7.6, 3.2, 3.9, -1.4, 1.75, -3.5, st.wall, { tx: 0.95, tz: 0.95 }); b.box(7.9, 0.3, 4.2, -1.4, 3.45, -3.5, st.dark); for (const x of [-3.6, -1.4, 0.8]) b.box(2.0, 1.1, 3.9, x, 4.05, -3.5, T, { tx: 0.25, sz: 0 }); if (lod < 2) both((s) => b.box(0.4, 3.6, 0.4, -1.4 + s * 3.7, 1.9, -1.65, st.trim)); b.box(4.6, 2.3, 0.3, -1.4, 1.25, -1.52, st.dark); b.box(4.1, 2.0, 0.34, -1.4, 1.15, -1.5, st.trim); b.box(5.6, 0.4, 0.4, -1.4, 2.75, -1.5, T);
-    // Jeřáb na pravém molu
-    b.box(1.5, 0.5, 1.5, 4.45, 0.5, 1.2, st.dark); b.box(0.55, 5.4, 0.55, 4.45, 3.2, 1.2, HAZ); b.box(1.2, 0.9, 1.1, 4.45, 5.6, 1.2, T); b.box(6.6, 0.34, 0.42, 2.6, 6.3, 1.2, HAZ); b.box(1.1, 0.7, 0.8, 6.0, 6.2, 1.2, st.dark); b.cyl(0.035, 0.035, 2.9, 4, 0.4, 4.8, 1.2, '#26282c'); b.box(0.5, 0.4, 0.5, 0.4, 3.3, 1.2, st.metal || st.trim);
-    // Maják na levém molu
-    b.cyl(0.62, 0.42, 3.2, n, -4.45, 1.9, 4.6, st.wall); b.cyl(0.64, 0.6, 0.6, n, -4.45, 1.3, 4.6, T); b.cyl(0.62, 0.62, 0.14, n, -4.45, 3.55, 4.6, st.dark); b.cyl(0.36, 0.36, 0.6, n, -4.45, 3.9, 4.6, st.glow); b.cyl(0.55, 0.06, 0.45, n, -4.45, 4.4, 4.6, T);
-    if (lod === 0) {
-      win(b, st, 4, 0.7, 0.55, -5.18, 2.0, -3.5, lod, { side: 1 }); for (const y of [1.2, 2.2, 3.2, 4.2, 5.2]) both((s) => b.box(0.62, 0.07, 0.1, 4.45, y + 0.5, 1.2 + s * 0.2, st.dark, { rz: s * 0.7, flat: 1 })); for (let i = 0; i < 6; i++) b.box(0.07, 0.36, 0.07, 5.4 - i * 1.0, 6.3, 1.42, st.dark, { rz: 0.7, flat: 1 });
-      both((s) => { for (const z of [0.4, 2.4, 4.4]) { b.cyl(0.17, 0.13, 0.4, 7, s * 3.35, 0.5, z, '#26282c'); b.cyl(0.42, 0.42, 0.24, 9, s * 3.02, -0.1, z + 0.6, '#1c1d1f', { axis: 'x' }); } for (let i = 0; i < 5; i++) b.box(0.4, 0.03, 0.12, s * 4.45 + (i - 2) * 0.5, 0.33, 5.7, i % 2 ? '#26282c' : HAZ, F); lamp(b, s * 3.4 - 1.4, 2.6, -1.4, 0.1); });
-      crate(b, 4.2, -1.4, 0.8, '#7a5426'); crate(b, 5.1, -1.7, 0.7); crate(b, 4.4, -1.5, 0.6, '#6d6650', 0.98); crate(b, 4.9, -3.0, 0.9, '#4a5a66'); crate(b, 4.6, -4.6, 1.0, '#7a3a2a'); barrel(b, -4.9, 1.4); barrel(b, -4.3, 1.7, '#39434f'); barrel(b, 5.2, 3.6); roll(b, -4.6, 0.45, 2.7, 1.1); pipe(b, -5.4, 0.45, -3.5, 3.8, 0.13); antenna(b, -4.9, 3.6, -5.0, 2.4);
-    }
-  },
-  vez(b, st, lod) {
-    if (st.id === 'duna') { b.box(2.2, 1.5, 1.8, 0, 0.55, 2.0, st.dark, { tx: 0.8 }); b.box(1.6, 1.1, 0.3, 0, 0.55, 2.85, '#120d08'); b.box(2.4, 0.25, 1.9, 0, 1.4, 2.0, T, { tx: 0.8 }); } // vchod do tunelu
-    const n = lod === 0 ? 10 : 6; b.cyl(1.95, 1.75, 1.7, 8, 0, 0.1, 0, st.dark); b.cyl(1.25, 0.85, 2.4, n, 0, 2.1, 0, st.wall); b.cyl(1.35, 1.35, 0.35, n, 0, 3.2, 0, T); if (lod === 0) { for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.39; b.box(0.5, 0.7, 0.2, Math.sin(a) * 1.72, 0.75, Math.cos(a) * 1.72, st.trim, { ry: a, rx: -0.15 }); b.box(0.16, 1.7, 0.16, Math.sin(a) * 1.05, 2.0, Math.cos(a) * 1.05, st.dark, { ry: a }); } b.cyl(1.42, 1.42, 0.08, 14, 0, 2.95, 0, HAZ); }
-    const h = new Builder(); h.box(1.7, 0.95, 1.9, 0, 0.5, -0.1, st.wall, { tx: 0.78, tz: 0.8 }); h.box(1.2, 0.12, 1.2, 0, 1.03, -0.1, T); h.box(1.1, 0.18, 0.1, 0, 0.68, 0.82, st.glow);
-    for (const s of [-1, 1]) { h.cyl(0.13, 0.11, 2.1, lod ? 5 : 8, s * 0.42, 0.45, 1.75, st.dark, { axis: 'z' }); if (lod === 0) { h.cyl(0.19, 0.19, 0.35, 8, s * 0.42, 0.45, 2.65, st.trim, { axis: 'z' }); h.cyl(0.2, 0.2, 0.5, 8, s * 0.42, 0.45, 0.98, st.dark, { axis: 'z' }); h.box(0.2, 0.5, 0.9, s * 0.9, 0.42, -0.2, st.dark); } } if (lod === 0) { hatch(h, -0.3, 1.08, -0.4, 0.26); antenna(h, 0.5, 1.0, -0.7, 1.4); h.box(0.7, 0.4, 0.3, 0, 0.45, -1.1, st.dark); }
-    return h;
   },
   ...SPECIAL,
 };
@@ -156,7 +58,7 @@ export class BuildingsView {
   set(faction, kind) {
     const key = faction + kind; if (this.sets[key]) return this.sets[key];
     const lods = [0, 1, 2].map((lod) => {
-      setDetail(lod, lod); const b = new Builder(1 / 6), head = KIND[kind](b, STYLE[faction], lod), o = { body: this.inst(b.build(0), this.mat, CAP), n: 0 };
+      setDetail(lod, lod); const b = new Builder(1 / 6), head = OWN[faction][kind] ? OWN[faction][kind](b, STYLE[faction], quay) : KIND[kind](b, STYLE[faction], lod), o = { body: this.inst(b.build(0), this.mat, CAP), n: 0 };
       o.body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3);
       if (head) { o.head = this.inst(head.build(3.4), this.mat, CAP); o.head.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); }
       return o;
@@ -193,7 +95,7 @@ export class BuildingsView {
       if (b.prog < 1 || b.hp < b.maxHp || b.id === selB || b.id === hoverB) this.units.addBar(b.x, y + tall + 0.8, b.z, b.prog < 1 ? b.prog : b.hp / b.maxHp, this.units.colors[b.owner]);
       if (paused) continue; b.fxT = (b.fxT || 0) - dt; if (b.fxT > 0) continue; b.fxT = 0.16; const r = b.def.radius, R = () => (Math.random() - 0.5) * r * 1.5, k = b.hp / b.maxHp;
       if (b.prog < 1) { if (performance.now() - (b.busy || -1e9) < 1500) fx.dust(b.x + R() * 1.3, b.z + R() * 1.3); }
-      else if (k < 0.3) { fx.fire(b.x + R(), y + tall * 0.5, b.z + R()); fx.smoke(b.x + R(), y + tall * 0.8, b.z + R(), true); } else if (k < 0.6 && Math.random() < 0.6) fx.smoke(b.x + R(), y + tall * 0.7, b.z + R(), true); else if (b.kind === 'elektrarna' && Math.random() < 0.3) fx.smoke(b.x + (Math.random() < 0.5 ? -1.75 : 1.75), y + 4.8, b.z - 1.6, false);
+      else if (k < 0.3) { fx.fire(b.x + R(), y + tall * 0.5, b.z + R()); fx.smoke(b.x + R(), y + tall * 0.8, b.z + R(), true); } else if (k < 0.6 && Math.random() < 0.6) fx.smoke(b.x + R(), y + tall * 0.7, b.z + R(), true); else if (b.kind === 'elektrarna' && SMOKE[this.faction[b.owner]] && Math.random() < 0.3) { const [sx, sy, sz] = SMOKE[this.faction[b.owner]]; fx.smoke(b.x + (Math.random() < 0.5 ? -sx : sx), y + sy, b.z + sz, false); }
     }
     this.falling = this.falling.filter((b) => (b.t += dt) < 1.3); for (const b of this.falling) { const k = (b.t / 1.3) ** 2; draw(b, 1 - k * 0.55, b.sold ? 0 : k * 0.16, k * b.def.tall * 0.75); }
     for (const k in this.sets) for (const l of this.sets[k]) for (const m of [l.body, l.head]) if (m) { m.count = l.n; m.visible = l.n > 0; if (l.n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }

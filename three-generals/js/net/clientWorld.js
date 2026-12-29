@@ -10,13 +10,13 @@ export class ClientWorld {
   constructor(delay) {
     this.fog = null; this.out = new Set(); // mlha: now = vidím teď, seen = prozkoumané
     this.delay = delay;          // o kolik ms zobrazujeme pozadu (vyrovnává kolísání sítě)
-    this.units = new Map(); this.blds = new Map(); this.razed = new Map(); this.deposits = new Map(); this.rubble = []; this.me = {}; this.wrecks = []; this.queue = []; this.events = [];
+    this.units = new Map(); this.blds = new Map(); this.razed = new Map(); this.deposits = new Map(); this.wells = new Map(); this.rubble = []; this.me = {}; this.wrecks = []; this.queue = []; this.events = [];
     this.lastT = 0; this.prevT = 0; this.arrived = 0; this.renderT = null; this.over = null; this.paused = false; this.snaps = 0; this.g = { sw: [], st: [], zn: [], ey: [] };
   }
 
   apply(s, now) {
     this.snaps++;
-    if (s.full) { this.units.clear(); this.blds.clear(); this.rubble = []; this.wrecks = []; this.razed.clear(); this.fog = s.fog ? { now: new Uint8Array(FOG_N * FOG_N), seen: unpackGrid(s.fog), next: 0, version: 0 } : null; this.renderT = null; this.queue = []; this.version = (this.version || 0) + 1; }
+    if (s.full) { this.units.clear(); this.blds.clear(); this.wells.clear(); this.rubble = []; this.wrecks = []; this.razed.clear(); this.fog = s.fog ? { now: new Uint8Array(FOG_N * FOG_N), seen: unpackGrid(s.fog), next: 0, version: 0 } : null; this.renderT = null; this.queue = []; this.version = (this.version || 0) + 1; }
     for (const [x, z, size] of s.rb || []) this.rubble.push({ x: x / 10, z: z / 10, size }); for (const w of s.w || []) this.wrecks.push(unpackWreck(w)); if (this.wrecks.length > 170) { this.wrecks.splice(0, this.wrecks.length - 150); this.version++; }
     if (s.out) this.out = new Set(s.out);
     this.prevT = this.lastT; this.lastT = s.t; this.arrived = now;
@@ -25,6 +25,7 @@ export class ClientWorld {
       u.def = UNITS[u.type]; u.maxHp = u.def.hp;
       this.push(u, a, s.t); this.pose(u, u.hist[0], u.hist[0], 0); this.units.set(u.id, u);
     }
+    for (const [id, o] of s.o || []) { const u = this.units.get(id); if (u) u.owner = o; }
     for (const a of s.u || []) { const u = this.units.get(a[0]); if (u) { u.fl = a[6]; this.push(u, a, s.t); } }
     for (const id of s.d || []) { const u = this.units.get(id); if (u) u.gone = s.t; }
     for (const a of s.ba || []) {
@@ -33,7 +34,7 @@ export class ClientWorld {
     }
     for (const a of s.bu || []) { const b = this.blds.get(a[0]); if (b) { b.hp = a[1]; if (a[2] / 100 > b.prog) b.busy = now; b.prog = a[2] / 100; b.tw = a[3] / 100; b.st = a[4] & 127; b.stun = a[4] > 127; } }
     for (const id of s.bd || []) { const b = this.blds.get(id); if (b) b.gone = s.t; }
-    for (const [id, v] of s.dp || []) this.deposits.set(id, v);
+    for (const [id, v] of s.dp || []) this.deposits.set(id, v); for (const [id, owner, by, k] of s.wl || []) this.wells.set(id, { owner, by, k: k / 40 });
     if (s.me) this.me = s.me; if (s.g) this.g = s.g;
     for (const e of s.e || []) this.queue.push({ t: s.t, e });
     if (s.over && !this.overAt) this.overAt = { t: s.t, over: s.over };

@@ -1,5 +1,5 @@
 // Vlastnosti frakcí, zkušenosti jednotek, schopnosti velitele a ničivé zbraně. Funkce pracují nad světem (World).
-import { EFFECT, LEVELS, RANKS, POWERS, SUPER, UNITS, powersOf, typeOf, hasTunnel } from './data.js';
+import { EFFECT, LEVELS, RANKS, POWERS, SUPER, TUNNEL, UNITS, powersOf, typeOf, hasTunnel } from './data.js';
 import { edge } from './place.js';
 import { blockedBlast } from './special.js';
 
@@ -32,7 +32,7 @@ export function stepTraits(w, dt) {
     else if (f === 'imperium' && u.rest > 8) heal += 0.008;
     else if (f === 'dynastie' && u.def.damage) { let n = 0; w.near(u.x, u.z, 14, (q) => { if (q.owner === u.owner && q.def.damage && D(q, u) < 14) n++; }); u.horde = n >= HORDE ? 1 : 0; } else if (f === 'duna') {
       u.home = w.blds.some((b) => b.owner === u.owner && edge(b, u.x, u.z) < 26) ? 1 : 0;
-      if (u.def.damage && !u.def.sea && u.calm >= HIDE && u.rest >= HIDE) u.hid = 1;
+      if ((u.def.damage || u.def.seize) && !u.def.sea && u.calm >= HIDE && u.rest >= HIDE) u.hid = 1;
       if (!u.def.air && !u.under) scrap(w, u);
     }
     // Přístav opravuje lodě, které u něj kotví a nebojují.
@@ -51,23 +51,54 @@ function scrap(w, u) {
 
 // ---- Tunely Duny ----
 export const tunnels = (w, team) => w.blds.filter((b) => b.team === team && b.prog >= 1 && hasTunnel(w.player(b.owner).faction, b.kind));
-// Pošle jednotky nejbližším tunelem k vybrané věži; když je to delší než cesta po povrchu, jedou normálně.
-export function sendTunnel(w, units, exit) {
-  const ground = units.filter((u) => !u.def.air && !u.def.sea), rest = [];
-  for (const u of ground) {
-    const a = tunnels(w, u.team).reduce((p, b) => (!p || D(b, u) < D(p, u) ? b : p), null);
-    if (!a || a.id === exit.id || D(a, u) + 12 > D(exit, u)) { rest.push(u); continue; }
-    u.order = { k: 'tunnel', a: a.id, t: exit.id }; u.target = 0; u.tries = 0; u.still = 0; const g = Math.atan2(u.x - a.x, u.z - a.z); w.route(u, a.x + Math.sin(g) * 4.5, a.z + Math.cos(g) * 4.5);
+const inside = (w, owner) => w.nest.filter((u) => u.owner === owner && !u.in.to);
+export const tunnelRoom = (w, owner) => TUNNEL.cap - inside(w, owner).length;
+const gateOf = (b) => ({ x: b.x, z: b.z + b.def.radius + 1.6 }); // vchod je na přední straně věže
+const nearestHole = (w, team, p) => tunnels(w, team).reduce((a, b) => (!a || D(b, p) < D(a, p) ? b : a), null);
+// Jednotky dojedou ke vchodu a schovají se uvnitř. Věže tvoří jednu síť, proto vjedou do té nejbližší.
+// pass = tunelem jen projedou a u věže b hned vyjedou (počítač při útoku).
+export function sendTunnel(w, units, b, pass) {
+  const ground = units.filter((u) => !u.def.air && !u.def.sea), rest = units.filter((u) => u.def.air || u.def.sea), room = {};
+  for (const u of [...ground].sort((p, q) => D(p, b) - D(q, b) || p.id - q.id)) {
+    const a = nearestHole(w, u.team, u), near = a && a.id !== b.id && D(a, u) + 12 < D(b, u) ? a : b;
+    if (pass && near === b) { rest.push(u); continue; } // po povrchu je to blíž
+    room[u.owner] ??= tunnelRoom(w, u.owner) - w.list.filter((q) => q.owner === u.owner && q.order.k === 'tunnel' && !q.order.t && !ground.includes(q)).length;
+    if (!pass && room[u.owner]-- <= 0) { if (u.order.k === 'tunnel') u.order = { k: 'idle' }; continue; } // už se nevejde, zůstane stát
+    u.order = { k: 'tunnel', a: near.id, t: pass ? b.id : 0 }; u.target = 0; u.tries = 0; u.still = 0; const g = gateOf(near); w.route(u, g.x, g.z);
   }
-  const m = [...rest, ...units.filter((u) => u.def.air || u.def.sea)]; if (m.length) w.order(m, { k: 'move', x: exit.x, z: exit.z + 6 });
+  if (rest.length) w.order(rest, { k: 'move', x: b.x, z: b.z + 6 });
 }
-// Jednotka dojela ke vchodu: vyjede u cílové věže.
-export function tunnelArrive(w, u) {
-  const a = w.units.get(u.order.a), b = w.units.get(u.order.t); u.order = { k: 'idle' }; u.anchor = { x: u.x, z: u.z };
-  if (!a || !b || edge(a, u.x, u.z) > 12) return;
-  w.events.push({ e: 'dig', x: u.x, z: u.z, team: u.team }); const g = w.random() * 6.283, p = w.path.nearestFree(b.x + Math.sin(g) * 6, b.z + Math.cos(g) * 6);
-  u.x = p.x; u.z = p.z; u.lx = p.x; u.lz = p.z; u.v = 0; u.anchor = { x: p.x, z: p.z }; w.events.push({ e: 'dig', x: u.x, z: u.z, team: u.team });
+function enter(w, u, a) {
+  w.units.delete(u.id); w.list.splice(w.list.indexOf(u), 1); const c = w.grid[w.hashOf(u.x, u.z)], i = c.indexOf(u); if (i >= 0) c.splice(i, 1);
+  const t = u.order.t ? w.units.get(u.order.t) : null; u.in = { x: a.x, z: a.z, to: t ? t.id : 0, at: t ? w.time + 0.5 + D(a, t) / TUNNEL.speed : 0 };
+  Object.assign(u, { order: { k: 'idle' }, path: null, target: 0, v: 0, vx: 0, vz: 0, hid: 0, slow: 0, horde: 0 }); w.nest.push(u); w.events.push({ e: 'dig', x: u.x, z: u.z, team: u.team });
 }
+function emerge(w, u, at, back) {
+  const p = w.path.nearestFree(at.x, at.z); w.nest.splice(w.nest.indexOf(u), 1); u.in = null; Object.assign(u, { x: p.x, z: p.z, lx: p.x, lz: p.z, h: 0, th: 0, still: 0, tries: 0, anchor: { x: p.x, z: p.z }, order: { k: 'idle' } });
+  w.units.set(u.id, u); w.list.push(u); w.events.push({ e: 'dig', x: u.x, z: u.z, team: u.team });
+  w.order([u], { k: 'amove', x: at.x + (w.random() - 0.5) * 13, z: at.z + 4 + w.random() * 8 - (back || 0) });
+}
+// Hráč pustí ven všechny své schované jednotky u věže b.
+export function leaveTunnel(w, owner, b) {
+  const p = w.player(owner), l = p && inside(w, owner); if (!l?.length || b.team !== p.team || b.prog < 1 || !hasTunnel(w.player(b.owner).faction, b.kind)) return false;
+  for (const u of l) { u.in.to = b.id; u.in.at = w.time + 0.3 + D(u.in, b) / TUNNEL.speed; } return true;
+}
+export function stepTunnels(w, dt) {
+  for (const u of w.list.filter((q) => q.order.k === 'tunnel')) {
+    const o = u.order, a = w.units.get(o.a); if (!a) { u.order = { k: 'idle' }; u.path = null; u.anchor = { x: u.x, z: u.z }; continue; }
+    const by = D(gateOf(a), u) < 1.3 + u.def.radius * 0.4, wait = !u.path && edge(a, u.x, u.z) <= 7; // vstupuje se dveřmi; když je u nich plno, stačí čekat hned vedle
+    if (!by && !u.path && !wait) { const g = gateOf(a); w.route(u, g.x, g.z); continue; } if (!by && !wait) continue;
+    u.path = null; if ((a.gate || 0) > w.time) continue; if (!o.t && tunnelRoom(w, u.owner) <= 0) { u.order = { k: 'idle' }; u.anchor = { x: u.x, z: u.z }; continue; }
+    a.gate = w.time + TUNNEL.gap; enter(w, u, a);
+  }
+  for (const u of [...w.nest]) {
+    u.hp = Math.min(u.def.hp, u.hp + u.def.hp * TUNNEL.heal * dt); if (!u.in.to) continue; let b = w.units.get(u.in.to);
+    if (!b) { b = nearestHole(w, u.team, u.in); if (!b) continue; u.in.to = b.id; } // cílová věž padla, vyjede u jiné
+    if (w.time < u.in.at || (b.gate || 0) > w.time) continue; b.gate = w.time + TUNNEL.gap; emerge(w, u, gateOf(b));
+  }
+}
+// Padla poslední věž: kdo byl uvnitř, vyleze z trosek.
+export function closeTunnel(w, b) { if (hasTunnel(w.player(b.owner).faction, b.kind) && !tunnels(w, b.team).length) for (const u of w.nest.filter((q) => q.team === b.team)) emerge(w, u, { x: b.x + (w.random() - 0.5) * 5, z: b.z + (w.random() - 0.5) * 5 }, 4); }
 
 // ---- Schopnosti velitele ----
 export function learn(w, p, key) {

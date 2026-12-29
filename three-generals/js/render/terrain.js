@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 import { fogged, shared, SUBS } from './warfog.js';
 import { tex } from './textures.js';
-import { EXT, CELL, HALF, WATER_Y, noise, shore } from '../sim/map.js';
+import { EXT, LAND, CELL, HALF, WATER_Y, noise, shore } from '../sim/map.js';
 
 const cut = (v) => Math.min(1, Math.max(0, v));
 // Udusaná zem kolem budov: malá mapa, kterou čte terén i tráva.
-const WN = 240, wornData = new Uint8Array(WN * WN);
+const WN = 300, wornData = new Uint8Array(WN * WN);
 export const ground = { uH: { value: null }, uW: { value: null }, uWorn: { value: null } };
 export function setWorn(list) {
   wornData.fill(0);
@@ -27,7 +27,7 @@ export function buildTerrain(map) {
     const slope = Math.hypot(hx, hz) / 4, a = noise(x * 0.05, z * 0.05, 31), b = noise(x * 0.17, z * 0.17, 32);
     let dirt = cut((a - 0.5) * 2.6) * 0.75 + cut((b - 0.66) * 2.2), beach = shore(x, z), sand = Math.max(cut((WATER_Y + 0.8 - h) / 0.5), cut((beach + 6.5 + b * 4) / 2.2)), rock = cut((slope - 0.3) * 3.4 + (h > 7 ? (h - 7) / 12 : 0));
     for (const s of map.starts) { const d = Math.hypot(x - s.x, z - s.z); if (d < 27) dirt = Math.max(dirt, 0.62 * cut((27 - d) / 8)); }
-    for (const s of map.deposits) { const d = Math.hypot(x - s.x, z - s.z); if (d < 11) dirt = Math.max(dirt, cut((11 - d) / 4)); }
+    for (const s of [...map.deposits, ...map.wells]) { const d = Math.hypot(x - s.x, z - s.z); if (d < 11) dirt = Math.max(dirt, cut((11 - d) / 4)); }
     dirt = cut(dirt) * (1 - rock) * (1 - sand); sand *= 1 - rock * 0.8; const v = [Math.max(0, 1 - dirt - rock - sand), dirt, rock, sand]; w.set(v, k * 4); wTex.set(v.map((q) => Math.min(255, q * 255)), k * 4);
     if (i < VN - 1 && j < VN - 1) idx.push(k, k + VN, k + 1, k + 1, k + VN, k + VN + 1);
   }
@@ -136,8 +136,8 @@ function addDecor(group, map) {
     stone: { geo: [stoneGeo(1), stoneGeo(5), stoneGeo(12)], base: 0.85, rock: true }, pebble: { geo: [stoneGeo(4, 1)], base: 0.85, rock: true },
   };
   const spots = { pine: [], leaf: [], bush: [], stone: [], pebble: [] }; let n = 1; const rnd = () => noise(n++ * 7.31 + 0.5, n * 3.17 + 0.5, 77);
-  for (let i = 0; i < 4300; i++) {
-    const x = (rnd() * 2 - 1) * 124, z = (rnd() * 2 - 1) * 124, h = map.heightAt(x, z); if (h < WATER_Y + 0.7) continue;
+  for (let i = 0; i < 7400; i++) {
+    const x = (rnd() * 2 - 1) * (LAND + 4), z = (rnd() * 2 - 1) * (LAND + 4), h = map.heightAt(x, z); if (h < WATER_Y + 0.7 || map.wells.some((o) => Math.hypot(x - o.x, z - o.z) < 5)) continue;
     const out = shore(x, z) > -9, cell = map.cellOf(x, z), solid = cell >= 0 && map.blocked[cell], wood = noise(x * 0.06, z * 0.06, 41), free = map.starts.every((s) => Math.hypot(x - s.x, z - s.z) > 28);
     if (out) { if (solid && rnd() > 0.6) spots.stone.push([x, h, z, 0.8]); else if (rnd() > 0.7) spots[rnd() > 0.5 ? 'bush' : 'pebble'].push([x, h, z, rnd() > 0.5 ? 0.7 : 0.25]); }
     else if (solid && h > 3.5 && rnd() > 0.45) spots.pine.push([x, h, z, 0.9]);

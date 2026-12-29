@@ -5,6 +5,7 @@ import { createBattle } from '../sim/setup.js';
 import { packBattle, unpackBattle } from '../sim/save.js';
 import { applyCommand } from '../sim/commands.js';
 import { STEP } from '../sim/world.js';
+import { HALF } from '../sim/map.js';
 import { Bot } from '../sim/ai.js';
 import { DeltaEncoder } from './snapshot.js';
 import { SNAP_EVERY, DROP_AFTER } from './config.js';
@@ -47,7 +48,7 @@ export class Host {
         // Značka na mapě pro spojence
         if (this.state !== 'play' || c.budget < 5 || !Number.isFinite(m.x) || !Number.isFinite(m.z)) break;
         c.budget -= 5; const team = this.room.slots[c.slot].team;
-        for (const o of this.clients) if (o.slot >= 0 && this.room.slots[o.slot].team === team) o.link.send({ k: 'mark', x: Math.max(-120, Math.min(120, m.x)), z: Math.max(-120, Math.min(120, m.z)), slot: c.slot });
+        for (const o of this.clients) if (o.slot >= 0 && this.room.slots[o.slot].team === team) o.link.send({ k: 'mark', x: Math.max(-HALF, Math.min(HALF, m.x)), z: Math.max(-HALF, Math.min(HALF, m.z)), slot: c.slot });
         break;
       }
       case 'chat': this.chat(c, m); break;

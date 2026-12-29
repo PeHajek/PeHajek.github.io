@@ -2,7 +2,7 @@
 import { HALF } from './map.js';
 import { BUILDINGS, TECHS, UNITS, SKILLS } from './data.js';
 import { useSkill } from './special.js';
-import { learn, usePower, strike } from './traits.js';
+import { learn, usePower, strike, leaveTunnel } from './traits.js';
 import { POWERS, hasTunnel } from './data.js';
 import { build, work, train, cancel, research, sell, repair } from './economy.js';
 
@@ -21,6 +21,8 @@ const BASE = {
   learn: (w, o, c) => { const p = o.has(c.o) && w.player(c.o); return !!p && learn(w, p, String(c.p)); },
   power: (w, o, c) => { const p = o.has(c.o) && w.player(c.o); return !!p && Object.hasOwn(POWERS, c.p) && inMap(c) && usePower(w, p, c.p, c.x, c.z); },
   strike: (w, o, c) => { const b = mine(w, o, c.id); return !!b && inMap(c) && strike(w, b, c.x, c.z); },
+  // Vypustí ven všechny, kdo jsou schovaní v tunelech; vyjedou u vybrané věže.
+  leave: (w, o, c) => { const b = Number.isInteger(c.t) ? w.units.get(c.t) : null; return o.has(c.o) && !!b?.b && leaveTunnel(w, c.o, b); },
   // Vzdát se smí každý jen sám za sebe (owners pak obsahuje i svěřené armády, proto první místo)
   giveup: (w, o) => { const p = w.player([...o][0]); if (!p || p.out) return false; w.eliminate(p); return true; },
   rally: (w, o, c) => { const b = mine(w, o, c.id); if (!b || !inMap(c)) return false; b.rally = { x: c.x, z: c.z }; return true; },
@@ -68,8 +70,8 @@ export function applyCommand(world, owners, cmd) {
     if (!b?.b || b.team !== units[0].team || b.prog < 1 || !hasTunnel(world.player(b.owner).faction, b.kind)) return false;
     world.order(units, { k: 'tunnel', t: b.id }); return true;
   }
-  if (cmd.k === 'work') { // sběrače na rozestavěnou budovu
-    const b = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null, h = units.filter((u) => u.def.cargo && u.owner === b?.owner);
+  if (cmd.k === 'work') { // buldozery na rozestavěnou budovu
+    const b = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null, h = units.filter((u) => u.def.dozer && u.owner === b?.owner);
     if (!b?.b || b.prog >= 1 || !h.length) return false; work(h, b); return true;
   }
   if (cmd.k === 'mine') {
