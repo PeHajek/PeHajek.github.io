@@ -29,6 +29,7 @@ export class Hud {
     this.root.addEventListener('mousedown', (e) => { if (e.target.tagName !== 'CANVAS') e.preventDefault(); });
   }
   button(id, label, key, fn, { cost, disabled, on, title, badge } = {}) { return el('button', { type: 'button', tabIndex: -1, id, on, disabled: !!disabled, title: title || '', onclick: fn }, el('span', {}, label, badge ? el('i.badge', {}, String(badge)) : null), cost !== undefined && el('small', {}, money(cost)), key && el('span.key', {}, key)); }
+  say(...a) { this.app.voice.say(...a); }
   toast(t, sound) { if (sound) this.app.sound.play(sound, 0.8); this.toastText = t; this.toastT = performance.now() + 3200; this.next = 0; }
 
   // Mé peníze, energie a výroba
@@ -55,10 +56,10 @@ export class Hud {
   drawSupers(w) {
     const now = w.renderT || 0, S = this.seen, P = (s) => this.app.client.players.find((p) => p.slot === s); S.sw ||= new Map(); S.st ||= new Set();
     for (const [o, id, left] of w.g.sw) {
-      const p = P(o), mine = o === this.me.slot, foe = p.team !== this.me.team, was = S.sw.get(id), n = this.bname('zbran', o); if (was === undefined && S.ready && !mine) this.toast(`${n}: dokončeno (${p.name}). ${foe ? 'Zničte to, než se nabije!' : ''}`, foe ? 'sirena' : 'hotovo');
-      if (was > 0 && left <= 0) this.toast(mine ? `${n}: připraveno! Stiskni X a 5.` : `${n} (${p.name}): nabito!`, foe ? 'sirena' : 'hotovo'); S.sw.set(id, left);
+      const p = P(o), mine = o === this.me.slot, foe = p.team !== this.me.team, was = S.sw.get(id), n = this.bname('zbran', o); if (was === undefined && S.ready && !mine) this.toast(`${n}: dokončeno (${p.name}). ${foe ? 'Zničte to, než se nabije!' : ''}`, foe ? 'sirena' : 'hotovo'); if (was === undefined && S.ready && foe) this.say(`Pozor! Nepřítel postavil ničivou zbraň.`, 'zbran' + id, 0);
+      if (was > 0 && left <= 0) this.toast(mine ? `${n}: připraveno! Stiskni X a 5.` : `${n} (${p.name}): nabito!`, foe ? 'sirena' : 'hotovo'); if (was > 0 && left <= 0) this.say(mine ? 'Ničivá zbraň je připravená.' : foe ? 'Pozor! Nepřátelská zbraň je nabitá.' : 'Zbraň spojence je připravená.', 'nabito' + id, 5000); S.sw.set(id, left);
     }
-    for (const s of w.g.st) if (!S.st.has(s[4])) { S.st.add(s[4]); if (s[3] < now) continue; const foe = P(s[0]).team !== this.me.team; this.toast(`${this.bname('zbran', s[0])}: odpáleno! ${foe ? 'Uteč z červeného kruhu!' : ''} (mezerník = podívat se)`, 'sirena'); this.app.input.alert = { x: s[1], z: s[2] }; this.mini.flash(s[1], s[2], '#ff3b24'); }
+    for (const s of w.g.st) if (!S.st.has(s[4])) { S.st.add(s[4]); if (s[3] < now) continue; const foe = P(s[0]).team !== this.me.team; this.toast(`${this.bname('zbran', s[0])}: odpáleno! ${foe ? 'Uteč z červeného kruhu!' : ''} (mezerník = podívat se)`, 'sirena'); this.say(foe ? 'Nepřítel odpálil ničivou zbraň!' : 'Ničivá zbraň odpálena.', 'odpal', 1000); this.app.input.alert = { x: s[1], z: s[2] }; this.mini.flash(s[1], s[2], '#ff3b24'); }
     S.ready = true; const rows = [...w.g.st.filter((s) => s[3] > now).map((s) => ['st', s[0], s[4], Math.ceil((s[3] - now) / 1000), s]), ...w.g.sw.map((s) => ['sw', ...s])], sig = JSON.stringify(rows); if (sig === this.supSig) return; this.supSig = sig;
     this.supers.replaceChildren(...rows.map(([k, o, id, left, s]) => el('button', { type: 'button', tabIndex: -1, class: k === 'st' ? 'hit' : left ? '' : 'full', vars: { '--c': P(o).color }, 'data-super': k + o, onclick: () => { const b = s ? { x: s[1], z: s[2] } : w.blds.get(id); if (!s && o === this.me.slot && !left) return this.app.input.commander(4); if (b) this.app.view.look(b.x, b.z); } }, emblem(P(o).faction), el('span', {}, k === 'st' ? 'Dopad za' : this.bname('zbran', o)), el('b', {}, k === 'st' ? left + ' s' : left ? clock(left) : 'Připraveno'))));
   }
@@ -66,12 +67,12 @@ export class Hud {
   // Hlášení o tom, co se v základně změnilo
   watch(w) {
     const me = this.mine, own = [...w.blds.values()].filter((b) => b.owner === this.me.slot), S = this.seen, first = !S.done;
-    if (w.out.size !== (S.out || 0)) { for (const p of this.app.client.players) if (w.out.has(p.slot) && !(S.outs ||= new Set()).has(p.slot)) { S.outs.add(p.slot); if (!first) this.toast('Ze hry vypadl velitel: ' + p.name); } S.out = w.out.size; }
-    S.done = S.done || new Set(); for (const b of own) if (b.prog >= 1 && !S.done.has(b.id)) { S.done.add(b.id); if (!first) this.toast(this.bname(b.kind) + ': stavba dokončena', 'hotovo'); }
-    const made = [...w.units.values()].filter((u) => u.owner === this.me.slot).length; if (made > (S.made || 0) && !first) this.app.sound.play('hotovo', 0.35); S.made = made;
-    if (S.pt !== undefined && me.pt > S.pt) this.toast('Máš nový bod velitele. Stiskni X a vyber schopnost.', 'hodnost'); S.pt = me.pt ?? S.pt;
-    const low = me.d > me.s; if (low && !S.low) this.toast('Málo energie: výroba je pomalá a věže nestřílí. Postav elektrárnu.', 'chyba'); S.low = low;
-    if (S.tech !== undefined && me.t.length > S.tech) this.toast('Vyzkoumáno: ' + TECHS[me.t.at(-1)].name, 'hotovo'); S.tech = me.t.length;
+    if (w.out.size !== (S.out || 0)) { for (const p of this.app.client.players) if (w.out.has(p.slot) && !(S.outs ||= new Set()).has(p.slot)) { S.outs.add(p.slot); if (!first) { this.toast('Ze hry vypadl velitel: ' + p.name); if (p.slot !== this.me.slot) this.say(p.team === this.me.team ? 'Ztratili jsme spojence.' : 'Nepřátelský velitel je poražen.', 'out' + p.slot, 0); } } S.out = w.out.size; }
+    S.done = S.done || new Set(); for (const b of own) if (b.prog >= 1 && !S.done.has(b.id)) { S.done.add(b.id); if (!first) { this.toast(this.bname(b.kind) + ': stavba dokončena', 'hotovo'); this.say('Dokončeno: ' + this.bname(b.kind).toLowerCase() + '.', 'stavba', 2500); } }
+    const made = [...w.units.values()].filter((u) => u.owner === this.me.slot).length; if (made > (S.made || 0) && !first) { this.app.sound.play('hotovo', 0.35); this.say('Posily jsou připravené.', 'posily', 20000); } S.made = made;
+    if (S.pt !== undefined && me.pt > S.pt) this.toast('Máš nový bod velitele. Stiskni X a vyber schopnost.', 'hodnost'), this.say('Máš nový bod velitele.', 'bod', 10000); S.pt = me.pt ?? S.pt;
+    const low = me.d > me.s; if (low && !S.low) this.toast('Málo energie: výroba je pomalá a věže nestřílí. Postav elektrárnu.', 'chyba'), this.say('Dochází energie. Postav elektrárnu.', 'energie', 30000); S.low = low;
+    if (S.tech !== undefined && me.t.length > S.tech) this.toast('Vyzkoumáno: ' + TECHS[me.t.at(-1)].name, 'hotovo'), this.say('Výzkum je dokončený.', 'vyzkum', 3000); S.tech = me.t.length;
   }
 
   // Nabídka se musí vejít nad panel peněz: nejdřív dva sloupce, a když ani to nestačí, dá se rolovat.

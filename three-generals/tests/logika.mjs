@@ -294,4 +294,8 @@ test('uložená bitva s loděmi pokračuje přesně stejně', () => {
   const b = seaBattle(), w = b.world, h = seaPort(b, 0); seaPort(b, 1); applyCommand(w, new Set([0]), { k: 'train', id: h.id, u: 'lod_unie' }); for (const [t, o, x] of [['lod_dynastie', 1, 30], ['ponorka_dynastie', 1, 10], ['clun_unie', 0, -20], ['ponorka_unie', 0, -35]]) w.spawn(t, o, x, 146); run(b, 6);
   const c = unpackBattle(JSON.parse(JSON.stringify(packBattle(b)))), sum = (q) => JSON.stringify(q.world.list.map((u) => [u.id, u.x, u.z, u.hp, u.hid])); run(b, 25); run(c, 25); assert.equal(sum(b), sum(c)); assert.throws(() => unpackBattle({ ...packBattle(b), f: 1 }));
 });
+test('peníze na začátku dostanou všichni podle volby v místnosti', () => {
+  const room = (n) => ({ map: 'jezero', money: n, slots: [{ type: 'human', faction: 'unie', team: 1, difficulty: 'stredni', name: 'A' }, { type: 'ai', faction: 'duna', team: 2, difficulty: 'stredni' }, { type: 'empty' }], empire: { on: true, difficulty: 'stredni' } });
+  for (const n of [3500, 5000, 10000, 20000]) assert.deepEqual(createBattle(room(n), { base: true }).world.players.map((p) => p.money), [n, n, n]); assert.equal(createBattle(room(undefined), { base: true }).world.players[0].money, 3500);
+});
 console.log(`Část ${part + 1}: ${ok} testů v pořádku`);

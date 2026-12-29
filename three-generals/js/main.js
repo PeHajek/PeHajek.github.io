@@ -13,6 +13,7 @@ import { Hud, money } from './ui/hud.js';
 import { Input } from './ui/input.js';
 import { el, btn } from './ui/dom.js';
 import { Sound } from './ui/sound.js';
+import { Voice } from './ui/voice.js';
 
 const params = new URLSearchParams(location.search), ui = document.getElementById('ui'), dialogs = document.getElementById('dialogs');
 const store = { get(k, d) { try { return localStorage.getItem('tg-' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('tg-' + k, v); } catch { /* soukromé okno */ } } };
@@ -30,8 +31,8 @@ const ERRORS = {
 
 class App {
   constructor() {
-    this.prefs = { name: store.get('name', ''), device: store.get('device', 'trackpad'), okraj: store.get('okraj', '1') !== '0', sound: Math.min(1, Math.max(0, Number(store.get('sound', '0.7')) || 0)), quality: ['nej', 'uspora'].includes(store.get('quality')) ? store.get('quality') : 'auto', lag: Number(params.get('lag')) || 0 };
-    this.urlCode = cleanCode(params.get('room')); this.sound = new Sound(this.prefs.sound); this.view = new View(document.getElementById('scene')); this.view.sound = this.sound; this.view.setQuality(this.prefs.quality); this.input = new Input(this); this.client = null; this.server = null; this.playing = false; this.modal = null; this.locked = null;
+    this.prefs = { name: store.get('name', ''), device: store.get('device', 'trackpad'), okraj: store.get('okraj', '1') !== '0', sound: Math.min(1, Math.max(0, Number(store.get('sound', '0.7')) || 0)), hlas: Math.min(1, Math.max(0, Number(store.get('hlas', navigator.webdriver ? '0' : '0.7')) || 0)), quality: ['nej', 'uspora'].includes(store.get('quality')) ? store.get('quality') : 'auto', lag: Number(params.get('lag')) || 0 };
+    this.urlCode = cleanCode(params.get('room')); this.sound = new Sound(this.prefs.sound); this.voice = new Voice(this.sound, this.prefs.hlas); this.view = new View(document.getElementById('scene')); this.view.sound = this.sound; this.view.setQuality(this.prefs.quality); this.input = new Input(this); this.client = null; this.server = null; this.playing = false; this.modal = null; this.locked = null;
     const s = this.view.map.starts[2]; this.demo = [['tank_unie', 0, -7.5, 2.5, 0.5], ['tank_dynastie', 1, -1.2, -1.8, 0.2], ['tank_duna', 2, 5.2, 2.2, -0.35], ['tank_imperium', 3, 1.5, -10, 0.1], ['raketak_unie', 0, -3.4, 3.6, 0.3], ['strelec_dynastie', 1, 2.6, 0.6, 0.1], ['strelec_duna', 2, 1.4, 4.4, -0.2], ['vrtulnik_unie', 0, -11, -9, 0.6], ['zvlastni_duna', 2, 9.5, -2.5, -0.5]].map(([type, owner, x, z, h], i) => ({ id: i + 1, type, owner, def: UNITS[type], x: s.x + x, z: s.z + z, h, th: h - 0.25, hp: 1, maxHp: 1, speed: 0 }));
     this.home(); this.last = performance.now(); requestAnimationFrame((t) => this.loop(t));
     addEventListener('beforeunload', (e) => { if (this.playing && this.client?.isHost) e.preventDefault(); });
@@ -84,7 +85,7 @@ class App {
     } })); await c.open();
   }
   homeView() { const s = this.view.map.starts[2]; this.view.orbit = { x: s.x - 3, z: s.z - 2, r: 27, h: 8, a: 0.25 }; this.view.reset(Object.entries(FACTIONS).map(([, f], slot) => ({ slot, color: f.color }))); }
-  leave() { this.autosave(); this.client?.close(); this.client = null; if (this.server) { this.server.stop?.(); this.server.host.close(); const r = this.server.room; setTimeout(() => r?.close(), 200); this.server = null; } this.locked = null; this.input.reset(); this.closeModal(true); this.setUrl(''); this.home(); }
+  leave() { this.voice.stop(); this.autosave(); this.client?.close(); this.client = null; if (this.server) { this.server.stop?.(); this.server.host.close(); const r = this.server.room; setTimeout(() => r?.close(), 200); this.server = null; } this.locked = null; this.input.reset(); this.closeModal(true); this.setUrl(''); this.home(); }
   async copyLink(b) {
     const u = new URL(location.href); u.search = ''; u.searchParams.set('room', this.client.room.code); const sig = params.get('signal'); if (sig) u.searchParams.set('signal', sig); let ok = false; try { await navigator.clipboard.writeText(u.href); ok = true; } catch { /* níže */ }
     if (ok) { b.textContent = 'Zkopírováno'; return; } this.dialog('Odkaz do místnosti', el('input', { type: 'text', value: u.href, readOnly: true, onfocus: (e) => e.target.select() }), [btn('Zavřít', () => this.closeModal(true))]);
@@ -97,10 +98,10 @@ class App {
   }
   toast(t, sound) { this.hud?.toast(t, sound); }
   no(t) { this.toast(t, 'chyba'); } // odmítnutý rozkaz
-  setSound(v) { if (v) this.lastSound = v; this.setPref('sound', v); this.sound.setVolume(v); }
+  setSound(v) { if (v) this.lastSound = v; this.setPref('sound', v); this.sound.setVolume(v); if (!v) this.voice.stop(); }
   toggleSound() { const v = this.prefs.sound ? 0 : this.lastSound || 0.7; if (this.prefs.sound) this.lastSound = this.prefs.sound; this.setSound(v); this.toast(v ? 'Zvuk zapnutý' : 'Zvuk vypnutý (I = zapnout)', v ? 'signal' : ''); }
   // Napadení vlastní základny nebo jednotky
-  alarm(u) { this.input.alert = { x: u.x, z: u.z }; const n = performance.now(); if (n - (this.alarmT || -1e9) < 12000) return; this.alarmT = n; this.hud.mini.flash(u.x, u.z, '#ff4a30'); if (u.def.size) this.toast('Útočí na tvou základnu! (mezerník = podívat se)', 'poplach'); }
+  alarm(u) { this.input.alert = { x: u.x, z: u.z }; const n = performance.now(); if (n - (this.alarmT || -1e9) < 12000) return; this.alarmT = n; this.hud.mini.flash(u.x, u.z, '#ff4a30'); if (u.def.size) this.toast('Útočí na tvou základnu! (mezerník = podívat se)', 'poplach'); this.voice.say(u.def.size ? 'Útočí na naši základnu!' : u.def.cargo ? 'Sběrač je pod palbou!' : 'Naše jednotky jsou pod palbou.', u.def.size ? 'zakladna' : 'palba', u.def.size ? 15000 : 45000); }
   showGive() {
     const c = this.client, allies = this.hud?.allies || []; if (!allies.length) return this.toast('Nemáš spojence, kterému by šly poslat peníze'); const have = c.world.me[c.slot]?.m || 0;
     this.dialog('Poslat peníze', el('div', { vars: { display: 'grid', gap: '14px' } }, el('p', {}, 'Máš ' + money(have) + '.'), ...allies.map((p) => el('div.f', {}, el('span', {}, p.name), el('div.btns', {}, [500, 1000, 2000].map((n) => btn(money(n), () => { c.command({ k: 'give', o: c.slot, to: p.slot, n }); this.closeModal(true); this.toast(`Posláno ${money(n)}, příjemce: ${p.name}`); }, { disabled: have < n, 'data-give': p.slot + '-' + n })))))), [btn('Zavřít', () => this.closeModal(true))]);
@@ -115,7 +116,7 @@ class App {
   }
   waitNote(slot, name) { const n = el('div.note', { vars: { top: '140px', 'z-index': 2 } }, `Čekáme na hráče ${name}. `, btn('Rozhodnout jinak', () => { n.remove(); this.checkDrops(); })); this.hud.root.append(n); const t = setInterval(() => { if (!this.client?.status.waiting.includes(slot)) { n.remove(); clearInterval(t); } }, 300); }
   showEnd() {
-    const c = this.client, o = c.world.over, me = c.players.find((p) => p.slot === c.slot), win = o.team === me.team; this.sound.play(win ? 'vyhra' : 'prohra');
+    const c = this.client, o = c.world.over, me = c.players.find((p) => p.slot === c.slot), win = o.team === me.team; this.sound.play(win ? 'vyhra' : 'prohra'); this.voice.stop(); this.voice.say(o.team === 0 ? 'Bitva skončila remízou.' : win ? 'Vítězství! Nepřítel je poražen.' : 'Bitva je prohraná.', 'konec', 0);
     const rows = c.players.map((p) => { const s = o.stats.find((x) => x.slot === p.slot) || { kills: 0, lost: 0, razed: 0, earned: 0, made: 0 }; return el('tr', {}, el('td', {}, p.name), el('td', {}, FACTIONS[p.faction].name), el('td.num', {}, s.kills), el('td.num', {}, s.lost), el('td.num', {}, s.razed), el('td.num', {}, s.made), el('td.num', {}, money(s.earned))); });
     const min = Math.floor(o.time / 60), text = o.team === 0 ? 'Nikdo nepřežil.' : win ? 'Všechny nepřátelské základny jsou zničené.' : 'Tvůj tým přišel o všechny budovy.'; if (this.server) removeSave('auto');
     this.dialog(o.team === 0 ? 'Remíza' : win ? 'Vítězství!' : 'Porážka', el('div', { vars: { display: 'grid', gap: '14px' } }, el('p', {}, `${text} Bitva trvala ${min}:${String(Math.floor(o.time % 60)).padStart(2, '0')}.`), el('table', {}, el('tr', {}, el('th', {}, 'Velitel'), el('th', {}, 'Frakce'), el('th.num', {}, 'Zničil'), el('th.num', {}, 'Ztratil'), el('th.num', {}, 'Zboural'), el('th.num', {}, 'Vyrobil'), el('th.num', {}, 'Vytěžil')), rows)), [c.isHost && btn('Zpět do místnosti', () => c.send({ k: 'lobby' }), { class: 'main', id: 'do-mistnosti' }), btn('Prohlédnout bojiště', () => this.closeModal(true)), btn('Odejít', () => this.leave())]);
@@ -133,7 +134,7 @@ class App {
   showSettings() {
     const seg = (opts, cur, pick) => { const d = el('div.seg.plain', {}, opts.map(([v, t]) => el('button', { type: 'button', on: v === cur, onclick: (e) => { pick(v); d.querySelectorAll('.on').forEach((x) => x.classList.remove('on')); e.currentTarget.classList.add('on'); } }, t))); return d; };
     const f = (t, b) => el('div.f', {}, el('span', {}, t), b);
-    this.dialog('Nastavení', el('div', { vars: { display: 'grid', gap: '16px' } }, f('Zvuk (klávesa I ho zapne a vypne)', seg([[0, 'Vypnuto'], [0.35, 'Tiše'], [0.7, 'Středně'], [1, 'Nahlas']], this.prefs.sound, (v) => { this.setSound(v); setTimeout(() => this.sound.play('hodnost'), 120); })), f('Kvalita obrazu', seg([['auto', 'Automaticky'], ['nej', 'Nejvyšší'], ['uspora', 'Úsporně']], this.prefs.quality, (v) => { this.setPref('quality', v); this.view.setQuality(v); })), f('Čím hraješ (co dělá posun dvěma prsty nebo kolečko)', seg([['trackpad', 'Trackpad: posouvá mapu'], ['mys', 'Myš: přibližuje']], this.prefs.device, (v) => this.setPref('device', v))), f('Posun mapy najetím myší na okraj okna', seg([[false, 'Vypnuto'], [true, 'Zapnuto']], this.prefs.okraj, (v) => this.setPref('okraj', v))), f('Umělé zpoždění sítě, jen pro testování', seg([0, 50, 100, 200, 400].map((v) => [v, v + ' ms']), this.prefs.lag, (v) => this.setPref('lag', v)))), [btn('Hotovo', () => this.closeModal(true), { class: 'main' })]);
+    this.dialog('Nastavení', el('div', { vars: { display: 'grid', gap: '16px' } }, f('Zvuk (klávesa I ho zapne a vypne)', seg([[0, 'Vypnuto'], [0.35, 'Tiše'], [0.7, 'Středně'], [1, 'Nahlas']], this.prefs.sound, (v) => { this.setSound(v); setTimeout(() => this.sound.play('hodnost'), 120); })), f(this.voice.voice ? 'Mluvené hlášky' : 'Mluvené hlášky (na tomto počítači není český hlas, přidáš ho v Nastavení systému, Zpřístupnění, Mluvený obsah)', seg([[0, 'Vypnuto'], [0.35, 'Tiše'], [0.7, 'Středně'], [1, 'Nahlas']], this.prefs.hlas, (v) => { this.setPref('hlas', v); this.voice.setVolume(v); if (v) this.voice.say('Hlášky jsou zapnuté.', 'zkouska', 0); })), f('Kvalita obrazu', seg([['auto', 'Automaticky'], ['nej', 'Nejvyšší'], ['uspora', 'Úsporně']], this.prefs.quality, (v) => { this.setPref('quality', v); this.view.setQuality(v); })), f('Čím hraješ (co dělá posun dvěma prsty nebo kolečko)', seg([['trackpad', 'Trackpad: posouvá mapu'], ['mys', 'Myš: přibližuje']], this.prefs.device, (v) => this.setPref('device', v))), f('Posun mapy najetím myší na okraj okna', seg([[false, 'Vypnuto'], [true, 'Zapnuto']], this.prefs.okraj, (v) => this.setPref('okraj', v))), f('Umělé zpoždění sítě, jen pro testování', seg([0, 50, 100, 200, 400].map((v) => [v, v + ' ms']), this.prefs.lag, (v) => this.setPref('lag', v)))), [btn('Hotovo', () => this.closeModal(true), { class: 'main' })]);
   }
   fullscreen() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
 

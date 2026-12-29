@@ -1,7 +1,8 @@
 // Úvodní obrazovka a místnost.
 import { el, btn } from './dom.js';
 import { emblem } from './emblems.js';
-import { FACTIONS, PLAYABLE, DIFFICULTY, TRAITS, UNITS } from '../sim/data.js';
+import { FACTIONS, PLAYABLE, DIFFICULTY, TRAITS, UNITS, MONEY } from '../sim/data.js';
+import { money } from './hud.js';
 import { MODES } from '../net/room.js';
 import { VERSION } from '../version.js';
 import { listSaves, savesDialog } from './saves.js';
@@ -54,7 +55,8 @@ export function lobbyScreen(app) {
     el('header', {}, el('h2', {}, solo ? 'Příprava bitvy' : 'Místnost'),
       !solo && el('div.code', {}, el('div', {}, el('small', {}, 'Kód pro ostatní'), el('span.num', { id: 'kod-mistnosti' }, room.code)), btn('Kopírovat odkaz', (e) => app.copyLink(e.target)))),
     el('div', {}, el('div.modes', {}, modes.map(([k, m]) => btn(m.name, () => c.send({ k: 'mode', mode: k }), { on: room.mode === k, disabled: !boss && room.mode !== k, 'data-mode': k }))),
-      el('p.hint', { vars: { 'margin-top': '8px' } }, MODES[room.mode].desc + (boss ? '' : ' Režim vybírá hostitel.'))),
+      el('p.hint', { vars: { 'margin-top': '8px' } }, MODES[room.mode].desc + (boss ? '' : ' Režim vybírá hostitel.')),
+      el('div', { id: 'penize-start', vars: { 'margin-top': '14px', 'max-width': '560px' } }, field('Peníze na začátku (stejně pro všechny)', seg('.plain', MONEY.map((n, i) => [n, money(n) + (i ? '' : ' (běžně)')]), room.money, (n) => c.send({ k: 'money', n }), !boss)))),
     el('div.slots', {}, slots),
     el('div.start', {}, el('span.warn', { id: 'problem' }, problem || (boss ? '' : 'Bitvu spustí hostitel.')), btn('Odejít', () => app.leave()),
       boss && btn('Do boje!', () => c.send({ k: 'start' }), { class: 'main', id: 'start', disabled: !!problem })));

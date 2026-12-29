@@ -8,7 +8,7 @@ import { STEP } from '../sim/world.js';
 import { Bot } from '../sim/ai.js';
 import { DeltaEncoder } from './snapshot.js';
 import { SNAP_EVERY, DROP_AFTER } from './config.js';
-import { newRoom, setMode, editSlot, editEmpire, editMap, startProblem } from './room.js';
+import { newRoom, setMode, editSlot, editEmpire, editMap, editMoney, startProblem } from './room.js';
 
 const SAVE_EVERY = 30000; // ms mezi automatickým uložením
 const cleanName = (n) => (typeof n === 'string' ? n.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) : '') || 'Velitel';
@@ -56,6 +56,7 @@ export class Host {
       case 'slot': if (boss && this.state === 'lobby') { editSlot(this.room, m.i, m.s, true); this.sendRoom(); } break;
       case 'mode': if (boss && this.state === 'lobby' && setMode(this.room, m.mode)) { this.reseat(); this.sendRoom(); } break;
       case 'empire': if (boss && this.state === 'lobby') { editEmpire(this.room, m.s); this.sendRoom(); } break;
+      case 'money': if (boss && this.state === 'lobby') { editMoney(this.room, m.n); this.sendRoom(); } break;
       case 'map': if (boss && this.state === 'lobby') { editMap(this.room, m.id); this.sendRoom(); } break;
       case 'start': if (boss && this.state === 'lobby' && !startProblem(this.room)) this.start(); break;
       case 'lobby': if (boss && this.state === 'play') this.toLobby(); break;
@@ -157,7 +158,7 @@ export class Host {
     const battle = unpackBattle(d.battle), r = newRoom([1, 2, 3].includes(d.room?.people) ? d.room.people : 1);
     setMode(r, d.room.mode); if (!Array.isArray(d.room.slots) || d.room.slots.length !== 3) throw new Error('format');
     d.room.slots.forEach((s, i) => { const t = r.slots[i]; t.type = i === 0 ? 'human' : ['human', 'ai', 'empty'].includes(s.type) ? s.type : 'empty'; editSlot(r, i, { faction: s.faction, team: s.team, difficulty: s.difficulty }, true); if (t.type === 'human') Object.assign(t, { name: cleanName(s.name), lost: true, online: false }); });
-    editEmpire(r, d.room.empire); editMap(r, d.battle.map); r.code = this.room.code;
+    editEmpire(r, d.room.empire); editMoney(r, d.room.money); editMap(r, d.battle.map); r.code = this.room.code;
     this.room = r; this.battle = battle; this.state = 'play'; this.acc = 0; this.steps = 0; this.control = {}; this.userPause = r.slots[0].name;
     this.tokens = [0, 1, 2].map((i) => (typeof d.tokens?.[i] === 'string' ? d.tokens[i].slice(0, 64) : null));
     r.slots.forEach((s, i) => { if (s.type === 'human') { this.control[i] = 'wait'; battle.bots.delete(i); } if (s.type === 'ai') this.control[i] = 'ai'; });

@@ -56,10 +56,10 @@ export function createBattle(room, { tanks = 2, seed = 1, base = true, fog = bas
   // Kolik protivníků drží při sobě: proti rozhádaným soupeřům (příměří) stačí Impériu menší síla.
   const foes = list.filter((p) => p.slot !== EMPIRE), united = Math.max(1, ...foes.map((p) => foes.filter((q) => q.team === p.team).length)), split = people > united;
   for (const p of list) {
-    p.money = base ? ECONOMY.start : 0; p.income = p.type === 'ai' ? aiIncome(p.difficulty) : 1;
+    p.money = base ? room.money || ECONOMY.start : 0; p.income = p.type === 'ai' ? aiIncome(p.difficulty) : 1;
     if (base && !room.empire.on && list.length === 3 && new Set(list.map((q) => q.team)).size === 3 && at[p.slot] === 1) p.money += MIDDLE; // vyrovnání nevýhody uprostřed
     // Impérium sílí s počtem protivníků
-    if (p.slot === EMPIRE) { p.income *= [split ? 1.1 : 0.95, 1.4, 2.3][united - 1]; p.money *= [1, 1.7, 2.6][united - 1]; p.cap = 25 + 20 * united; }
+    if (p.slot === EMPIRE) { p.income *= [split ? 1.1 : 0.95, 1.4, 2.3][united - 1]; p.money += ECONOMY.start * [0, 0.7, 1.6][united - 1]; p.cap = 25 + 20 * united; }
   }
   const world = new World(map, list, seed, fog);
   // Víc hráčů = víc surovin

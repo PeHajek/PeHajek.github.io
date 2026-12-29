@@ -1,5 +1,5 @@
 // Nastavení místnosti: místa, týmy, režimy. Čistá data, mění je jen hostitel.
-import { PLAYABLE, DIFFICULTY, EMPIRE_TEAM } from '../sim/data.js';
+import { PLAYABLE, DIFFICULTY, EMPIRE_TEAM, MONEY } from '../sim/data.js';
 import { MAPS } from '../sim/map.js';
 
 // people = počet lidí, pro které se režim nabízí
@@ -17,7 +17,7 @@ export const MODES = {
 const slot = (type, i) => ({ type, faction: PLAYABLE[i], team: 1, difficulty: 'stredni', name: '', online: false, lost: false });
 
 export function newRoom(people) {
-  const room = { people, mode: '', map: 'jezero', code: '', slots: [0, 1, 2].map((i) => slot(i < people ? 'human' : 'empty', i)), empire: { on: false, difficulty: 'stredni' } };
+  const room = { people, mode: '', map: 'jezero', money: MONEY[0], code: '', slots: [0, 1, 2].map((i) => slot(i < people ? 'human' : 'empty', i)), empire: { on: false, difficulty: 'stredni' } };
   setMode(room, people === 1 ? 'solo' : 'koop');
   return room;
 }
@@ -54,6 +54,7 @@ export function editEmpire(room, c) {
   if (typeof c?.on === 'boolean') room.empire.on = c.on;
   if (Object.hasOwn(DIFFICULTY, c?.difficulty)) room.empire.difficulty = c.difficulty;
 }
+export function editMoney(room, n) { if (MONEY.includes(n)) room.money = n; }
 export function editMap(room, id) { if (Object.hasOwn(MAPS, id)) room.map = id; }
 
 // Proč zatím nejde začít (prázdný text = jde).

@@ -264,6 +264,7 @@ export const TECHS = {
 };
 export const TECH_KEYS = Object.keys(TECHS);
 
+export const MONEY = [3500, 5000, 10000, 20000]; // volby peněz na začátku, první je běžná
 export const ECONOMY = {
   start: 3500,        // peníze na začátku
   drip: 4,            // stálý příjem velitelství za sekundu, aby nikdo neuvízl bez peněz

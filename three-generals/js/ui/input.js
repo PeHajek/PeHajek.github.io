@@ -37,7 +37,7 @@ export class Input {
   place(kind) {
     if (!this.active) return; const d = BUILDINGS[kind];
     if (kind !== 'velitelstvi' && !this.ownBlds(['velitelstvi']).length) return this.app.no(WHY.velitelstvi); if (d.needs && !this.ownBlds([d.needs]).length) return this.app.no('Nejdřív postav: ' + BUILDINGS[d.needs].name.toLowerCase());
-    if (d.max && this.ownBlds([kind], false).length >= d.max) return this.app.no(WHY.max); if (![...this.cw.units.values()].some((u) => u.def.cargo && !u.gone && u.owner === this.app.client.slot)) return this.app.no('Budovy staví sběrač a žádný nemáš. Vyrob ho klávesou R.'); if (this.purse.m < BUILDINGS[kind].cost) return this.app.no(WHY.penize); this.setMode(''); this.menu = ''; this.setPlacing(kind); this.app.hud.next = 0;
+    if (d.max && this.ownBlds([kind], false).length >= d.max) return this.app.no(WHY.max); if (![...this.cw.units.values()].some((u) => u.def.cargo && !u.gone && u.owner === this.app.client.slot)) return this.app.no('Budovy staví sběrač a žádný nemáš. Vyrob ho klávesou R.'); if (this.purse.m < BUILDINGS[kind].cost) return this.poor(); this.setMode(''); this.menu = ''; this.setPlacing(kind); this.app.hud.next = 0;
   }
   check(kind, g) {
     const c = this.app.client, ctx = { map: this.view.map, buildings: this.cw.blds.values(), units: this.cw.units.values(), owner: c.slot, faction: this.faction(), foe: (u) => this.foe(u), deposits: this.view.map.deposits.map((d) => ({ ...d, left: this.cw.deposits.get(d.id) ?? 1 })) };
@@ -54,11 +54,12 @@ export class Input {
     if (me.pw[key] > 0) return app.no(`${P.name}: znovu za ${me.pw[key]} s`); this.setMode('power', key);
   }
   aimRadius() { return this.mode === 'strike' ? { unie: 14, dynastie: 24, duna: 25, imperium: 24 }[this.faction()] : this.mode === 'power' ? POWERS[this.power].r : 0; }
+  poor() { this.app.no(WHY.penize); this.app.voice.say('Nemáme dost peněz.', 'penize', 12000); }
   // Vyrobí jednotku ve vybrané budově, jinak v té s nejkratší frontou.
   train(role) {
     if (!this.active) return; const type = typeOf(this.faction(), role), U = UNITS[type], len = (b) => this.purse.b[b.id]?.q?.length || 0, can = this.ownBlds(BUILDING_KEYS).filter((b) => makes(this.faction(), b.kind).includes(type)), s = this.building();
     if (U.needs && !this.ownBlds([U.needs]).length) return this.app.no(`${U.name}: nejdřív postav ${BUILDINGS[U.needs].name.toLowerCase()}`); if (!can.length) return this.app.no(`${U.name}: nejdřív postav ${{ tovarna: 'továrnu na vozidla', zpracovna: 'rafinerii' }[U.from] || BUILDINGS[U.from].name.toLowerCase()}`);
-    if (this.purse.m < U.cost) return this.app.no(WHY.penize); can.sort((a, b) => len(a) - len(b)); this.app.client.command({ k: 'train', id: (can.find((b) => b.id === s?.id) || can[0]).id, u: type });
+    if (this.purse.m < U.cost) return this.poor(); can.sort((a, b) => len(a) - len(b)); this.app.client.command({ k: 'train', id: (can.find((b) => b.id === s?.id) || can[0]).id, u: type });
   }
   sell() { const b = this.building(); if (!b) return; if (!this.selling) { this.selling = true; setTimeout(() => { this.selling = false; }, 2500); return; } this.app.client.command({ k: 'sell', id: b.id }); this.selectBuilding(null); }
   repair() { const b = this.building(); if (b && b.prog >= 1) this.app.client.command({ k: 'fix', id: b.id }); }
@@ -134,10 +135,10 @@ export class Input {
   }
   // Vlastní rozestavěná budova, na kterou jde poslat vybraný sběrač
   siteAt(b) { return !!b && !b.gone && b.prog < 1 && this.mine(b) && this.selected().some((u) => u.def.cargo && u.owner === b.owner); }
-  work(b) { this.app.client.command({ k: 'work', ids: this.selected().filter((u) => u.def.cargo).map((u) => u.id), t: b.id }); this.view.mark(b.x, b.z, '#ffd75a'); this.app.sound.play('rozkaz'); }
+  work(b) { this.app.client.command({ k: 'work', ids: this.selected().filter((u) => u.def.cargo).map((u) => u.id), t: b.id }); this.view.mark(b.x, b.z, '#ffd75a'); this.app.sound.play('rozkaz'); this.talk('prace'); }
   // Vlastní nebo spojenecká věž s tunelem pod kurzorem
   tunnelAt(x, y) { return this.view.pickBuilding(x, y, [...this.cw.blds.values()].filter((b) => !b.gone && b.prog >= 1 && !this.foe(b) && hasTunnel(this.faction(b.owner), b.kind))); }
-  dig(b) { this.app.client.command({ k: 'tunnel', ids: this.ids(), t: b.id }); this.view.mark(b.x, b.z, '#22d8cc'); this.app.sound.play('rozkaz'); }
+  dig(b) { this.app.client.command({ k: 'tunnel', ids: this.ids(), t: b.id }); this.view.mark(b.x, b.z, '#22d8cc'); this.app.sound.play('rozkaz'); this.talk('presun'); }
   // Rozkaz na místo v mapě: shromaždiště, těžba, nebo přesun
   smartAt(g) {
     const b = this.building(); if (b) { if (makes(this.faction(b.owner), b.kind).length) { this.app.client.command({ k: 'rally', id: b.id, x: g.x, z: g.z }); this.view.mark(g.x, g.z, '#b8ff8a'); } return; }
@@ -147,8 +148,10 @@ export class Input {
   attack(u) {
     const ids = this.ids(); if (!ids.length) return; if (u.def.air && !this.selected().some((q) => effect(q.def, u) > 0)) return this.app.no('Na vrtulníky a drony střílí jen rakety a protiletadlová obrana');
     const armed = this.selected().filter((q) => q.def.damage); if (armed.length && !armed.some((q) => effect(q.def, u) > 0)) { if (u.def.sub) return this.app.no('Na ponorku stačí jen hlídkový člun nebo jiná ponorka'); if (armed.every((q) => q.def.sub)) return this.app.no('Torpéda ponorky ničí jen lodě a přístavy'); }
-    this.app.client.command({ k: 'attack', ids, t: u.id }); this.view.mark(u.x, u.z, '#ff4a30'); this.app.sound.play('utok'); }
-  point(k, g) { const ids = this.ids(); if (!ids.length) return; this.app.sound.play(k === 'amove' ? 'utok' : 'rozkaz'); this.app.client.command({ k, ids, x: Math.round(g.x * 10) / 10, z: Math.round(g.z * 10) / 10 }); this.view.mark(g.x, g.z, { move: '#8dff6a', amove: '#ff4a30', patrol: '#62c8ff' }[k]); }
+    this.app.client.command({ k: 'attack', ids, t: u.id }); this.view.mark(u.x, u.z, '#ff4a30'); this.app.sound.play('utok'); this.talk('utok'); }
+  // Vybrané jednotky odpoví hlasem své frakce.
+  talk(what) { const l = this.selected(); if (l.length) this.app.voice.unit(what, l, this.faction(l[0].owner)); }
+  point(k, g) { const ids = this.ids(); if (!ids.length) return; this.app.sound.play(k === 'amove' ? 'utok' : 'rozkaz'); this.talk(k === 'amove' ? 'utok' : 'presun'); this.app.client.command({ k, ids, x: Math.round(g.x * 10) / 10, z: Math.round(g.z * 10) / 10 }); this.view.mark(g.x, g.z, { move: '#8dff6a', amove: '#ff4a30', patrol: '#62c8ff' }[k]); }
   command(k) {
     if (!this.active) return;
     if (k === 'all') { this.sel.clear(); for (const u of this.cw.units.values()) if (this.mine(u) && u.def.damage) this.sel.add(u.id); this.bsel = 0; return; }
@@ -204,6 +207,7 @@ export class Input {
     // Posun u okraje okna; když myš okno opustí, mapa ještě chvíli jede. Nad panely stačí jen úplný okraj.
     if (this.app.prefs.okraj && (M.in || performance.now() - (M.left ?? -1e9) < 2500) && !this.drag && document.hasFocus()) { const { w, h } = this.view.size, m = M.ui ? 4 : 20; if (M.x < m) x -= 1; if (M.x > w - m) x += 1; if (M.y < m) z -= 1; if (M.y > h - m) z += 1; x = Math.sign(x); z = Math.sign(z); }
     const P = this.pv, a = Math.min(1, dt * 12); P.x += (x - P.x) * a; P.z += (z - P.z) * a; if (Math.abs(P.x) + Math.abs(P.z) > 0.01) this.view.pan(P.x * v, P.z * v); // měkký rozjezd a dojezd
+    if (!this.drag) { const was = this.heard, fresh = this.sel.size && [...this.sel].some((id) => !was?.has(id)); if (fresh || !this.sel.size !== !was?.size) { this.heard = new Set(this.sel); if (fresh) this.talk('vyber'); } } // nově vybrané jednotky se ozvou
     const u = M.in && !M.ui && !this.drag ? this.pick(M.x, M.y) : null; this.hover = u ? u.id : 0; const hb = M.in && !M.ui && !this.drag && !u ? this.view.pickBuilding(M.x, M.y, this.cw.blds.values()) : null; this.hoverB = hb ? hb.id : 0;
     if (this.placing) { const g = M.in && !M.ui ? this.view.ground(M.x, M.y) : null; this.spot = g ? this.check(this.placing, g) : null; this.spotWhy = this.spot && !this.spot.ok ? this.why(this.placing, this.spot.why) : ''; this.view.base.setGhost(this.faction(), this.placing, this.spot); }
     const ar = this.aimRadius(), ag = ar && M.in ? this.view.ground(M.x, M.y) : null; this.view.setAim(ag && !M.ui ? ag : null, ar);

@@ -4,11 +4,11 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.6.0 (moře kolem mapy, přístav, lodě a ponorky; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.7.0 (mluvené hlášky, nové zvuky střelby, volba peněz na začátku; na webu je zatím 0.6.0), větev `three-generals`.
 
 ```
-Etapa 5  [###########---------]  54 %   (hotová grafika a moře, zbytek etapy čeká na pokyn)
-Celá hra [###################-]  93 %
+Etapa 5  [##############------]  70 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
+Celá hra [###################-]  96 %
 ```
 
 | Etapa | Váha | Stav |
@@ -17,7 +17,7 @@ Celá hra [###################-]  93 %
 | 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | hotovo, na webu |
 | 3. Plný boj, mlha války, Impérium, ukládání | 25 % | hotovo, na webu, čeká na test hráčů |
 | 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | hotovo, na webu, čeká na test hráčů |
-| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | nová grafika a moře s loděmi hotové a na webu, ostatní nezačato |
+| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | grafika a moře na webu, hlášky a zvuky hotové, další mapy nezačaté |
 
 ## Etapa 1: úkoly
 
@@ -149,12 +149,12 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [ ] 11. Výuka: stavění a těžba (odloženo)
 - [ ] 12. Výuka: schopnosti velitele (odloženo)
 - [ ] 13. Rady během první bitvy (odloženo)
-- [ ] 14. Hlášky jednotek při výběru a rozkazu
-- [ ] 15. Hlášky o útoku, stavbě a výrobě
-- [ ] 16. Rozdílné hlasy frakcí
-- [ ] 17. Hudba v nabídce
-- [ ] 18. Hudba v klidu a v boji
-- [ ] 19. Samostatná hlasitost hudby a hlášek
+- [x] 14. Hlášky jednotek při výběru a rozkazu
+- [x] 15. Hlášky o útoku, stavbě a výrobě
+- [x] 16. Rozdílné hlasy frakcí
+- ~~17. Hudba v nabídce~~ (zrušeno, zadavatel hudbu nechce)
+- ~~18. Hudba v klidu a v boji~~ (zrušeno, zadavatel hudbu nechce)
+- [x] 19. Samostatná hlasitost a vypnutí hlášek
 - [ ] 20. Druhá mapa
 - [ ] 21. Třetí mapa
 - [ ] 22. Výběr mapy v místnosti s náhledem
@@ -173,6 +173,10 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 35. Modely lodí, brázda, torpéda a potápění (přání hráčů)
 - [x] 36. Počítačový velitel staví přístav a používá lodě (přání hráčů)
 - [x] 37. Zkoušky moře ve 2 oknech a vyvážení (přání hráčů)
+- [x] 38. Nové zvuky střelby a výbuchů (přání hráčů)
+- [x] 39. Volba peněz na začátku hry (přání hráčů)
+
+Procenta: hotovo 26 z 37 úkolů. Dva úkoly s hudbou se škrtly a dva z přání hráčů přibyly, celkový počet se nezměnil.
 
 ## Rozhodnutí
 
@@ -217,6 +221,11 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - **Lodní protitahy:** velká loď ostřeluje budovy a jednotky z moře, ponorka potápí lodě a přístavy, hlídkový člun najde a potopí ponorky. Ponorku pod hladinou odhalí jen člun, ponorka a přístav. Na velké lodě platí i vrtulníky.
 - **Počítač a lodě:** přístav staví podle obtížnosti od 4 až 9 minut a jen s dost velkou pozemní armádou, na lodě šetří mimo ni. Má nejvýš 3, 6 nebo 9 lodí.
 - **Výuka odložena** (29. 12. 2026): zadavatel ji zatím nechce, úkoly 10 až 13 se nedělají, dokud si o ně neřekne.
+- **Hudba nebude** (29. 12. 2026): zadavatel ji nechce, úkoly 17 a 18 jsou zrušené.
+- **Hlášky** (`js/ui/voice.js`) říká český hlas, který je součástí počítače (na Macu Zuzana). Nic se nestahuje a hlasy z internetu se nepoužijí. Bez českého hlasu hra mlčí a zůstávají psaná hlášení. Hlasatel má přednost před jednotkami a zprávy se neopakují příliš často. Automatické testy mají hlášky vypnuté, aby nemluvily nahlas.
+- **Hlasy frakcí:** český hlas je jen jeden, frakce se proto liší výškou, rychlostí a hlavně vlastními větami.
+- **Zvuky zbraní** (`js/ui/boom.js`) se spočítají po spuštění a mají víc podob, aby se neopakovaly. Každý má prásknutí, tělo a doznění, vzdálená střelba je tišší a tlumená.
+- **Peníze na začátku:** hostitel volí 3 500 (běžně), 5 000, 10 000 nebo 20 000, stejně pro všechny. Impérium proti dvěma a třem spojeným hráčům dostane navíc pevnou částku 2 450 nebo 5 600 jako dřív, aby s vyšší volbou jeho náskok nerostl.
 
 ## Známé chyby a omezení
 
@@ -231,7 +240,9 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - Po přidání moře (14 bitev počítačů) trvaly bitvy 6–33 minut a všechny skončily. Unie : Duna 4:0, Unie : Dynastie 2:2, Duna : Dynastie 3:1. Impérium nevyhrálo žádnou ze 6 bitev, proti lidem to změřené není.
 - Zvuk je ověřený měřením v Chromu, ne poslechem a ne v Safari.
 - Bitvy uložené před verzí 0.6.0 nejdou načíst, protože mapa je jiná.
-- Mluvené hlášky, hudba, výuka a další mapy chybí (zbytek etapy 5).
+- Výuka a další mapy chybí (zbytek etapy 5).
+- Zvuky zbraní a hlášky jsou ověřené měřením a záznamem řečených vět, ne poslechem.
+- Vyvážení a délka bitev jsou změřené s běžnou částkou 3 500. S 10 000 a 20 000 proběhly jen 3 bitvy počítačů, trvaly 5, 8 a 12 minut.
 - Nová grafika je náročnější než stará. Na M1 má v bitvě se 187 jednotkami 60 snímků/s, na slabším Macu ani v Safari měřená není.
 - Volba Nejvyšší v plném rozlišení má na M1 ve velké bitvě méně než 60 snímků/s (změřeno kolem 40).
 - Úplně první načtení hry potřebuje internet, i pro jednoho hráče.
@@ -253,6 +264,7 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node okna.mjs zakladna` | stavění, těžba a výroba ve 3 oknech |
 | `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
 | `node vykon.mjs` | plynulost s 200 jednotkami |
+| `node okna.mjs hlasky` | mluvené hlášky, jejich hlasitost a zvuky všech zbraní (mluví velmi potichu nahlas) |
 | `node okna.mjs more` | přístav, lodě, ostřelování z moře a ponorky ve 2 oknech |
 | `node okna.mjs sberac` | ovládání levým tlačítkem, posun u okraje, stavění sběračem |
 | `node posun.mjs [okno / bitva]` | plynulost při posunu mapy, v klidu i v rozjeté bitvě |

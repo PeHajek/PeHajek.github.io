@@ -105,7 +105,7 @@ export class View {
     });
   }
   // Hlasitost podle vzdálenosti od středu obrazu
-  noise(kind, x, z, k = 1) { if (!this.sound || !this.focus) return; const d = Math.hypot(x - this.focus.x, z - this.focus.z), far = 40 + this.focus.d; if (d < far * 1.6) this.sound.play(kind, k * Math.max(0.04, 1 - d / (far * 1.6)) ** 1.5, (x - this.focus.x) / far); }
+  noise(kind, x, z, k = 1) { if (!this.sound || !this.focus) return; const d = Math.hypot(x - this.focus.x, z - this.focus.z), far = 40 + this.focus.d; if (d < far * 1.6) this.sound.play(kind, k * Math.max(0.04, 1 - d / (far * 1.6)) ** 1.5, (x - this.focus.x) / far, d / (far * 1.6)); }
   mark(x, z, color) { const m = this.marks[this.markI++ % 10]; m.position.set(x, this.map.topAt(x, z) + 0.3, z); m.material.color.set(color); m.t = 0; m.visible = true; }
 
   // ---- Snímek ----
