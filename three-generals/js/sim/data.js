@@ -36,7 +36,7 @@ export const DIFFICULTY = {
 // Účinnost zbraně proti druhu cíle: raketomety > tanky > lehká vozidla > pěchota.
 // 0 = na cíl vůbec nejde střílet.
 export const EFFECT = {
-  granat: { pechota: 0.34, lehke: 1.3, tezke: 1, vzduch: 0, budova: 0.35, vez: 0.6, lod: 0.7 },
+  granat: { pechota: 0.34, lehke: 1.3, tezke: 1, vzduch: 0, budova: 0.5, vez: 0.6, lod: 0.7 },
   kulky: { pechota: 1, lehke: 0.45, tezke: 0.13, vzduch: 0, budova: 0.12, vez: 0.12, lod: 0.12 },
   kulomet: { pechota: 1.5, lehke: 0.55, tezke: 0.16, vzduch: 0, budova: 0.14, vez: 0.14, lod: 0.3 },
   raketa: { pechota: 0.3, lehke: 0.55, tezke: 1.3, vzduch: 0.75, budova: 0.4, vez: 0.8, lod: 1 },
@@ -229,7 +229,7 @@ Object.assign(UNITS, {
     cost: 1500, time: 20, hp: 620, speed: 6.6, accel: 7, turn: 1.7, turretTurn: 1.9, range: 28, damage: 56, reload: 2.7, shell: 80, spread: 0.5, radius: 2.15,
   },
   specialista_duna: {
-    ...SPEC, name: 'Výbušný vůz', desc: 'Rychlý náklaďák plný výbušnin. Jakmile narazí na nepřítele, vybouchne a zničí všechno kolem.', skill: 'naloz', weapon: 'naloz', armor: 'lehke', sight: 36, max: 4,
+    ...SPEC, name: 'Výbušný vůz', desc: 'Rychlý náklaďák plný výbušnin. Jakmile narazí na nepřítele, vybouchne a zničí všechno kolem.', skill: 'naloz', weapon: 'naloz', armor: 'lehke', sight: 36, max: 3,
     cost: 1000, time: 10, hp: 300, speed: 15, accel: 15, turn: 3, radius: 1.7, boom: { dmg: 800, r: 9 },
   },
   specialista_imperium: {
@@ -264,7 +264,7 @@ UNITS.hacker_dynastie = {
   name: 'Hacker', desc: 'Přijde blízko k cizí budově a za 10 sekund ji ovládne. Od té chvíle patří tobě. Nemá zbraň, potřebuje ochranu.', from: 'kasarna', needs: 'vyzkum', max: 1, armor: 'pechota', walk: true, hack: true, sight: 40,
   cost: 1200, time: 16, hp: 130, speed: 5.8, accel: 20, turn: 7, turretTurn: 7, range: 0, damage: 0, reload: 1, shell: 1, spread: 0, radius: 0.75,
 };
-export const HACK = { range: 14, time: 10 }; // na jakou dálku od zdi budovy (m) a za jak dlouho (s)
+export const HACK = { range: 10, time: 10 }; // na jakou dálku od zdi budovy (m) a za jak dlouho (s)
 // Stíhačka: jet = pořád letí a střílí rakety dopředu
 UNITS.stihac_dynastie = {
   name: 'Stíhačka', desc: 'Rychlé letadlo s raketami. Sestřeluje vrtulníky, drony i bombardéry, na zemi ničí hlavně lehká vozidla.', from: 'letiste', armor: 'vzduch', weapon: 'letecka', air: true, high: 3, glide: true, jet: true, sight: 50,
@@ -389,8 +389,8 @@ export const SUPER = { charge: 240, warn: 9 }; // nabíjení a varování před 
 // fade: jak poškození slábne k okraji (0 = všude stejné), aim = kruh při míření
 export const STRIKE = {
   unie: { k: 'paprsek', n: 12, gap: 0.35, r: 12, dmg: 320, aim: 14 },
-  dynastie: { k: 'hlavice', n: 1, gap: 0, r: 38, dmg: 7000, fade: 1.7, aim: 38 },
-  duna: { k: 'smrst', n: 12, gap: 0.35, r: 24, dmg: 225, fade: 0, aim: 24 },
+  dynastie: { k: 'hlavice', n: 1, gap: 0, r: 38, dmg: 5000, fade: 1.7, aim: 38 },
+  duna: { k: 'smrst', n: 12, gap: 0.35, r: 24, dmg: 267, fade: 0, aim: 24 },
   imperium: { k: 'delo', n: 10, gap: 0.32, r: 10, dmg: 430, area: 16, aim: 24 },
 };
 

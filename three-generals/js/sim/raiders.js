@@ -49,8 +49,14 @@ export function thinkHacker(w, u, dt) {
     u.path = null; u.h = u.th = Math.atan2(b.x - u.x, b.z - u.z); u.work = 1; u.rest = 0; u.hid = 0; if (!o.g) w.events.push({ e: 'hack', id: b.id, by: u.owner, from: b.owner, done: 0, x: b.x, z: b.z });
     if ((o.g = (o.g || 0) + dt) >= HACK.time) { takeOver(w, u, b); rest(u); } return;
   }
-  o.g = 0; if ((o.w = (o.w || 0) - dt) > 0 && u.path) return; o.w = 1.5;
-  const a = Math.atan2(u.x - b.x, u.z - b.z), q = b.def.radius + HACK.range * 0.7; w.route(u, b.x + Math.sin(a) * q, b.z + Math.cos(a) * q);
+  o.g = 0; if ((o.w = (o.w || 0) - dt) > 0 && u.path) return; o.w = 1.5; if (!u.path) o.n = (o.n ?? -1) + 1; // došel, ale nedosáhne: zkusí další místo
+  const q = spots(w, u, b); if (q.length) w.route(u, ...q[o.n % q.length]); else w.route(u, b.x, b.z);
+}
+// Volná místa kolem budovy, odkud na ni hacker dosáhne (i za skálou), od nejbližšího.
+function spots(w, u, b) {
+  const a0 = Math.atan2(u.x - b.x, u.z - b.z), l = [];
+  for (let i = 0; i < 12; i++) { const a = a0 + i * Math.PI / 6, r = b.def.radius + HACK.range * 0.6, q = w.path.nearestFree(b.x + Math.sin(a) * r, b.z + Math.cos(a) * r); if (q && edge(b, q.x, q.z) <= HACK.range - 1) l.push([q.x, q.z]); }
+  return l.sort((m, n) => Math.hypot(m[0] - u.x, m[1] - u.z) - Math.hypot(n[0] - u.x, n[1] - u.z));
 }
 // Budova změní majitele. Vzhled a zbraně jí zůstanou (f = frakce, která ji postavila), vyrábí ale jednotky nového majitele.
 export function takeOver(w, u, b) {
