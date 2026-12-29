@@ -29,7 +29,7 @@ export function unpackBattle(d) {
   for (const k of PLAIN) if (k in d) w[k] = d[k];
   for (const k of SETS) w[k] = new Set(d[k]);
   for (const o of d.units) { const u = fill({ ...o, def: UNITS[o.type] }, { xp: 0, lvl: 0, calm: 0, rest: 9 }); w.units.set(u.id, u); w.list.push(u); }
-  for (const o of d.blds) { const b = fill({ ...o, def: BUILDINGS[o.kind] }, { charge: 0 }); w.units.set(b.id, b); w.blds.push(b); w.map.setRect(b.i, b.j, b.def.size, 1); }
+  for (const o of d.blds) { const b = fill({ ...o, def: BUILDINGS[o.kind] }, { charge: 0, hold: false, crew: 0, since: 0 }); w.units.set(b.id, b); w.blds.push(b); w.map.setRect(b.i, b.j, b.def.size, 1); }
   if (w.fog) for (const f of d.fog) { const g = w.fog.get(f.team); unpackGrid(f.now, g.now); unpackGrid(f.seen, g.seen); g.known = new Map(f.known.map((k) => [k.id, { ...k, def: BUILDINGS[k.kind] }])); }
   return { world: w, bots: new Map(d.bots.map((b) => [b.slot, Bot.load(b)])), players: d.list };
 }

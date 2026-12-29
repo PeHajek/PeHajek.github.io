@@ -171,7 +171,7 @@ export class BuildingsView {
       if (fx.lit && !fx.lit(b.x, b.z) && b.id !== hoverB) continue; // v mlze nevíme, co se s budovou děje
       if (b.prog < 1 || b.hp < b.maxHp || b.id === selB || b.id === hoverB) this.units.addBar(b.x, y + tall + 0.8, b.z, b.prog < 1 ? b.prog : b.hp / b.maxHp, this.units.colors[b.owner]);
       if (paused) continue; b.fxT = (b.fxT || 0) - dt; if (b.fxT > 0) continue; b.fxT = 0.16; const r = b.def.radius, R = () => (Math.random() - 0.5) * r * 1.5, k = b.hp / b.maxHp;
-      if (b.prog < 1) fx.dust(b.x + R() * 1.3, b.z + R() * 1.3);
+      if (b.prog < 1) { if (performance.now() - (b.busy || -1e9) < 1500) fx.dust(b.x + R() * 1.3, b.z + R() * 1.3); }
       else if (k < 0.3) { fx.fire(b.x + R(), y + tall * 0.5, b.z + R()); fx.smoke(b.x + R(), y + tall * 0.8, b.z + R(), true); } else if (k < 0.6 && Math.random() < 0.6) fx.smoke(b.x + R(), y + tall * 0.7, b.z + R(), true); else if (b.kind === 'elektrarna' && Math.random() < 0.3) fx.smoke(b.x + (Math.random() < 0.5 ? -1.75 : 1.75), y + 4.8, b.z - 1.6, false);
     }
     this.falling = this.falling.filter((b) => (b.t += dt) < 1.3); for (const b of this.falling) { const k = (b.t / 1.3) ** 2; draw(b, 1 - k * 0.55, b.sold ? 0 : k * 0.16, k * b.def.tall * 0.75); }

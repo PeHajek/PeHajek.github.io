@@ -1,6 +1,7 @@
 // Hospodářství: energie, stavba, výroba, výzkum a sběrače. Funkce pracují nad světem (World).
 import { BUILDINGS, UNITS, TECHS, ECONOMY, typeOf, makes } from './data.js';
 import { checkPlace, edge } from './place.js';
+import { turnTo } from './world.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -9,13 +10,31 @@ export function placeCheck(world, owner, kind, x, z) {
   return checkPlace({ faction, map: world.map, buildings: world.blds, units: world.list, deposits: world.deposits, owner, foe: (u) => u.team !== team }, kind, x, z);
 }
 
-export function build(world, owner, kind, x, z) {
+// ids = vybrané sběrače; bez nich se na stavbu vydá nejbližší volný.
+export function build(world, owner, kind, x, z, ids) {
   const p = world.player(owner), def = BUILDINGS[kind];
-  if (!def || p.out || p.money < def.cost) return null;
+  if (!def || p.out || p.money < def.cost || !harvesters(world, owner).length) return null;
   const c = placeCheck(world, owner, kind, x, z);
   if (!c.ok) return null;
   p.money -= def.cost;
-  return world.addBuilding(kind, owner, c);
+  const b = world.addBuilding(kind, owner, c), free = harvesters(world, owner).filter((u) => u.order.k !== 'build');
+  const picked = ids?.length ? free.filter((u) => ids.includes(u.id)) : [];
+  if (picked.length) work(picked, b); else if (!ids?.length && canHelp(world, owner)) { const u = free.reduce((a, q) => (!a || dist(q, b) < dist(a, b) ? q : a), null); if (u) work([u], b); }
+  return b; // když nikdo volný není, stavba počká ve frontě
+}
+
+// ---- Stavění: místo stavby roste, jen když u něj pracuje sběrač ----
+const harvesters = (world, owner) => world.list.filter((u) => u.owner === owner && u.def.cargo);
+export const builders = (world, b) => world.list.filter((u) => u.order.k === 'build' && u.order.t === b.id);
+export function work(units, b) { b.hold = false; for (const u of units) { u.order = { k: 'build', t: b.id }; u.path = null; u.mt = 0; u.target = 0; } }
+// Samo od sebe staví nejvýš půl sběračů, ostatní dál těží.
+function canHelp(world, owner) { const h = harvesters(world, owner); return h.filter((u) => u.order.k === 'build').length < Math.ceil(h.length / 2); }
+// Nejstarší stavba, na které nikdo nepracuje (kromě těch, od kterých hráč sběrač sám odvolal)
+const waiting = (world, owner) => world.blds.find((b) => b.owner === owner && b.prog < 1 && !b.hold && !builders(world, b).length);
+function help(world, u) { const b = canHelp(world, u.owner) && waiting(world, u.owner); if (b) work([u], b); return !!b; }
+// Hráč poslal sběrač jinam: nedokončená stavba počká, až k ní zase někoho pošle.
+export function leaveSite(world, units) {
+  for (const u of units) { if (u.order.k !== 'build') continue; const b = world.units.get(u.order.t); u.order = { k: 'idle' }; if (b && !builders(world, b).length) b.hold = true; }
 }
 
 export function train(world, b, type) {
@@ -34,7 +53,7 @@ export function research(world, b, key) {
   p.money -= t.cost; b.tech = { key, t: 0 }; return true;
 }
 export function sell(world, b) {
-  const p = world.player(b.owner); p.money += Math.round(b.def.cost * ECONOMY.sell * (b.hp / b.def.hp));
+  const p = world.player(b.owner); p.money += Math.round(b.prog < 1 ? b.def.cost * (1 - b.prog * ECONOMY.sell) : b.def.cost * ECONOMY.sell * (b.hp / b.def.hp));
   while (b.queue.length) cancel(world, b, 0);
   world.removeBuilding(b, true); return true;
 }
@@ -60,7 +79,8 @@ export function stepEconomy(world, dt) {
     const p = world.player(b.owner);
     if (b.prog < 1) {
       // Elektrárna se staví vždy plnou rychlostí, aby se dalo z nedostatku energie dostat.
-      const k = (dt * (b.def.power > 0 ? 1 : p.ratio)) / b.def.time;
+      const n = b.crew || 0; b.crew = 0; if (!n) continue; // každý další sběrač přidá polovinu rychlosti
+      const k = (dt * (b.def.power > 0 ? 1 : p.ratio) * Math.min(2.5, 1 + (n - 1) * 0.5)) / b.def.time;
       b.hp = Math.min(b.def.hp, b.hp + k * b.def.hp * 0.9); b.prog += k;
       if (b.prog >= 1) { b.prog = 1; if (b.kind === 'zpracovna') produce(world, b, typeOf(p.faction, 'sberac')); }
       continue;
@@ -99,15 +119,21 @@ function refinery(world, u) {
   return best;
 }
 export function thinkHarvester(world, u, dt) {
-  let o = u.order; u.mt = (u.mt || 0) - dt;
-  if (o.k === 'idle' && !o.hold && (o.wait = (o.wait || 0) + dt) > 4) o = u.order = { k: 'mine', p: u.cargo >= u.def.cargo ? 'back' : 'go', d: 0 };
-  if (o.k !== 'mine') return;
+  let o = u.order; u.mt = (u.mt || 0) - dt; u.work = 0;
+  if (o.k === 'idle' && !o.hold && (o.wait = (o.wait || 0) + dt) > 4) { if (help(world, u)) return; o = u.order = { k: 'mine', p: u.cargo >= u.def.cargo ? 'back' : 'go', d: 0 }; }
+  if (o.k !== 'mine' && o.k !== 'build') return;
   const def = u.def, p = world.player(u.owner);
   const go = (x, z, keep) => {
     if (u.path || u.mt > 0) return;
     u.mt = 0.8; const a = Math.atan2(u.x - x, u.z - z) + (world.random() - 0.5) * 1.6;
     world.route(u, x + Math.sin(a) * keep, z + Math.cos(a) * keep);
   };
+  if (o.k === 'build') {
+    const b = world.units.get(o.t);
+    if (!b || b.prog >= 1) { const n = waiting(world, u.owner); if (n) work([u], n); else u.order = { k: 'mine', p: u.cargo >= def.cargo ? 'back' : 'go', d: 0 }; u.path = null; u.mt = 0; return; }
+    if (edge(b, u.x, u.z) < 4.8 && !world.map.isBlocked(u.x, u.z)) { u.path = null; u.work = 1; b.crew = (b.crew || 0) + 1; u.h = turnTo(u.h, Math.atan2(b.x - u.x, b.z - u.z), def.turn * dt); } else go(b.x, b.z, b.def.radius + 3);
+    return;
+  }
   let d = o.d ? world.deposits.find((q) => q.id === o.d) : null;
   if (o.p === 'go') {
     if (!d || d.left <= 0) {
@@ -122,10 +148,10 @@ export function thinkHarvester(world, u, dt) {
     if (u.cargo >= def.cargo - 0.01 || d.left <= 0) o.p = 'back';
   } else {
     const r = refinery(world, u);
-    if (!r) { u.path = null; return; }
+    if (!r) { u.path = null; if (u.mt <= 0) { u.mt = 0.8; help(world, u); } return; }
     if (o.p === 'back') { if (edge(r, u.x, u.z) < 5) { o.p = 'drop'; u.path = null; } else go(r.x, r.z, r.def.radius + 3); } else {
       const n = Math.min((def.cargo / def.unload) * dt, u.cargo), gain = n * p.income * (p.tech.includes('tezba') ? 1.25 : 1);
-      u.cargo -= n; p.money += gain; p.earned += gain; if (u.cargo <= 0.01) { u.cargo = 0; o.p = 'go'; }
+      u.cargo -= n; p.money += gain; p.earned += gain; if (u.cargo <= 0.01) { u.cargo = 0; o.p = 'go'; help(world, u); }
     }
   }
 }

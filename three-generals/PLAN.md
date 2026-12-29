@@ -4,11 +4,11 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.5.0 (nová grafika, nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.5.1 (sběrač staví, rozkazy levým tlačítkem; na webu je zatím 0.5.0), větev `three-generals`.
 
 ```
-Etapa 5  [#######-------------]  35 %   (hotová grafika, zbytek etapy čeká na pokyn)
-Celá hra [##################--]  90 %
+Etapa 5  [########------------]  41 %   (hotová grafika, zbytek etapy čeká na pokyn)
+Celá hra [##################--]  91 %
 ```
 
 | Etapa | Váha | Stav |
@@ -162,6 +162,9 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [ ] 24. Férovost a délka bitev na nových mapách
 - [ ] 25. Ladění výkonu na slabším Macu
 - [ ] 26. Závěrečné zkoušky s 1, 2 a 3 okny
+- [x] 27. Budovy staví sběrač (přání hráčů)
+- [x] 28. Rozkazy levým tlačítkem (přání hráčů)
+- [x] 29. Posun mapy u okraje okna (přání hráčů)
 
 ## Rozhodnutí
 
@@ -181,7 +184,8 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - **TURN server** pro hru přes přísné sítě se doplní do `ICE_SERVERS` v `js/net/config.js`.
 - **Seznámení hráčů** zajišťuje veřejný server PeerJS zdarma. Samotná hra pak běží přímo mezi počítači.
 - **Mapa** je čtyřnásobně souměrná, tedy férová. Impérium začíná v jednom rohu.
-- **Ovládání** je laděné pro trackpad: dva prsty posouvají, roztažení přibližuje. Pro myš je přepínač v Nastavení.
+- **Ovládání:** levé tlačítko vybírá i posílá jednotky a útočí, pravé jen ruší výběr. Na náhledové mapě levé posouvá pohled a pravé posílá jednotky. Mapa se posouvá i najetím myši na okraj okna, jde to vypnout. Na trackpadu posouvají dva prsty, pro myš je přepínač v Nastavení.
+- **Stavění:** místo stavby se založí a zaplatí hned, roste ale jen když u něj pracuje sběrač. Jede vybraný sběrač, jinak nejbližší volný. Samo od sebe staví nejvýš půl sběračů, další stavby čekají ve frontě. Každý další sběrač přidá polovinu rychlosti. Zrušená stavba vrátí peníze za nepostavenou část. Každý hráč proto začíná se dvěma sběrači. Počítačový velitel staví podle stejných pravidel.
 - **Vyvážení tanků:** 5 na 5 vychází každá dvojice frakcí mezi 25 a 75 % výher.
 - **Surovina** se jmenuje krystaly. Zásoby rostou s počtem hráčů a naleziště se vyčerpají.
 - **Prohra:** tým prohrává, když přijde o všechny budovy. Velitelství jde postavit znovu, dokud stojí jiná budova.
@@ -204,9 +208,9 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - Vyzkoušeno jen v Chromu na jednom Macu (M1), Safari a tři skutečné Macy zatím ne.
 - Bez TURN serveru se počítače v některých sítích (hotel, škola, wifi pro hosty) nemusí spojit.
 - Po nahrání nové verze na web může prohlížeč až 10 minut používat starou. Hra rozdílné verze pozná a odmítne je spojit.
-- Bitvy počítačů trvají většinou 14–26 minut (nejkratší 6, některé přes 40), cílem je 20–40. Nejkratší jsou při přesile, například tři spojenci proti Impériu. Skutečné hraní lidí změřeno nebylo.
-- V bitvách počítačů vyšlo Unie : Duna 4:5, Unie : Dynastie 5:4, Duna : Dynastie 7:3. Je to jen 9–10 bitev na dvojici.
-- V Příměří vyhrálo Impérium 4 z 9 bitev počítačů (1 bez konce do 40 minut).
+- Bitvy počítačů (verze 0.5.1, 26 bitev) trvají většinou 10–37 minut, cílem je 20–40. Nejkratší jsou u tří spojenců proti Impériu, 7–15 minut. Skutečné hraní lidí změřeno nebylo.
+- V bitvách počítačů vyšlo Unie : Duna 4:1, Unie : Dynastie 1:4, Duna : Dynastie 2:3. Je to jen 5 bitev na dvojici.
+- V Příměří nevyhrálo Impérium žádnou ze 4 bitev počítačů, samo proti Unii 2 ze 4.
 - Zvuk je ověřený měřením v Chromu, ne poslechem a ne v Safari.
 - Uložená hra z jedné verze nemusí jít načíst v jiné verzi.
 - Mluvené hlášky, hudba, výuka a další mapy chybí (zbytek etapy 5).
@@ -231,6 +235,7 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node okna.mjs zakladna` | stavění, těžba a výroba ve 3 oknech |
 | `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
 | `node vykon.mjs` | plynulost s 200 jednotkami |
+| `node okna.mjs sberac` | ovládání levým tlačítkem, posun u okraje, stavění sběračem |
 | `node kvalita.mjs` | volba kvality obrazu a obnova po výpadku grafiky |
 
 Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva bez základen), `?mlha=0` (bez mlhy, jen u hostitele), `?lag=200` (umělé zpoždění v ms). Místní spuštění: `node tests/server.mjs 8080`.

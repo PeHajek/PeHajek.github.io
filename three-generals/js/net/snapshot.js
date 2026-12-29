@@ -2,6 +2,7 @@
 // a jen to, co jeho tým vidí.
 import { UNIT_KEYS, BUILDING_KEYS, EFFECT, POWERS, RANKS } from '../sim/data.js';
 import { packGrid } from '../sim/fog.js';
+import { builders } from '../sim/economy.js';
 
 const q = (v, k) => Math.round(v * k);
 
@@ -33,7 +34,7 @@ export class DeltaEncoder {
     for (const u of world.list) {
       if (!world.visible(this.team, u)) continue;
       seen.add(u.id);
-      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp)), u.lvl | (u.hid << 2) | (u.horde << 3) | (u.slow << 4)];
+      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp)), u.lvl | (u.hid << 2) | (u.horde << 3) | (u.slow << 4) | ((u.work || 0) << 5)];
       const p = this.last.get(u.id);
       if (!p) add.push([...s, u.owner, UNIT_KEYS.indexOf(u.type)]);
       else if (p[1] !== s[1] || p[2] !== s[2] || p[3] !== s[3] || p[4] !== s[4] || p[5] !== s[5] || p[6] !== s[6]) upd.push(s);
@@ -82,8 +83,8 @@ export class DeltaEncoder {
     for (const o of owners) {
       const p = world.player(o); if (!p) continue; const blds = {};
       for (const b of world.blds) {
-        if (b.owner !== o || !(b.queue.length || b.rally || b.tech || b.fix)) continue;
-        const i = (blds[b.id] = {}); if (b.fix) i.f = 1;
+        if (b.owner !== o || !(b.queue.length || b.rally || b.tech || b.fix || b.prog < 1)) continue;
+        const i = (blds[b.id] = {}); if (b.fix) i.f = 1; if (b.prog < 1) i.w = builders(world, b).length; // kolik sběračů na stavbě je nebo k ní jede
         if (b.queue.length) { i.q = b.queue.map((x) => UNIT_KEYS.indexOf(x.type)); i.p = Math.floor(b.queue[0].t * 10); }
         if (b.rally) i.r = [q(b.rally.x, 1), q(b.rally.z, 1)]; if (b.tech) { i.t = b.tech.key; i.tp = Math.floor(b.tech.t); }
       }

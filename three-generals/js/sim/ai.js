@@ -2,7 +2,7 @@
 // Vidí jen to, co jeho tým. Impérium místo vln postupuje pomalu v široké řadě.
 import { BUILDINGS, UNITS, TECH_KEYS, ROLES, POWERS, powersOf, makes, typeOf } from './data.js';
 import { learn, usePower, strike, tunnels } from './traits.js';
-import { build, train, research, repair, placeCheck } from './economy.js';
+import { build, train, research, repair, sell, placeCheck } from './economy.js';
 import { cellAt } from './fog.js';
 
 const LEVEL = {
@@ -88,8 +88,12 @@ export class Bot {
     else if (me.money > 3200 && has('tovarna') < 6 && blds.every((b) => b.prog >= 1)) want = 'tovarna'; // nehromadí peníze
     else if (me.money > 2200 && has('vez') < this.cfg.towers + 3 && t > 420) want = 'vez';
     const saving = want && me.money < BUILDINGS[want].cost && want !== 'vez';
-    if (want && me.money >= BUILDINGS[want].cost) this.place(world, me, want, hq, blds);
-    if (harv < this.cfg.harvesters && ref.some((b) => b.prog >= 1)) { const b = ref.find((q) => q.prog >= 1 && q.queue.length < 1); if (b) train(world, b, typeOf(me.faction, 'sberac')); }
+    // Staví sběrače: nezačíná víc staveb, než na kolik je volných lidí.
+    const sites = blds.filter((b) => b.prog < 1), crew = units.filter((u) => u.def.cargo).length, free = sites.length < Math.ceil(crew / 2);
+    for (const b of sites) b.hold = false; for (const b of sites) if (b.prog <= 0 && t - b.since > 120) sell(world, b); // nikdo se tam nedostane
+    if (want && free && me.money >= BUILDINGS[want].cost) this.place(world, me, want, hq, blds);
+    const src = ref.filter((b) => b.prog >= 1); if (!src.length && harv < 1) src.push(...blds.filter((b) => b.kind === 'velitelstvi' && b.prog >= 1)); // o jeden víc na stavění
+    if (harv < this.cfg.harvesters + 1 && src.length) { const b = src.find((q) => q.queue.length < 1); if (b) train(world, b, typeOf(me.faction, 'sberac')); }
     if (me.faction === 'duna') this.dig(world, me, army, blds, hq);
     const broke = this.expand(world, me, army, ref, hq) || !ref.length; // bez příjmu nejdřív šetří na rafinerii
     for (const b of blds) {

@@ -3,7 +3,7 @@ import { HALF } from './map.js';
 import { BUILDINGS, TECHS, UNITS } from './data.js';
 import { learn, usePower, strike } from './traits.js';
 import { POWERS, hasTunnel } from './data.js';
-import { build, train, cancel, research, sell, repair } from './economy.js';
+import { build, work, train, cancel, research, sell, repair } from './economy.js';
 
 const POINT = new Set(['move', 'amove', 'patrol']);
 
@@ -11,7 +11,7 @@ const inMap = (c) => Number.isFinite(c.x) && Number.isFinite(c.z) && Math.abs(c.
 const mine = (w, o, id) => { const b = Number.isInteger(id) ? w.units.get(id) : null; return b && b.b && o.has(b.owner) ? b : null; };
 // Příkazy pro základnu
 const BASE = {
-  build: (w, o, c) => o.has(c.o) && Object.hasOwn(BUILDINGS, c.b) && inMap(c) && !!build(w, c.o, c.b, c.x, c.z),
+  build: (w, o, c) => o.has(c.o) && Object.hasOwn(BUILDINGS, c.b) && inMap(c) && !!build(w, c.o, c.b, c.x, c.z, Array.isArray(c.ids) && c.ids.length <= 400 ? c.ids : undefined),
   train: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Object.hasOwn(UNITS, c.u) && train(w, b, c.u); },
   cancel: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Number.isInteger(c.i) && cancel(w, b, c.i); },
   tech: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Object.hasOwn(TECHS, c.t) && research(w, b, c.t); },
@@ -61,6 +61,10 @@ export function applyCommand(world, owners, cmd) {
     const b = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null;
     if (!b?.b || b.team !== units[0].team || b.prog < 1 || !hasTunnel(world.player(b.owner).faction, b.kind)) return false;
     world.order(units, { k: 'tunnel', t: b.id }); return true;
+  }
+  if (cmd.k === 'work') { // sběrače na rozestavěnou budovu
+    const b = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null, h = units.filter((u) => u.def.cargo && u.owner === b?.owner);
+    if (!b?.b || b.prog >= 1 || !h.length) return false; work(h, b); return true;
   }
   if (cmd.k === 'mine') {
     const d = world.deposits.find((q) => q.id === cmd.d && q.left > 0), h = units.filter((u) => u.def.cargo);

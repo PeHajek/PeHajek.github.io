@@ -85,7 +85,7 @@ const BASE = {
     range: 27, damage: 44, reload: 1.7, shell: 60, spread: 0, radius: 2.1,
   },
   sberac: {
-    name: 'Sběrač', desc: 'Vozí krystaly do rafinerie.', from: 'zpracovna', armor: 'tezke', sight: 32,
+    name: 'Sběrač', desc: 'Staví budovy a vozí krystaly do rafinerie.', from: 'zpracovna', armor: 'tezke', sight: 32,
     cost: 600, time: 9, hp: 520, speed: 8.4, accel: 9, turn: 2.6, turretTurn: 1,
     range: 0, damage: 0, reload: 1, shell: 1, spread: 0, radius: 1.9, cargo: 160, load: 6, unload: 2.2,
   },

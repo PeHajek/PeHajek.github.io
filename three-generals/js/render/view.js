@@ -105,6 +105,8 @@ export class View {
     this.units.update(units, this.camera, dt, state, this.size);
     this.base.update(cw ? [...cw.blds.values()] : [], this.camera, dt, state, this.fx, !!cw?.paused);
     if (cw && !cw.paused) for (const u of units) if (u.speed > 2 && u.view.vis && !u.def.air && !u.def.walk && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 1.4; this.trail(u); if (Math.random() < 0.6) this.fx.dust(u.x - Math.sin(u.h) * 2, u.z - Math.cos(u.h) * 2); }
+    // Sběrač při stavění svařuje: jiskry před radlicí
+    if (cw && !cw.paused) for (const u of units) if (u.fl & 32 && u.view.vis && Math.random() < dt * 9) { const x = u.x + Math.sin(u.h) * 3.6 + Math.random() - 0.5, z = u.z + Math.cos(u.h) * 3.6 + Math.random() - 0.5; this.fx.ping(x, this.map.heightAt(u.x, u.z) + 1 + Math.random() * 1.6, z); }
     // Místa dopadu a písečné bouře
     const g = cw?.g, now = cw?.renderT || 0; this.drops.forEach((m, i) => { const s = g?.st[i]; m.visible = !!s && s[3] > now; if (m.visible) { const k = 20 + Math.sin(now / 90) * 2.5; m.position.set(s[1], this.map.heightAt(s[1], s[2]) + 0.8, s[2]); m.scale.set(k, 1, k); } });
     if (g && !cw.paused) for (const [x, z, r, until] of g.zn) if (until > now && (!this.fx.lit || this.fx.lit(x, z))) this.fx.storm(x, z, r, dt);

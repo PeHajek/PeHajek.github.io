@@ -1,4 +1,4 @@
-// Náhledová mapa: kliknutí posune pohled, pravé tlačítko pošle vybrané jednotky.
+// Náhledová mapa: kliknutí posune pohled. Pravé tlačítko sem pošle vybrané jednotky, protože levé je tu na posun.
 import { el } from './dom.js';
 import { FOG_N } from '../sim/fog.js';
 import { HALF, WATER_Y, N, CELL } from '../sim/map.js';

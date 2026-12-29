@@ -76,7 +76,7 @@ test('zahlcení příkazy hostitel přibrzdí', () => {
 test('základna: každý vidí budovy všech, ale jen své peníze a výrobu', () => {
   const { host, mk, run } = setup(2, { fog: false }); const a = mk('A', 'a', true), b = mk('B', 'b'); a.send({ k: 'mode', mode: 'duel' }); a.send({ k: 'start' }); run(1, [a, b]);
   const w = host.battle.world, h = w.blds.find((x) => x.owner === 1); assert.deepEqual(Object.keys(b.world.me), ['1']); assert.deepEqual(Object.keys(a.world.me), ['0']);
-  b.send({ k: 'cmd', c: { k: 'build', o: 1, b: 'tovarna', x: h.x + 16, z: h.z } }); b.send({ k: 'cmd', c: { k: 'build', o: 0, b: 'tovarna', x: 60, z: 84 } }); run(16, [a, b]);
+  b.send({ k: 'cmd', c: { k: 'build', o: 1, b: 'tovarna', x: h.x + 16, z: h.z } }); b.send({ k: 'cmd', c: { k: 'build', o: 0, b: 'tovarna', x: 60, z: 84 } }); run(26, [a, b]);
   const f = w.blds.find((x) => x.kind === 'tovarna'); assert.equal(w.blds.filter((x) => x.kind === 'tovarna').length, 1); b.send({ k: 'cmd', c: { k: 'train', id: f.id, u: 'tank_dynastie' } }); a.send({ k: 'cmd', c: { k: 'cancel', id: f.id, i: 0 } }); run(3, [a, b]);
   assert.equal(b.world.me[1].b[f.id].q.length, 1); if (host.steps % 2) run(0.05, [a, b]);
   for (const c of [a, b]) { assert.equal(c.world.blds.size, w.blds.length); assert.equal(c.world.blds.get(f.id).prog, 1); assert.equal(c.world.deposits.size, 12); }

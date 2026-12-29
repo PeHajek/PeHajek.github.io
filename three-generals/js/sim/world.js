@@ -3,7 +3,7 @@ import { UNITS, BUILDINGS, ECONOMY, EFFECT, HOMING, SPLASH, LEVELS, SUPER, effec
 import { HALF } from './map.js';
 import { Pathfinder } from './path.js';
 import { edge } from './place.js';
-import { stepEconomy, thinkHarvester } from './economy.js';
+import { stepEconomy, thinkHarvester, leaveSite } from './economy.js';
 import { gain, stepTraits, stepBlasts, splash, sendTunnel, tunnelArrive } from './traits.js';
 import { FOG_N, reveal, cellAt } from './fog.js';
 
@@ -15,7 +15,7 @@ export const wrap = (a) => {
   while (a < -Math.PI) a += Math.PI * 2;
   return a;
 };
-const turnTo = (a, b, max) => {
+export const turnTo = (a, b, max) => {
   const d = wrap(b - a);
   return wrap(a + Math.max(-max, Math.min(max, d)));
 };
@@ -59,7 +59,7 @@ export class World {
       reload: this.random() * 0.5, order: { k: 'idle' }, anchor: { x: p.x, z: p.z },
       path: null, pi: 0, target: 0, scan: this.random() * 0.4,
       cargo: 0, still: 0, tries: 0, chaseT: 0, lx: p.x, lz: p.z,
-      xp: 0, lvl: 0, calm: 0, rest: 9, hid: 0, horde: 0, home: 0, slow: 0, found: null,
+      xp: 0, lvl: 0, calm: 0, rest: 9, hid: 0, horde: 0, home: 0, slow: 0, work: 0, found: null,
     };
     this.units.set(u.id, u); this.list.push(u); this.hadTeams.add(u.team);
     return u;
@@ -71,7 +71,7 @@ export class World {
   addBuilding(kind, owner, at, done = false) {
     const def = BUILDINGS[kind], team = this.player(owner).team;
     const b = { id: this.nextId++, b: true, kind, def, owner, team, x: at.x, z: at.z, i: at.i, j: at.j, vx: 0, vz: 0, hp: done ? def.hp : def.hp * 0.1, prog: done ? 1 : 0,
-      th: 0, reload: 0, scan: 0, target: 0, queue: [], rally: null, tech: null, fix: false, charge: SUPER.charge };
+      th: 0, reload: 0, scan: 0, target: 0, queue: [], rally: null, tech: null, fix: false, charge: SUPER.charge, hold: false, crew: 0, since: this.time };
     this.units.set(b.id, b); this.blds.push(b); this.hadTeams.add(team); this.hadBase.add(team);
     this.map.setRect(at.i, at.j, def.size, 1);
     // Vlastní jednotky z místa stavby odjedou.
@@ -115,6 +115,7 @@ export class World {
 
   // ---- Rozkazy (už ověřené v commands.js) ----
   order(units, cmd) {
+    leaveSite(this, units);
     if (cmd.k === 'mine') { for (const u of units) { u.order = { k: 'mine', p: u.cargo >= u.def.cargo ? 'back' : 'go', d: cmd.d }; u.path = null; u.mt = 0; } return; }
     if (cmd.k === 'attack') { const t = this.units.get(cmd.t); units = units.filter((u) => t && effect(u.def, t) > 0); }
     if (cmd.k === 'tunnel') { const b = this.units.get(cmd.t); if (b) sendTunnel(this, units, b); return; }

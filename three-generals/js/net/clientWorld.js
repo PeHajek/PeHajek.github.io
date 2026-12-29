@@ -31,7 +31,7 @@ export class ClientWorld {
       const kind = BUILDING_KEYS[a[5]], def = BUILDINGS[kind];
       this.blds.set(a[0], { id: a[0], b: true, kind, def, owner: a[4], x: a[6] / 10, z: a[7] / 10, hp: a[1], maxHp: def.hp, prog: a[2] / 100, th: a[3] / 100, tw: a[3] / 100, gone: 0 });
     }
-    for (const a of s.bu || []) { const b = this.blds.get(a[0]); if (b) { b.hp = a[1]; b.prog = a[2] / 100; b.tw = a[3] / 100; } }
+    for (const a of s.bu || []) { const b = this.blds.get(a[0]); if (b) { b.hp = a[1]; if (a[2] / 100 > b.prog) b.busy = now; b.prog = a[2] / 100; b.tw = a[3] / 100; } }
     for (const id of s.bd || []) { const b = this.blds.get(id); if (b) b.gone = s.t; }
     for (const [id, v] of s.dp || []) this.deposits.set(id, v);
     if (s.me) this.me = s.me; if (s.g) this.g = s.g;
