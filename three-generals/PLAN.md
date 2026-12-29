@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.14.0 (oddělený panel výroby, jaderná hlavice, smršť raket, hacker, stíhačky, výbušný vůz, nové vzhledy a znaky; hotová ve větvi, na web zatím nenahraná; na webu je 0.13.0), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.14.0 (oddělený panel výroby, jaderná hlavice, smršť raket, hacker, stíhačky, výbušný vůz, nové vzhledy a znaky; nahrána na web 29. 12. 2026), větev `three-generals`.
 
 ```
 Etapa 5  [##################--]  88 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
@@ -352,6 +352,7 @@ Procenta: hotovo 82 z 93 úkolů (s novými přáními pro 0.14.0 přibylo 18 ú
 - Verze 0.13.0: plynulost v bitvě s 200 jednotkami (kolem 35 snímků/s) i posun mapy vyšly stejně jako u 0.12.0 měřené ve stejnou chvíli. První posun v rozjeté bitvě má dál asi 20 pomalejších snímků. Všech 14 scénářů v oknech prošlo. Zkouška skrytého okna jednou naměřila 95 % rychlosti hned po jiných zkouškách, dvě opakování 100 %.
 - Verze 0.13.0 na webu: scénáře jeden, dva, tri, novinky a vrty prošly napoprvé. U scénáře `mlha` se jednomu oknu do 30 s nenačetla stránka, dvě opakování prošla celá.
 - Opraveno v 0.14.0: poslední zbylá výsuvná věž zůstala bez energie pod pískem a bitva nemohla skončit (starší chyba, byla i v 0.13.0). Střela letící na právě hacknutou budovu ji už novému majiteli nepoškodí.
+- Verze 0.14.0 na webu: všech 91 souborů souhlasí, scénáře jeden, dva, tri, novinky a zvlastni prošly napoprvé přímo z webu.
 - Verze 0.14.0, bitvy počítačů po úpravě hodnot: Dynastie : Duna 1:5, Unie : Duna 2:4, Unie : Dynastie 2:4; počítač si Overload kupuje zřídka, jeho nová síla proti budovám v tom proto skoro není vidět (ve 0.13.0 stejně 1:5, Unie je tedy v rukou počítače slabší už déle). Je to málo bitev a mezi lidmi vyvážení změřené není.
 - Verze 0.14.0: plynulost 60 snímků/s se 198 jednotkami na M1, posun mapy i skrytá karta v pořádku, všech 14 scénářů v oknech prošlo. Scénáře `velitel` a `zakladna` třikrát vypršely na čas, když byl počítač přetížený zkouškami (zátěž 55); v klidu prošlo 6 běhů ze 6.
 - Verze 0.13.0: s víc penězi jsou bitvy počítačů kratší, 12 zkušebních bitev trvalo 6 až 24 minut a všechny skončily (měřeno ještě s o čtvrtinu větším výdělkem sběračů). Mezi lidmi vyvážení změřené není.
