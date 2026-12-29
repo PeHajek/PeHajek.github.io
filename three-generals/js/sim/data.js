@@ -36,7 +36,7 @@ export const DIFFICULTY = {
 // Účinnost zbraně proti druhu cíle: raketomety > tanky > lehká vozidla > pěchota.
 // 0 = na cíl vůbec nejde střílet.
 export const EFFECT = {
-  granat: { pechota: 0.34, lehke: 1.3, tezke: 1, vzduch: 0, budova: 0.5, vez: 0.6, lod: 0.7 },
+  granat: { pechota: 0.34, lehke: 1.3, tezke: 1, vzduch: 0, budova: 0.7, vez: 0.6, lod: 0.7 },
   kulky: { pechota: 1, lehke: 0.45, tezke: 0.13, vzduch: 0, budova: 0.12, vez: 0.12, lod: 0.12 },
   kulomet: { pechota: 1.5, lehke: 0.55, tezke: 0.16, vzduch: 0, budova: 0.14, vez: 0.14, lod: 0.3 },
   raketa: { pechota: 0.3, lehke: 0.55, tezke: 1.3, vzduch: 0.75, budova: 0.4, vez: 0.8, lod: 1 },
@@ -44,7 +44,7 @@ export const EFFECT = {
   strela: { pechota: 0.45, lehke: 1.05, tezke: 1, vzduch: 0, budova: 0.45, vez: 0.6, lod: 1.1 },
   delo: { pechota: 0.7, lehke: 1.2, tezke: 1, vzduch: 0, budova: 0.3, vez: 0.4, lod: 1 },
   houfnice: { pechota: 1, lehke: 1.1, tezke: 0.6, vzduch: 0, budova: 0.8, vez: 1.1, lod: 0.9 },
-  obridelo: { pechota: 0.8, lehke: 1.2, tezke: 1, vzduch: 0, budova: 0.55, vez: 0.8, lod: 1 },
+  obridelo: { pechota: 0.8, lehke: 1.2, tezke: 1, vzduch: 0, budova: 0.7, vez: 0.8, lod: 1 },
   vybuch: { pechota: 1, lehke: 1, tezke: 1, vzduch: 0.5, budova: 1, vez: 1, lod: 1, ponorka: 0.8 }, // schopnosti velitele a ničivé zbraně
   obranaletadel: { pechota: 0, lehke: 0, tezke: 0, vzduch: 1.25, budova: 0, vez: 0, lod: 0 },
   // Lodní zbraně. Na ponorku pod hladinou stačí jen hlídkový člun, torpédo a výbuch.
@@ -58,6 +58,7 @@ export const EFFECT = {
   vezak: { pechota: 1.4, lehke: 0.6, tezke: 0.17, vzduch: 0.9, budova: 0.1, vez: 0.1, lod: 0.2 }, // kulomet na věži Overloadu
   odstrelovac: { pechota: 1, lehke: 1, tezke: 1, vzduch: 0, budova: 0, vez: 0, lod: 0 }, // pěšáka zabije, u vozidla sestřelí řidiče
   pumy: { pechota: 0.9, lehke: 1, tezke: 0.8, vzduch: 0, budova: 1.15, vez: 1.2, lod: 0.9, ponorka: 0.3 }, // bombardér
+  dvojdelo: { pechota: 0.8, lehke: 1.2, tezke: 1, vzduch: 0, budova: 3.15, vez: 0.8, lod: 1 }, // Overload: sám zboří velitelství asi za 25 s (přání hráčů)
   letecka: { pechota: 0.5, lehke: 0.8, tezke: 0.45, vzduch: 1.3, budova: 0.15, vez: 0.2, lod: 0.5 }, // rakety stíhačky
   naloz: { pechota: 1, lehke: 1, tezke: 1, vzduch: 0, budova: 1.2, vez: 1.2, lod: 0.8 }, // výbušný vůz
   pisek: { pechota: 0.75, lehke: 1, tezke: 1, vzduch: 1, budova: 0.8, vez: 0.8, lod: 0.6 }, // písečná bouře
@@ -66,7 +67,7 @@ for (const e of Object.values(EFFECT)) { e.ponorka ??= 0; e.pristav ??= e.budova
 // Zbraně, jejichž střela letí za cílem (ostatní míří na místo a dá se jim ujet).
 export const HOMING = new Set(['kulky', 'kulomet', 'raketa', 'protiletadlo', 'strela', 'obranaletadel', 'clunove', 'torpedo', 'lodniraketa', 'salva', 'odstrelovac', 'vezak', 'letecka']);
 // Zbraně, které zasáhnou víc cílů najednou (poloměr v metrech)
-export const SPLASH = { houfnice: 5, obridelo: 3, lodnidelo: 4.5, minomet: 6, pumy: 6.5, plazma: 2.4 };
+export const SPLASH = { houfnice: 5, obridelo: 3, dvojdelo: 3, lodnidelo: 4.5, minomet: 6, pumy: 6.5, plazma: 2.4 };
 export const ARC = new Set(['houfnice', 'minomet', 'lodnidelo', 'lodniraketa']); // střely vysokým obloukem
 export const BLOCKED = { kulky: 0.5, kulomet: 0.5, protiletadlo: 0.5, clunove: 0.5, vezak: 0.5, odstrelovac: 0.05 }; // drobné střely vyčerpávají štít méně
 // Letadlo stojící na letišti je obyčejný lehký cíl, dostřelí na něj i tanky.
@@ -245,7 +246,7 @@ Object.assign(UNITS, {
     cost: 2200, time: 26, hp: 1275, speed: 21, accel: 9, turn: 1.25, turretTurn: 1, range: 24, damage: 280, reload: 7.5, spread: 0.8, radius: 3,
   },
   elita_dynastie: {
-    ...TOP, name: 'Overload', desc: 'Nejsilnější tank na mapě se dvěma hlavněmi. Je drahý a pomalý. Kulomet proti pěchotě a letadlům mu přikoupíš tlačítkem.', from: 'tovarna', max: 3, armor: 'tezke', weapon: 'obridelo', twin: 0.62, sight: 40,
+    ...TOP, name: 'Overload', desc: 'Nejsilnější tank na mapě se dvěma hlavněmi. Je drahý a pomalý. Kulomet proti pěchotě a letadlům mu přikoupíš tlačítkem.', from: 'tovarna', max: 3, armor: 'tezke', weapon: 'dvojdelo', twin: 0.62, sight: 40,
     cost: 2300, time: 30, hp: 1450, speed: 4.6, accel: 4, turn: 1, turretTurn: 1.2, range: 30, damage: 104, reload: 2, shell: 78, spread: 0.5, radius: 2.75,
     mg: { cost: 600, time: 10, weapon: 'vezak', range: 31, damage: 24, reload: 0.42, shell: 180, spread: 0 }, // přikupuje se každému tanku zvlášť
   },
@@ -388,7 +389,7 @@ export const SUPER = { charge: 240, warn: 9 }; // nabíjení a varování před 
 // Dopad ničivé zbraně podle frakce: n = počet zásahů, gap = rozestup (s), r = poloměr (m), dmg = síla jednoho zásahu, area = rozptyl (m)
 // fade: jak poškození slábne k okraji (0 = všude stejné), aim = kruh při míření
 export const STRIKE = {
-  unie: { k: 'paprsek', n: 12, gap: 0.35, r: 12, dmg: 320, aim: 14 },
+  unie: { k: 'paprsek', n: 12, gap: 0.35, r: 12, dmg: 342, aim: 14 },
   dynastie: { k: 'hlavice', n: 1, gap: 0, r: 38, dmg: 5000, fade: 1.7, aim: 38 },
   duna: { k: 'smrst', n: 12, gap: 0.35, r: 24, dmg: 267, fade: 0, aim: 24 },
   imperium: { k: 'delo', n: 10, gap: 0.32, r: 10, dmg: 430, area: 16, aim: 24 },

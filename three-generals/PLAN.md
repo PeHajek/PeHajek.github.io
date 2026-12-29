@@ -237,11 +237,11 @@ Procenta: hotovo 82 z 93 úkolů (s novými přáními pro 0.14.0 přibylo 18 ú
 
 ## Rozhodnutí
 
-- **Poškození budov (0.14.0, rozhodl zadavatel):** děla tanků mají proti budovám 50 % účinku (dřív 35 %), Overload a obří tank 55 % beze změny, proti věžím 60 %, proti tankům 100 %. Budovy mají navíc víc životů (1 150–4 150, tank 386–545, Overload 1 450). Bombardér má proti budovám 115 %, proti tankům 80 %.
+- **Poškození budov (0.14.0, rozhodl zadavatel):** děla tanků i obřího tanku Impéria mají proti budovám 70 % účinku (dřív 35, pak 50 %). Overload má 315 %, aby sám zničil velitelství asi za 25 s (změřeno 24 s, továrna 12 s); 75 % by dalo asi 106 s. Tanky mají proti věžím 60 %, proti tankům 100 %. Budovy mají navíc víc životů (1 150–4 150, tank 386–545, Overload 1 450). Bombardér má proti budovám 115 %, proti tankům 80 %.
 - **Hacker:** jen jeden, 1 200, hackuje na 10 m od zdi budovy (určil zadavatel), 10 s. Když mu v cestě stojí skála, obejde ji. Budova si nechá vzhled, ale vyrábí jednotky nového majitele.
 - **Stíhačky Dynastie:** 1 250, 340 životů, dostřel 32 m. Silné proti letadlům (130 %), slabé proti tankům (45 %) a budovám (15 %).
 - **Výbušný vůz Duny:** 1 000, nejvýš 3 (přání zadavatele), výbuch 800 v okruhu 9 m. Za 700 vyhrávala Duna v bitvách počítačů s Dynastií 5:0, za 1 000 je to 6:4.
-- **Ničivé zbraně:** jaderná hlavice dá uprostřed 5 000 a do 38 m slábne; smršť raket Duny dá asi 3 200 stejně všude do 24 m; družice Unie v místě dopadu 3 840.
+- **Ničivé zbraně:** jaderná hlavice dá uprostřed 5 000 a do 38 m slábne; smršť raket Duny dá asi 3 200 stejně všude do 24 m; družice Unie v místě dopadu 4 100 (velitelství má 4 150, těsně tedy přežije).
 - **Vraky** mizí po 15 s. **Sběrač** dostane zaplaceno najednou po příjezdu do rafinerie.
 - **Panel „Ve výrobě“** je oddělený od nákupu a má pevnou velikost na všech šířkách okna.
 - **Peníze (0.13.0):** vydělávají jen sběrače a ropné vrty, samy peníze nepřibývají. Plný sběrač přiveze 320 (dřív 160), vrt dá 100 každých 10 s (dřív 25 každých 5 s). Začíná se s 5 000, jde zvolit i 10 000 a 20 000. Naleziště jsou konečná; kdo o sběrače a peníze přijde, má příjem už jen z vrtů.
@@ -352,8 +352,8 @@ Procenta: hotovo 82 z 93 úkolů (s novými přáními pro 0.14.0 přibylo 18 ú
 - Verze 0.13.0: plynulost v bitvě s 200 jednotkami (kolem 35 snímků/s) i posun mapy vyšly stejně jako u 0.12.0 měřené ve stejnou chvíli. První posun v rozjeté bitvě má dál asi 20 pomalejších snímků. Všech 14 scénářů v oknech prošlo. Zkouška skrytého okna jednou naměřila 95 % rychlosti hned po jiných zkouškách, dvě opakování 100 %.
 - Verze 0.13.0 na webu: scénáře jeden, dva, tri, novinky a vrty prošly napoprvé. U scénáře `mlha` se jednomu oknu do 30 s nenačetla stránka, dvě opakování prošla celá.
 - Opraveno v 0.14.0: poslední zbylá výsuvná věž zůstala bez energie pod pískem a bitva nemohla skončit (starší chyba, byla i v 0.13.0). Střela letící na právě hacknutou budovu ji už novému majiteli nepoškodí.
-- Verze 0.14.0, bitvy počítačů po úpravě hodnot: Dynastie : Duna 2:3, Unie : Duna 2:3, Unie : Dynastie 1:4 (ve 0.13.0 stejně 1:5, Unie je tedy v rukou počítače slabší už déle). Je to málo bitev a mezi lidmi vyvážení změřené není.
-- Verze 0.14.0: plynulost 60 snímků/s se 198 jednotkami na M1, posun mapy i skrytá karta v pořádku, všech 14 scénářů v oknech prošlo.
+- Verze 0.14.0, bitvy počítačů po úpravě hodnot: Dynastie : Duna 1:5, Unie : Duna 2:4, Unie : Dynastie 2:4; počítač si Overload kupuje zřídka, jeho nová síla proti budovám v tom proto skoro není vidět (ve 0.13.0 stejně 1:5, Unie je tedy v rukou počítače slabší už déle). Je to málo bitev a mezi lidmi vyvážení změřené není.
+- Verze 0.14.0: plynulost 60 snímků/s se 198 jednotkami na M1, posun mapy i skrytá karta v pořádku, všech 14 scénářů v oknech prošlo. Scénáře `velitel` a `zakladna` třikrát vypršely na čas, když byl počítač přetížený zkouškami (zátěž 55); v klidu prošlo 6 běhů ze 6.
 - Verze 0.13.0: s víc penězi jsou bitvy počítačů kratší, 12 zkušebních bitev trvalo 6 až 24 minut a všechny skončily (měřeno ještě s o čtvrtinu větším výdělkem sběračů). Mezi lidmi vyvážení změřené není.
 - Bombardér zničí při jednom náletu na osamělou základní věž většinou větší část jejích životů, ne celou věž.
 - Nová grafika je náročnější než stará. Na M1 má v bitvě se 187 jednotkami 60 snímků/s, na slabším Macu ani v Safari měřená není.

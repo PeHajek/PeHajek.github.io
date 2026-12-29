@@ -55,6 +55,7 @@ export const BOOM = {
   vysun: [(m) => m.noise(0, 'b', 500, 1700, 0.35, 2, 0.4, 1.4, 0.05, 0.4).noise(0, 'l', 260, 180, 0.4, 1, 0.4, 1.4, 0.03, 0.5).thump(0.55, 180, 80, 0.03, 0.09, 1).noise(0.55, 'b', 1500, 600, 0.03, 1.2, 0.04, 1.6).debris(0.05, 0.6, 14, 0.4).done(1.4), 1.1, 0.6, 2, 0.4, 250, 3],
   vybuch: [(m) => blast(m, 1).done(1.7), 2.1, 0.9, 4, 0.6, 80, 5], obri: [(m) => { blast(m, 2); return m.noise(0.16, 'b', 600, 130, 0.8, 0.6, 1.1, 2, 0.2, 0.4).done(1.9); }, 4.2, 1.2, 2, 0.85, 130, 3],
 };
+BOOM.dvojdelo = BOOM.obridelo; // Overload zní jako obří tank
 
 const random = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export function render(kind, i) { const [make, sec] = BOOM[kind]; return make(new Mix(sec, random(kind.length * 977 + kind.charCodeAt(0) * 31 + i * 7919)), i); }

@@ -3,7 +3,7 @@ import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { createBattle as create } from '../js/sim/setup.js';
-import { BUILDINGS, UNITS, defOf, buildingText, upgradeOf, BUILDING_KEYS, armorOf, allowed, ECONOMY } from '../js/sim/data.js';
+import { EFFECT, BUILDINGS, UNITS, defOf, buildingText, upgradeOf, BUILDING_KEYS, armorOf, allowed, ECONOMY } from '../js/sim/data.js';
 import { padSpot } from '../js/sim/airfield.js';
 const createBattle = (r, o) => create(r, { tanks: 5, base: false, ...o }); // bitva bez základen
 
@@ -482,6 +482,10 @@ test('hacker: za 10 s ovládne budovu, vyrábí v ní vlastní jednotky, jen jed
   assert.equal(applyCommand(w, new Set([1]), { k: 'sell', id: t.id }), false, 'bývalý majitel nic'); assert.equal(applyCommand(w, me, { k: 'train', id: t.id, u: 'tank_duna' }), false); assert.ok(applyCommand(w, me, { k: 'train', id: t.id, u: 'tank_dynastie' })); same(b, 5);
   const k = at(w, 'kasarna', 0, -100, -60); at(w, 'vyzkum', 0, -120, -60); assert.equal(applyCommand(w, me, { k: 'train', id: k.id, u: 'hacker_dynastie' }), false, 'druhý ne');
 });
+test('Overload sám zničí velitelství asi za 25 sekund, tanky mají proti budovám 70 %', () => {
+  const { b, w, put } = field('dynastie', 'unie'), v = at(w, 'velitelstvi', 1, -60, -60), u = put('elita_dynastie', 0, -60, -84); v.def = { ...v.def, damage: 0 }; applyCommand(w, me, { k: 'attack', ids: [u.id], t: v.id }); let t0 = 0;
+  assert.ok(run(b, 60, () => { if (!t0 && v.hp < v.def.hp) t0 = w.time; return v.hp <= 0; })); const T = w.time - t0; assert.ok(T > 21 && T < 29, 'trvalo ' + T); for (const k of ['tank_unie', 'tank2_unie', 'tank_dynastie', 'tank_duna', 'tank2_duna']) assert.equal(EFFECT[UNITS[k].weapon].budova, 0.7);
+});
 test('hacker obejde skálu, když přes ni na budovu nedosáhne', () => {
   for (const [x, z, a] of [[14, 0, 0], [-14, 0, 4], [0, 112, 5], [-112, 0, 6]]) { // tady se dřív zasekl
     const { b, w, put } = field('dynastie', 'duna'), g = w.path.nearestFree(x + Math.sin((a * Math.PI) / 4) * 20, z + Math.cos((a * Math.PI) / 4) * 20), t = at(w, 'elektrarna', 1, x, z), u = put('hacker_dynastie', 0, g.x, g.z);
@@ -506,7 +510,7 @@ test('výbušný vůz: vybouchne o nepřítele i budovu, rozstřílený slaběji
 });
 test('ničivé zbraně: družice aspoň 3000 do budovy, hlavice slábne od středu, smršť je všude stejná', () => {
   const hit = (f) => { const { b, w } = field(f, 'unie'), g = at(w, 'zbran', 0, 100, 20), T = [0, 10, 20, 30].map((d) => { const v = at(w, 'vyzkum', 1, -60 + d, -90); v.def = { ...v.def, hp: 1e5, radius: 0.1 }; v.hp = 1e5; return v; }); power(w, 0, 60, -20, 3); run(b, 0.2); g.charge = 0; assert.ok(applyCommand(w, me, { k: 'strike', id: g.id, x: -60, z: -90 })); run(b, 16); return T.map((v) => Math.round(1e5 - v.hp)); };
-  const u = hit('unie'), d = hit('dynastie'), s = hit('duna'); console.log(`        ve vzdálenosti 0, 10, 20 a 30 m: družice ${u}, hlavice ${d}, smršť ${s}`); assert.ok(u[0] >= 3000); assert.ok(Math.abs(d[0] - 5000) < 60 && d[1] < d[0] * 0.8 && d[2] < d[1] * 0.7 && d[3] < d[2] * 0.6); assert.ok(Math.abs(s[0] - 3200) < 40 && Math.abs(s[0] - s[2]) < 200 && s[3] === 0);
+  const u = hit('unie'), d = hit('dynastie'), s = hit('duna'); console.log(`        ve vzdálenosti 0, 10, 20 a 30 m: družice ${u}, hlavice ${d}, smršť ${s}`); assert.ok(Math.abs(u[0] - 4100) < 40, 'družice ' + u[0]); assert.ok(Math.abs(d[0] - 5000) < 60 && d[1] < d[0] * 0.8 && d[2] < d[1] * 0.7 && d[3] < d[2] * 0.6); assert.ok(Math.abs(s[0] - 3200) < 40 && Math.abs(s[0] - s[2]) < 200 && s[3] === 0);
 });
 test('sběrač dostane zaplaceno najednou při příjezdu a vraky po 15 s zmizí', () => {
   const { b, w, put, p } = field('unie', 'duna'); at(w, 'zpracovna', 0, 60, 90); p.money = 0; const u = put('sberac_unie', 0, 60, 60), pay = []; u.cargo = u.def.cargo; let last = 0; w.order([u], { k: 'mine', d: w.deposits[0].id }); run(b, 14, () => { if (p.money !== last) { pay.push(p.money - last); last = p.money; } return pay.length > 0 && w.time > 13; }); assert.equal(pay.length, 1, 'platby ' + pay); assert.ok(pay[0] >= 300);
