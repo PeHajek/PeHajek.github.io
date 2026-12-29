@@ -123,4 +123,9 @@ test('chat: všem, spojencům, jednomu; bez podvrhů a zahlcení', () => {
   const old = (p) => p.got.find((m) => m.k === 'chats').l.map((m) => m.t); b.drop(); const b2 = mk('B', 'b'); assert.ok(old(b2).includes('plán') && old(b2).includes('ahoj') && !old(b2).includes('tajné')); assert.ok(!('keys' in b2.got.find((m) => m.k === 'chats').l[0]));
   b2.drop(); a.send({ k: 'chat', t: 'pozdě', to: 1 }); assert.ok(!said(a).includes('pozdě'), 'odpojenému nejde psát'); const x = mk('B', 'cizi'); assert.equal(x.slot, 1); assert.ok(old(x).includes('ahoj') && !old(x).includes('plán'), 'náhradník nečte cizí neveřejné zprávy');
 });
+test('okradený hráč se o ukradeném vozidle dozví, i když u něj nic dalšího nemá', () => { for (let late = 0; late < 10; late++) { // krádež v různých okamžicích vůči přepočtu mlhy
+  const { host, mk, run } = setup(2, { tanks: 1, base: false, fog: true }), a = mk('A', 'a', true), b = mk('B', 'b'); a.send({ k: 'mode', mode: 'duel' }); a.send({ k: 'start' }); run(0.5, [a, b]);
+  const w = host.battle.world, t = w.spawn('tank_unie', 0, 20, -90), u = w.spawn('elita_duna', 1, 24, -90); t.def = { ...t.def, damage: 0.001 }; t.order = { k: 'idle', hold: true }; run(1 + late * 0.05, [a, b]); u.order = { k: 'seize', t: t.id }; a.got.length = b.got.length = 0; run(6, [a, b]);
+  assert.equal(t.owner, 1, 'krádež'); const got = (c) => c.got.filter((m) => m.k === 'snap').flatMap((m) => m.ev || m.e || []).filter((e) => e[0] === 'z').length; assert.equal(got(b), 1, 'zloděj'); assert.equal(got(a), 1, 'okradený, posun ' + late);
+} });
 console.log(`\nSíť: ${ok} testů v pořádku`);

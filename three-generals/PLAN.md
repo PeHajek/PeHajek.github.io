@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.11.0 (budovy frakcí, buldozer, tunel, nejsilnější jednotky, ropné vrty, větší mapa; na web zatím nenahrána, tam je 0.10.1), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.11.0 (budovy frakcí, buldozer, tunel, nejsilnější jednotky, ropné vrty, větší mapa; nahrána na web 29. 12. 2026), větev `three-generals`.
 
 ```
 Etapa 5  [################----]  79 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
