@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.5.2 (čísla skupin, dostřel věží, plynulejší posun; na webu je zatím 0.5.1), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.5.2 (čísla skupin, dostřel věží, plynulejší posun; nahrána na web 29. 12. 2026), větev `three-generals`.
 
 ```
 Etapa 5  [#########-----------]  47 %   (hotová grafika, zbytek etapy čeká na pokyn)
