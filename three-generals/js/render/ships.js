@@ -1,4 +1,4 @@
-// Modely lodí a ponorek. Výška 0 je hladina, příď míří dopředu (+z). Doplní se do seznamu modelů v models.js.
+// Modely lodí (ponorky jsou v subs.js). Výška 0 je hladina, příď míří dopředu (+z). Doplní se do seznamu modelů v models.js.
 import * as THREE from 'three';
 import { Builder, MODELS, LOOK, F, hatch, lamp, grille, antenna } from './models.js';
 
@@ -32,15 +32,6 @@ for (const f of Object.keys(LOOK)) {
     if (f === 'unie') both((s) => h.box(0.08, 0.7, 0.7, s * 0.8, H + 0.35, -2.7, TEAM, { tz: 0.5, sz: -0.2, rz: -s * 0.3 })); if (f === 'dynastie') h.box(1.45, 0.1, 0.12, 0, H + 0.72, 0.28, st.metal); if (f === 'duna') h.box(1.7, 0.08, 1.4, 0, H + 1.0, -2.1, '#d2b48a', { rx: 0.06 }); if (f === 'imperium') both((s) => h.box(0.18, 0.55, 2.4, s * 0.98, H + 0.15, 0.2, st.metal, { rz: s * 0.16 }));
     t.cyl(0.42, 0.34, 0.3, lod ? 6 : 10, 0, 0.12, 0, st.dark); t.box(0.62, 0.4, 0.7, 0, 0.42, -0.02, st.body, { tx: 0.8, tz: 0.8 }); both((s) => t.cyl(0.055, 0.045, 1.2, lod ? 4 : 7, s * 0.13, 0.48, 0.85, st.dark, { axis: 'z' }));
     return { hull: h, turret: t, at: [0, H + 0.02, 1.75], muzzle: [0, 0.5, 1.5], sea: true };
-  };
-  // Ponorka: doutníkový trup, věž s periskopem
-  MODELS['ponorka_' + f] = (lod) => {
-    const h = new Builder(), t = new Builder(), k = f === 'imperium' ? 1.12 : f === 'duna' ? 0.84 : 1, body = f === 'unie' ? '#7b8894' : st.body;
-    h.ball(1, 0, -0.1, 0, body, { x: 0.92 * k, y: 0.72 * k, z: 4.2 * k }); h.box(0.62 * k, 0.14, 5.4 * k, 0, 0.58 * k, -0.1, st.dark, { tz: 0.9 }); h.box(0.7 * k, 1.05, 1.9 * k, 0, 1.0 * k, 0.55, body, { tx: 0.75, tz: 0.82, sz: 0.05 }); h.box(0.56 * k, 0.14, 1.4 * k, 0, 1.0 * k + 0.55, 0.58, TEAM);
-    both((s) => { h.box(1.0, 0.08, 0.5, s * 0.75 * k, 1.0 * k, 0.75, TEAM, { tz: 0.6 }); h.box(1.1, 0.08, 0.6, s * 0.65 * k, 0.05, -3.6 * k, st.dark, { tz: 0.6 }); }); h.box(0.09, 1.3, 0.7, 0, 0.35, -3.7 * k, TEAM, { tz: 0.6, sz: -0.15 });
-    if (lod === 0) { for (let i = 0; i < 7; i++) both((s) => h.box(0.18, 0.05, 0.3, s * 0.2, 0.66 * k, 2.4 * k - i * 0.75, '#1c1d1f', F)); hatch(h, 0, 0.64 * k, 2.2 * k, 0.2); hatch(h, 0, 0.64 * k, -1.4 * k, 0.2); h.cyl(0.04, 0.03, 1.1, 5, 0.12, 1.0 * k + 1.0, 0.2, st.metal); lamp(h, 0, 1.0 * k + 0.3, 1.42 * k, 0.07); both((s) => { for (const y of [-0.1, -0.36]) h.cyl(0.11, 0.11, 0.12, 8, s * 0.26, y, 3.95 * k, '#1c1d1f', { axis: 'z' }); }); if (f === 'dynastie') h.box(0.74, 0.08, 1.6, 0, 1.28, 0.58, st.metal); }
-    t.cyl(0.055, 0.05, 0.9, 6, 0, 0.45, 0, st.metal); t.box(0.14, 0.14, 0.3, 0, 0.92, 0.08, st.dark); t.box(0.1, 0.08, 0.02, 0, 0.92, 0.24, st.glow, F);
-    return { hull: h, turret: t, at: [0, 1.0 * k + 0.5, 0.75], muzzle: [0, -1.6, 3.2], sea: true };
   };
 }
 

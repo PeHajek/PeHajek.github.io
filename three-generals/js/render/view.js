@@ -75,7 +75,7 @@ export class View {
 
   // ---- Převody mezi obrazovkou a mapou ----
   screen(x, y, z) { const v = this.tmp.set(x, y, z).project(this.camera); return { x: (v.x + 1) / 2 * this.size.w, y: (1 - v.y) / 2 * this.size.h, ok: v.z < 1 }; }
-  unitScreen(u) { return this.screen(u.x, u.def.air ? u.view?.y ?? this.units.flightY(u) : this.map.topAt(u.x, u.z) + 1.1, u.z); }
+  unitScreen(u) { return this.screen(u.x, u.def.air ? u.view?.y ?? this.units.flightY(u) : u.def.sub && u.view?.y ? u.view.y + 0.9 : this.map.topAt(u.x, u.z) + 1.1, u.z); }
   ground(mx, my) {
     this.ray.setFromCamera({ x: (mx / this.size.w) * 2 - 1, y: 1 - (my / this.size.h) * 2 }, this.camera); const { origin: o, direction: d } = this.ray.ray;
     if (d.y > -0.02) return null;
@@ -122,7 +122,7 @@ export class View {
     this.base.update(cw ? [...cw.blds.values()] : [], this.camera, dt, state, this.fx, !!cw?.paused);
     if (cw && !cw.paused) for (const u of units) if (u.speed > 2 && u.view.vis && !u.def.air && !u.def.walk && !u.def.sea && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 1.4; this.trail(u); if (Math.random() < 0.6) this.fx.dust(u.x - Math.sin(u.h) * 2, u.z - Math.cos(u.h) * 2); }
     // Lodě: brázda a pěna u přídě, u ponořené ponorky jen slabé bublinky
-    if (cw && !cw.paused) for (const u of units) if (u.def.sea && u.view.vis && u.speed > 1 && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 0.9; this.trail(u); const R = u.def.radius, s = Math.sin(u.h), c = Math.cos(u.h); if (!(u.fl & 4)) for (const q of [-1, 1]) this.fx.spray(u.x + s * R * 1.25 + c * q * R * 0.3, u.z + c * R * 1.25 - s * q * R * 0.3, (c * q + s * 0.3) * u.speed * 0.16, (-s * q + c * 0.3) * u.speed * 0.16, 0.5 + R * 0.16); }
+    if (cw && !cw.paused) for (const u of units) if (u.def.sea && u.view.vis && u.speed > 1 && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 0.9; this.trail(u); const R = u.def.radius, s = Math.sin(u.h), c = Math.cos(u.h); if (u.def.sub) { const p = this.units.model(u.type).at[2]; for (const q of [-1, 1]) this.fx.spray(u.x + s * p, u.z + c * p, (c * q - s * 0.5) * 0.9, (-s * q - c * 0.5) * 0.9, 0.24); } /* pěna za periskopem */ else for (const q of [-1, 1]) this.fx.spray(u.x + s * R * 1.25 + c * q * R * 0.3, u.z + c * R * 1.25 - s * q * R * 0.3, (c * q + s * 0.3) * u.speed * 0.16, (-s * q + c * 0.3) * u.speed * 0.16, 0.5 + R * 0.16); }
     // Sběrač při stavění svařuje: jiskry před radlicí
     if (cw && !cw.paused) for (const u of units) if (u.fl & 32 && u.view.vis && Math.random() < dt * 9) { const x = u.x + Math.sin(u.h) * 3.6 + Math.random() - 0.5, z = u.z + Math.cos(u.h) * 3.6 + Math.random() - 0.5; this.fx.ping(x, this.map.topAt(u.x, u.z) + 1 + Math.random() * 1.6, z); }
     // Místa dopadu a písečné bouře
@@ -157,7 +157,7 @@ export class View {
   // Stopa navazuje na předchozí otisk, takže je souvislá při každé rychlosti
   trail(u) {
     const R = u.def.radius, v = u.view, x = u.x - Math.sin(u.h) * R * 0.7, z = u.z - Math.cos(u.h) * R * 0.7, dx = x - v.tx, dz = z - v.tz, l = Math.hypot(dx, dz);
-    if (l < 0.5) return; if (u.def.sea) { if (l < 7) this.fx.wake((x + v.tx) / 2, (z + v.tz) / 2, Math.atan2(dx, dz), R * (u.fl & 4 ? 0.7 : 1.25), l * 2.6 + 0.8, u.fl & 4 ? 0.35 : 1); } else if (l < 6) this.fx.track((x + v.tx) / 2, (z + v.tz) / 2, Math.atan2(dx, dz), R * 1.75, l + 0.15); v.tx = x; v.tz = z;
+    if (l < 0.5) return; if (u.def.sea) { if (l < 7) this.fx.wake((x + v.tx) / 2, (z + v.tz) / 2, Math.atan2(dx, dz), R * (u.def.sub ? 0.4 : 1.25), l * 2.6 + 0.8, u.def.sub ? (u.fl & 4 ? 0.3 : 0.5) : 1); } else if (l < 6) this.fx.track((x + v.tx) / 2, (z + v.tz) / 2, Math.atan2(dx, dz), R * 1.75, l + 0.15); v.tx = x; v.tz = z;
   }
   // Kvalita obrazu: 'auto' (podle rychlosti počítače), 'nej' (vše naplno), 'uspora'
   setQuality(q) { this.quality = q; this.step = 0; this.slow = 0; this.miss = 0; this.avg = 16; this.locked = false; this.applyStep(); }

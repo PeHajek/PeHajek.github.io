@@ -45,7 +45,7 @@ export class Builder {
   }
   ball(r, x, y, z, color, o = {}) { return this.add(new THREE.SphereGeometry(r, DETAIL ? 8 : 14, DETAIL ? 5 : 9, 0, 6.2832, 0, o.half ? 1.5708 : 3.1416).scale(o.x ?? 1, o.y ?? 1, o.z ?? 1), color, this.mat(x, y, z, o)); }
   mat(x, y, z, o) { return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(o.rx || 0, o.ry || 0, o.rz || 0)), new THREE.Vector3(1, 1, 1)); }
-  // Pohyblivá část: 1 = noha, 2 = kolo, 3 = otáčení kolem svislé osy, 4 a 5 = článek pásu
+  // Pohyblivá část: 1 = noha, 2 = kolo, 3 = otáčení kolem svislé osy, 4 a 5 = článek pásu, 7 = lodní šroub
   moving(rig, fn) { const old = this.rig; this.rig = rig; fn(); this.rig = old; return this; }
   // y0 = výška nad zemí (kvůli blátu), pro letadla velké číslo
   build(y0 = 0) {
@@ -58,6 +58,7 @@ const both = (fn) => { fn(-1); fn(1); };
 
 // ---- Společné drobnosti ----
 export const F = { flat: 1 };
+export const detail = () => DETAIL;
 export const hatch = (b, x, y, z, r = 0.3, c = '#55585e') => { if (DETAIL) { b.cyl(r, r * 0.8, 0.11, 6, x, y + 0.055, z, c); return; } b.cyl(r, r, 0.07, 9, x, y + 0.03, z, c); b.cyl(r * 0.8, r * 0.7, 0.07, 9, x, y + 0.09, z, '#39434f'); b.box(r * 0.7, 0.05, 0.05, x, y + 0.15, z, '#8d9196', F); };
 export const lamp = (b, x, y, z, r = 0.1) => { if (DETAIL) { b.box(r * 2, r * 2, 0.08, x, y, z + 0.05, '#fff3c4', F); return; } b.cyl(r * 1.25, r * 1.25, 0.12, 7, x, y, z, '#26282c', { axis: 'z' }); b.cyl(r, r, 0.03, 7, x, y, z + 0.07, '#fff3c4', { axis: 'z' }); };
 export const grille = (b, x, y, z, w, d, n = 5) => { if (DETAIL) { b.box(w, 0.08, d, x, y, z, '#1c1d1f', F); return; } b.box(w, 0.05, d, x, y, z, '#1c1d1f', F); for (let i = 0; i < n; i++) b.box(w * 0.94, 0.05, (d / n) * 0.42, x, y + 0.045, z + ((i + 0.5) / n - 0.5) * d, '#55585e', { flat: 1, rx: 0.35 }); };
@@ -298,7 +299,7 @@ MODELS.zvlastni_imperium = (lod) => {
 
 export function buildModel(type) {
   const lods = [[0, 0], [0, 0.5], [1, 1], [2, 1]].map(([lod, d]) => { setDetail(d); const m = MODELS[type](lod); return { hull: m.hull.build(m.spin || m.sea ? 50 : 0), turret: m.turret.build(m.spin || m.sea ? 50 : m.at[1]), at: m.at, muzzle: m.muzzle, spin: !!m.spin }; });
-  return { lods, at: lods[0].at, muzzle: lods[0].muzzle, spin: lods[0].spin };
+  return { lods, at: lods[0].at, muzzle: lods[0].muzzle, spin: lods[0].spin, half: ((q) => (q.computeBoundingBox(), [q.boundingBox.max.x, q.boundingBox.max.z]))(lods[2].hull) };
 }
 
 // Materiál, který míchá pevné barvy modelu s barvou hráče.
@@ -316,7 +317,8 @@ export function teamMaterial(kind = 'kov') {
         #endif`)
       .replace('#include <begin_vertex>', `vec3 transformed = position;
         if (aRig.x > 0.5) { float a; vec2 c = aRig.yz;
-          if (aRig.x > 2.5 && aRig.x < 3.5) { a = uTime * aRig.w; vec2 d = position.xz - c; transformed.xz = c + vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a)); }
+          if (aRig.x > 6.5) { a = aAnim * aRig.w + uTime * 1.5; vec2 d = position.xy - c; transformed.xy = c + vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a)); } // lodní šroub
+          else if (aRig.x > 2.5 && aRig.x < 3.5) { a = uTime * aRig.w; vec2 d = position.xz - c; transformed.xz = c + vec2(d.x * cos(a) - d.y * sin(a), d.x * sin(a) + d.y * cos(a)); }
           else if (aRig.x > 4.0 && aRig.x < 5.0) transformed.z += mod(aAnim, fract(aRig.x)) * aRig.y;
           else { a = aRig.x < 1.5 ? sin(aAnim) * aRig.w : aRig.x < 2.5 ? aAnim * aRig.w : mod(aAnim, fract(aRig.x)) * aRig.w; vec2 d = position.yz - c; transformed.yz = c + vec2(d.x * cos(a) - d.y * sin(a), d.y * cos(a) + d.x * sin(a)); } }`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying vec4 vM; varying float vTm; vec4 pT; float pD;')

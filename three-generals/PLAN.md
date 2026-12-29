@@ -4,10 +4,10 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.7.0 (mluvené hlášky, nové zvuky střelby, volba peněz na začátku; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.7.1 (nové ponorky, které plují pod hladinou; na webu je zatím 0.7.0), větev `three-generals`.
 
 ```
-Etapa 5  [##############------]  70 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
+Etapa 5  [##############------]  71 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
 Celá hra [###################-]  96 %
 ```
 
@@ -175,8 +175,9 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 37. Zkoušky moře ve 2 oknech a vyvážení (přání hráčů)
 - [x] 38. Nové zvuky střelby a výbuchů (přání hráčů)
 - [x] 39. Volba peněz na začátku hry (přání hráčů)
+- [x] 40. Nové modely ponorek a plavba pod hladinou (přání hráčů)
 
-Procenta: hotovo 26 z 37 úkolů. Dva úkoly s hudbou se škrtly a dva z přání hráčů přibyly, celkový počet se nezměnil.
+Procenta: hotovo 27 z 38 úkolů. Dva úkoly s hudbou se škrtly, tři z přání hráčů přibyly.
 
 ## Rozhodnutí
 
@@ -218,6 +219,7 @@ Procenta: hotovo 26 z 37 úkolů. Dva úkoly s hudbou se škrtly a dva z přán�
 
 - **Moře:** mapa je ostrov, souš zůstala stejně velká. Lodě mají vlastní hledání cest (`seaPath`), na souš nemohou a tanky nemohou do vody. Střílet na sebe mohou, když mají dostřel.
 - **Přístav** stojí na břehu (kus na souši, kus ve vodě), staví a opravuje lodě. Klávesy: E a L přístav, T a 9 člun, 0 ponorka, L velká loď.
+- **Ponorky** (`js/render/subs.js`) plují celé pod hladinou, kouká jen periskop. Voda nad nimi zprůhlední, takže trup prosvítá. Po výstřelu nebo zásahu se zvednou tak, že vyčnívá vršek věže, úplně se nevynoří nikdy. Kdo je vidí, se nezměnilo.
 - **Lodní protitahy:** velká loď ostřeluje budovy a jednotky z moře, ponorka potápí lodě a přístavy, hlídkový člun najde a potopí ponorky. Ponorku pod hladinou odhalí jen člun, ponorka a přístav. Na velké lodě platí i vrtulníky.
 - **Počítač a lodě:** přístav staví podle obtížnosti od 4 až 9 minut a jen s dost velkou pozemní armádou, na lodě šetří mimo ni. Má nejvýš 3, 6 nebo 9 lodí.
 - **Výuka odložena** (29. 12. 2026): zadavatel ji zatím nechce, úkoly 10 až 13 se nedělají, dokud si o ně neřekne.
