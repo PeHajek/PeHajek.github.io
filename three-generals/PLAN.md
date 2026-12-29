@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.12.0 (druhá úroveň obrany, větší letiště, nový vzhled Unie, nové tanky, Karel; na webu zatím není, tam je 0.11.0), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.12.0 (druhá úroveň obrany, větší letiště, nový vzhled Unie, nové tanky, Karel; nahrána na web 29. 12. 2026), větev `three-generals`.
 
 ```
 Etapa 5  [#################---]  83 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
@@ -304,6 +304,7 @@ Procenta: hotovo 54 z 65 úkolů. Dva úkoly s hudbou se škrtly, z přání hr�
 - Zprávy chatu procházejí počítačem hostitele, technicky zdatný hostitel by se k soukromým zprávám ostatních dostal. Hra mu je neukáže.
 - Výuka a další mapy chybí (zbytek etapy 5).
 - Verze 0.12.0: plynulost v bitvě se 190 jednotkami i posun mapy vyšly stejně jako u 0.11.0 měřené ve stejnou chvíli (kolem 36 snímků/s, počítač byl zároveň vytížený jinými programy). První posun v rozjeté bitvě má u obou verzí asi 20 pomalejších snímků, než si hra ubere rozlišení.
+- Verze 0.12.0 na webu: scénáře jeden, dva, tri, mlha a novinky prošly napoprvé. Scénář `zakladna` jednou selhal u zrušení výroby, protože zkouška nepočítala s jednotkou dokončenou během kliknutí. Ve 40 pokusech zrušilo každé kliknutí právě jednu jednotku, zkouška je opravená.
 - Verze 0.12.0: vyvážení nových tanků, Karla a vylepšené obrany je změřené jen v bitvách počítačů, ne mezi lidmi.
 - Vyvážení a délka bitev jsou změřené s běžnou částkou 3 500. S 10 000 a 20 000 proběhly jen 3 bitvy počítačů, trvaly 5, 8 a 12 minut.
 - Nová grafika je náročnější než stará. Na M1 má v bitvě se 187 jednotkami 60 snímků/s, na slabším Macu ani v Safari měřená není.
