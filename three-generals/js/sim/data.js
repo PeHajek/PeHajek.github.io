@@ -51,16 +51,19 @@ export const EFFECT = {
   torpedo: { pechota: 0, lehke: 0, tezke: 0, vzduch: 0, budova: 0, vez: 0, lod: 1.25, ponorka: 1, pristav: 1 },
   lodnidelo: { pechota: 0.9, lehke: 1, tezke: 0.7, vzduch: 0, budova: 1, vez: 1.2, lod: 1 },
   lodniraketa: { pechota: 0.6, lehke: 1, tezke: 0.9, vzduch: 0, budova: 0.95, vez: 1.15, lod: 1.1 },
+  minomet: { pechota: 1.1, lehke: 1, tezke: 0.65, vzduch: 0, budova: 0.8, vez: 0.8, lod: 0.9 },
 };
 for (const e of Object.values(EFFECT)) { e.ponorka ??= 0; e.pristav ??= e.budova; } // přístav je budova, na kterou platí i torpéda
 // Zbraně, jejichž střela letí za cílem (ostatní míří na místo a dá se jim ujet).
 export const HOMING = new Set(['kulky', 'kulomet', 'raketa', 'protiletadlo', 'strela', 'obranaletadel', 'clunove', 'torpedo', 'lodniraketa']);
 // Zbraně, které zasáhnou víc cílů najednou (poloměr v metrech)
-export const SPLASH = { houfnice: 5, obridelo: 3, lodnidelo: 4.5 };
+export const SPLASH = { houfnice: 5, obridelo: 3, lodnidelo: 4.5, minomet: 6 };
+export const ARC = new Set(['houfnice', 'minomet', 'lodnidelo', 'lodniraketa']); // střely vysokým obloukem
+export const BLOCKED = { kulky: 0.5, kulomet: 0.5, protiletadlo: 0.5, clunove: 0.5 }; // drobné střely vyčerpávají štít méně
 export const effect = (def, target) => (def.weapon ? EFFECT[def.weapon][target.def.armor] : 0);
 
 // Role jednotek v pořadí, v jakém jsou v nabídce výroby.
-export const ROLES = ['strelec', 'raketak', 'dzip', 'tank', 'protiletadlo', 'vrtulnik', 'sberac', 'zvlastni', 'clun', 'ponorka', 'lod'];
+export const ROLES = ['strelec', 'raketak', 'dzip', 'tank', 'protiletadlo', 'vrtulnik', 'sberac', 'zvlastni', 'clun', 'ponorka', 'lod', 'specialista'];
 export const typeOf = (faction, role) => role + '_' + faction;
 
 // Vzdálenosti v herních metrech, rychlosti za sekundu, časy v sekundách.
@@ -180,6 +183,33 @@ Object.assign(UNITS, {
     cost: 1850, time: 26, hp: 1500, speed: 5, accel: 2.6, turn: 0.75, range: 54, damage: 125, reload: 5.4, shell: 40, spread: 1.8, radius: 3.5,
   },
 });
+// Jednotka se schopností (skill). Každý hráč smí mít nejvýš max kusů najednou.
+const SPEC = { from: 'tovarna', needs: 'vyzkum', max: 2, spread: 0, reload: 1, shell: 1, range: 0, damage: 0, turretTurn: 2 };
+Object.assign(UNITS, {
+  specialista_unie: {
+    ...SPEC, name: 'Rušicí vůz', desc: 'Schopnost Výpadek vypne nepřátelská vozidla a věže v okolí. Nemá zbraň a málo vydrží.', skill: 'vypadek', armor: 'lehke', sight: 44,
+    cost: 1100, time: 16, hp: 260, speed: 9.6, accel: 11, turn: 2.6, radius: 1.85,
+  },
+  specialista_dynastie: {
+    ...SPEC, name: 'Velitelský tank', desc: 'Schopnost Bojový povel zrychlí střelbu vlastních jednotek v okolí a ochrání je.', skill: 'povel', armor: 'tezke', weapon: 'granat', sight: 42,
+    cost: 1500, time: 20, hp: 620, speed: 6.6, accel: 7, turn: 1.7, turretTurn: 1.9, range: 28, damage: 56, reload: 2.7, shell: 80, spread: 0.5, radius: 2.15,
+  },
+  specialista_duna: {
+    ...SPEC, name: 'Podzemní vrták', desc: 'Schopnost Podkop převeze pod zemí až 5 pěšáků, třeba za skály nebo za záda soupeře.', skill: 'podkop', armor: 'tezke', sight: 34,
+    cost: 1000, time: 15, hp: 460, speed: 9, accel: 9, turn: 2.2, radius: 1.95,
+  },
+  specialista_imperium: {
+    ...SPEC, name: 'Pojízdná kovárna', desc: 'Schopnost Překování udělá ze tří vraků nový tank.', skill: 'prekovani', armor: 'tezke', sight: 34,
+    cost: 1250, time: 18, hp: 900, speed: 4.4, accel: 4, turn: 1.1, radius: 2.5,
+  },
+});
+// cd = nabíjení (s), r = dosah (m), dur = jak dlouho působí (s), aim = vybírá se místo na mapě
+export const SKILLS = {
+  vypadek: { name: 'Výpadek', desc: 'Na 6 sekund vypne nepřátelská vozidla a věže v okolí. Na pěchotu, lodě a letadla neplatí.', cd: 60, r: 26, dur: 6 },
+  povel: { name: 'Bojový povel', desc: 'Na 10 sekund zrychlí střelbu všem tvým jednotkám v okolí a trochu je ochrání.', cd: 60, r: 24, dur: 10 },
+  podkop: { name: 'Podkop', desc: 'Naloží až 5 pěšáků z okolí a vyjede tam, kam klikneš.', cd: 50, r: 13, max: 5, speed: 15, warn: 2.5, aim: true },
+  prekovani: { name: 'Překování', desc: 'Udělá ze tří vraků v okolí nový tank.', cd: 60, r: 18, dur: 3.5, need: 3 },
+};
 const SUBS = { unie: 'Tichá ponorka', dynastie: 'Útočná ponorka', duna: 'Miniponorka', imperium: 'Těžká ponorka' };
 for (const f of Object.keys(FACTIONS)) {
   for (const role of ROLES) {
@@ -211,9 +241,20 @@ export const BUILDINGS = {
   vyzkum: { name: 'Výzkumné centrum', desc: 'Vylepšuje celou armádu.', cost: 1500, time: 16, hp: 1450, size: 4, power: -30, needs: 'tovarna', tall: 6 },
   zbran: { name: 'Ničivá zbraň', desc: 'Ničivá zbraň.', cost: 5000, time: 45, hp: 2600, size: 5, power: -70, needs: 'vyzkum', tall: 9, max: 1 },
   pristav: { name: 'Přístav', desc: 'Staví a opravuje lodě. Musí stát na břehu moře.', cost: 1000, time: 12, hp: 1900, size: 6, power: -20, tall: 6, sight: 42, coast: true, sonar: 24 },
+  // Zvláštní obrana: každá frakce má jinou (only)
+  stit: { name: 'Štítová věž', desc: 'Kopule zastaví střely, granáty i rakety zvenku, dokud ji nepřetíží. Sama nestřílí.', only: 'unie', cost: 1250, time: 14, hp: 1000, size: 2, power: -50, needs: 'vyzkum', tall: 6, sight: 42,
+    dome: { r: 19, hp: 1500, regen: 40, down: 25 } },
+  minomet: { name: 'Minometná pevnost', desc: 'Střílí přes skály daleko před základnu a zasáhne celou skupinu. Zblízka neumí střílet.', only: 'dynastie', cost: 1500, time: 15, hp: 1500, size: 3, power: -30, needs: 'vyzkum', tall: 4, sight: 44,
+    weapon: 'minomet', arc: true, min: 22, range: 62, damage: 40, salvo: 3, reload: 6.5, shell: 32, spread: 3.2, turretTurn: 1.1 },
+  vysuvna: { name: 'Výsuvná věž', desc: 'Pod pískem ji soupeř nevidí. Vyjede, až když je blízko, a první rána je extra silná.', only: 'duna', cost: 750, time: 9, hp: 900, size: 2, power: -15, needs: 'vyzkum', tall: 3.5, sight: 36,
+    weapon: 'delo', range: 31, damage: 50, reload: 1.3, shell: 110, spread: 0.3, turretTurn: 4, popup: { near: 25, rise: 0.8, sink: 1.6, wait: 6, first: 2.4, air: 15 } },
+  magnet: { name: 'Magnetická věž', desc: 'Přitahuje a brzdí nepřátelská vozidla. Na pěchotu a letadla neplatí.', only: 'imperium', cost: 1200, time: 13, hp: 1600, size: 2, power: -40, needs: 'vyzkum', tall: 7, sight: 42,
+    pull: { r: 28, force: 1.7 } },
 };
-for (const b of Object.values(BUILDINGS)) { b.radius = b.size; b.armor = b.range ? 'vez' : b.coast ? 'pristav' : 'budova'; b.sight = b.sight || 34; } // radius = polovina strany v metrech
+for (const b of Object.values(BUILDINGS)) { b.radius = b.size; b.armor = b.range || b.only ? 'vez' : b.coast ? 'pristav' : 'budova'; b.sight = b.sight || 34; } // radius = polovina strany v metrech
 export const BUILDING_KEYS = Object.keys(BUILDINGS);
+export const buildable = (faction) => BUILDING_KEYS.filter((k) => !BUILDINGS[k].only || BUILDINGS[k].only === faction); // nabídka stavění
+export const defenseOf = (faction) => BUILDING_KEYS.find((k) => BUILDINGS[k].only === faction);
 
 // Vzhled názvů podle frakce: ničivá zbraň má každá jinou, Duna má ve věžích tunely.
 const OWN = {

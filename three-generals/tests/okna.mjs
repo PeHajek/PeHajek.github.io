@@ -1,18 +1,18 @@
 // Automatické testy v prohlížeči Chrome: 1, 2 a 3 okna.
 //   node okna.mjs            všechny scénáře souběžně, místní seznamovací server
-//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri | zakladna | ulozeni | mlha | velitel | sberac | more | hlasky | chat)
+//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri | zakladna | ulozeni | mlha | velitel | sberac | more | hlasky | chat | zvlastni)
 //   node okna.mjs dva verejny   přes skutečný internetový server PeerJS
 import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { mkdirSync } from 'node:fs'; import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core'; import { PeerServer } from 'peer'; import { serve } from './server.mjs';
 
 const me = fileURLToPath(import.meta.url), OUT = fileURLToPath(new URL('./vystup/', import.meta.url)); mkdirSync(OUT, { recursive: true });
-const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103, zakladna: 9104, ulozeni: 9105, mlha: 9106, velitel: 9107, sberac: 9108, more: 9109, hlasky: 9110, chat: 9111 };
+const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103, zakladna: 9104, ulozeni: 9105, mlha: 9106, velitel: 9107, sberac: 9108, more: 9109, hlasky: 9110, chat: 9111, zvlastni: 9112 };
 if (!which) { const codes = await Promise.all(Object.keys(PORTS).map((k) => new Promise((r) => fork(me, [k]).on('exit', r)))); process.exit(codes.some(Boolean) ? 1 : 0); }
 
 const pub = net === 'verejny', web = await serve(), base = `http://localhost:${web.address().port}/three-generals/`;
 if (!pub) await new Promise((r) => PeerServer({ port: PORTS[which], host: '127.0.0.1', path: '/' }, r));
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
-const errors = [], url = (q = {}) => { const p = new URLSearchParams(['zakladna', 'ulozeni', 'mlha', 'velitel', 'sberac', 'more', 'hlasky', 'chat'].includes(which) ? q : { tanky: 5, zaklad: 0, ...q }); // boj se zkouší bez základen
+const errors = [], url = (q = {}) => { const p = new URLSearchParams(['zakladna', 'ulozeni', 'mlha', 'velitel', 'sberac', 'more', 'hlasky', 'chat', 'zvlastni'].includes(which) ? q : { tanky: 5, zaklad: 0, ...q }); // boj se zkouší bez základen
   if (!pub) p.set('signal', 'localhost:' + PORTS[which]); return base + '?' + p; };
 async function open(name, q, prep) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); await prep?.(p);
@@ -261,6 +261,37 @@ const S = {
     });
     await step('když vybraný hráč vypadne, zpráva nejde sama všem', async () => { await a.keyboard.press('Enter'); await a.click('#chat [data-komu="2"]'); await a.keyboard.type('Jen pro Samuela'); await c.ctx.close(); await a.waitForFunction(() => tg.locked === 'drop', null, { timeout: 15000 }); await a.click('#pockat'); await a.focus('#chat-text'); await a.keyboard.press('Enter'); await a.waitForTimeout(500); assert.ok(!(await text(b)).includes('Samuela')); assert.match(await text(a), /příjemce už tu není/); await a.keyboard.press('Enter'); await sees(b, 'Petr: Jen pro Samuela'); });
     await step('ve hře jednoho hráče chat není', async () => { const s = await open('Sam'); await s.click('#hraci1'); await s.waitForSelector('#start'); assert.ok(await s.isHidden('#chat')); await s.click('#start'); await playing(s); await s.keyboard.press('Enter'); assert.ok(await s.isHidden('#chat')); await s.ctx.close(); });
+  },
+  // Zvláštní obrana a jednotky se schopností: Unie proti Duně, dvě okna
+  async zvlastni() {
+    const a = await open('Petr'), code = await createRoom(a, 2), b = await open('Filip', { room: code }); await b.click('#pripojit'); await b.waitForSelector('.lobby', { timeout: 20000 }); await a.click('[data-mode=duel]'); await b.click('[data-slot="1"] button[title="Duna"]'); await a.waitForFunction(() => tg.client.room.slots[1].faction === 'duna'); await a.click('#start'); await Promise.all([a, b].map(playing));
+    await a.evaluate(async () => { const { BUILDINGS } = await import('./js/sim/data.js'); const w = tg.server.host.battle.world; window.put = (k, o, x, z) => { const q = tg.view.map, s = BUILDINGS[k].size, c = { x, z, i: Math.round((x + 120) / 2 - s / 2), j: Math.round((z + 120) / 2 - s / 2) }; void q; return w.addBuilding(k, o, c, true).id; }; });
+    const W = (f, x) => a.evaluate(`(() => { const w = tg.server.host.battle.world, x = ${JSON.stringify(x ?? null)}; return (${f})(w, x); })()`), home = (p) => p.evaluate(() => { const h = tg.input.ownBlds(['velitelstvi'])[0]; return [h.x, h.z]; }), toast = (p, t) => p.waitForFunction((t) => document.body.innerText.includes(t), t, { timeout: 6000 }), look = async (p, id) => { await p.evaluate((id) => { const u = tg.client.world.units.get(id); tg.view.look(u.x, u.z); }, id); await p.waitForTimeout(900); return p.evaluate((id) => { const s = tg.view.unitScreen(tg.client.world.units.get(id)); return [s.x, s.y]; }, id); };
+    const A = await home(a), B = await home(b), sx = Math.sign(-A[0]), sz = Math.sign(-A[1]); let t, r, d;
+    await step('zvláštní obrana chce výzkumné centrum, pak ji klávesa K postaví', async () => {
+      await rich(a, 40000); await a.waitForFunction(() => tg.input.purse.m > 30000); await a.keyboard.press('e'); await a.waitForSelector('text=Štítová věž'); await a.keyboard.press('k'); await toast(a, 'výzkumné centrum'); await a.keyboard.press('Escape');
+      await W(`(w, x) => { put('vyzkum', 0, x[0], x[1]); put('elektrarna', 0, x[0] - ${sx} * 2, x[1] - ${sz} * 14 + 0.01); put('tovarna', 0, x[2], x[3]); }`, [A[0] + sx * 20, A[1], A[0] + sx * 22, A[1] + sz * 22]); await done(a, 'vyzkum'); await a.screenshot({ path: OUT + 'zvlastni-zakladna.png' }); await build(a, 'stit', 'K', 0, sz * 18); await hurry(a); await done(a, 'stit'); await a.waitForFunction(() => tg.input.ownBlds(['stit'])[0].st > 90, null, { timeout: 8000 }); await a.waitForTimeout(700); assert.ok(await a.evaluate(() => tg.view.fields.list.length === 1 && tg.view.fields.mesh[0].visible), 'kopule je vidět'); await a.screenshot({ path: OUT + 'zvlastni-stit.png' });
+    });
+    await step('jednotku se schopností vyrobí klávesa K, nejvýš dvě', async () => {
+      await a.keyboard.press('t'); await a.waitForSelector('[data-unit=specialista]'); await a.screenshot({ path: OUT + 'zvlastni-nabidka.png' }); for (let i = 0; i < 2; i++) { await a.keyboard.press('k'); await a.waitForFunction((n) => Object.values(tg.input.purse.b).reduce((s, q) => s + (q.q?.length || 0), 0) >= n, i + 1); } await a.keyboard.press('k'); await toast(a, 'víc než 2 najednou'); await a.keyboard.press('Escape');
+      for (let i = 0; i < 20 && (await W(`(w) => w.list.filter((u) => u.def.skill === 'vypadek').length`)) < 2; i++) { await W(`(w) => { for (const q of w.blds) for (const x of q.queue) x.t = 999; }`); await a.waitForTimeout(700); } r = await W(`(w) => w.list.find((u) => u.def.skill === 'vypadek').id`); assert.ok(r);
+    });
+    await step('výpadek klávesou J: soupeřův tank stojí, oba to vidí, pak se nabíjí', async () => {
+      const p = await W(`(w, x) => { const u = w.units.get(x[0]), q = w.path.nearestFree(x[1], x[2]); u.x = q.x; u.z = q.z; u.path = null; u.order = { k: 'idle', hold: true }; return [q.x, q.z]; }`, [r, A[0] + sx * 34, A[1] + sz * 34]); t = await spawn(a, 'tank_duna', 1, p[0] + sx * 9, p[1] + sz * 9); await W(`(w, x) => { const u = w.units.get(x); u.def = { ...u.def, damage: 0.01 }; }`, t);
+      await a.waitForTimeout(700); const c = await look(a, r); await a.mouse.click(...c); assert.deepEqual(await a.evaluate(() => [...tg.input.sel]), [r]); await a.waitForSelector('button:has-text("Výpadek")'); await a.keyboard.press('j'); await a.waitForFunction((id) => tg.client.world.units.get(id)?.fl & 64, t, { timeout: 3000 }); await a.waitForTimeout(250); await a.screenshot({ path: OUT + 'zvlastni-vypadek.png' }); await toast(b, 'Výpadek!'); await b.waitForFunction((id) => tg.client.world.units.get(id)?.fl & 64, t);
+      await a.waitForFunction(() => /Výpadek \d+ s/.test(document.body.innerText)); await a.keyboard.press('j'); await toast(a, 'znovu za'); await a.waitForFunction((id) => !(tg.client.world.units.get(id)?.fl & 64), t, { timeout: 9000 }); await a.keyboard.press('Escape');
+    });
+    await step('podkop: klávesa J a klik, soupeř vrták nevidí, ale země se mu třese', async () => {
+      d = await spawn(a, 'specialista_duna', 1, B[0] + Math.sign(-B[0]) * 24, B[1] + Math.sign(-B[1]) * 6); const men = []; for (let i = 0; i < 6; i++) men.push(await spawn(a, 'strelec_duna', 1, B[0] + Math.sign(-B[0]) * (22 + i), B[1] + Math.sign(-B[1]) * 11)); await b.waitForFunction((id) => tg.client.world.units.has(id), d); const c = await look(b, d); await b.mouse.click(...c); assert.deepEqual(await b.evaluate(() => [...tg.input.sel]), [d]);
+      await b.keyboard.press('j'); assert.equal(await b.evaluate(() => tg.input.mode), 'skill'); const g = [A[0] + sx * 34, A[1] + sz * 8]; await b.evaluate(([x, z]) => tg.view.look(x, z), g); await b.waitForTimeout(900); await b.mouse.click(...(await at(b, ...g))); await b.waitForFunction((id) => tg.client.world.units.get(id)?.fl & 512, d, { timeout: 4000 }); assert.equal(await b.evaluate((id) => tg.client.world.me[1].sk[id][1], d), 5, 'veze pět pěšáků');
+      await W(`(w, x) => { const u = w.units.get(x); u.dig.v *= 6; u.dig.at = Math.min(u.dig.at, w.time + 5); }`, d); assert.ok(!(await a.evaluate((id) => tg.client.world.units.has(id), d)), 'soupeř ho nevidí'); await toast(a, 'Země se třese'); await a.screenshot({ path: OUT + 'zvlastni-otres.png' }); await a.waitForFunction((id) => tg.client.world.units.has(id), d, { timeout: 9000 }); await b.waitForTimeout(500); await b.screenshot({ path: OUT + 'zvlastni-podkop.png' }); assert.equal(await W(`(w, x) => x.filter((id) => w.units.has(id)).length`, men), 6);
+    });
+    await step('výsuvná věž: soupeř ji nevidí, dokud nevyjede', async () => {
+      await W(`(w) => { for (const u of [...w.list]) { w.units.delete(u.id); } w.list.length = 0; }`); const k = await W(`(w, x) => { put('elektrarna', 1, x[2], x[3]); return put('vysuvna', 1, x[0], x[1]); }`, [B[0] + Math.sign(-B[0]) * 30, B[1] + Math.sign(-B[1]) * 30, B[0], B[1] + Math.sign(-B[1]) * 18]); await b.waitForFunction((id) => tg.client.world.blds.has(id), k); const s = await spawn(a, 'dzip_unie', 0, B[0] + Math.sign(-B[0]) * 50, B[1] + Math.sign(-B[1]) * 50); await W(`(w, x) => { const u = w.units.get(x); u.hp = 9999; }`, s); await a.waitForTimeout(1500);
+      assert.ok(!(await a.evaluate((id) => tg.client.world.blds.has(id), k)), 'zatím skrytá'); assert.equal(await b.evaluate((id) => tg.client.world.blds.get(id).st, k), 0); await b.evaluate(([x, z]) => tg.view.look(x, z), [B[0] + Math.sign(-B[0]) * 30, B[1] + Math.sign(-B[1]) * 30]); await b.waitForTimeout(700); await b.screenshot({ path: OUT + 'zvlastni-skryta.png' });
+      await W(`(w, x) => { const u = w.units.get(x[0]); u.x = x[1]; u.z = x[2]; }`, [s, B[0] + Math.sign(-B[0]) * 42, B[1] + Math.sign(-B[1]) * 42]); await a.waitForFunction((id) => tg.client.world.blds.get(id)?.st > 0, k, { timeout: 5000 }); await b.waitForTimeout(1200); await b.screenshot({ path: OUT + 'zvlastni-vysunuta.png' });
+    });
+    await step('po bitvě s novými věcmi je stav u obou stejný', async () => { await W(`(w) => { const u = w.spawn('specialista_unie', 0, ${A[0]} + ${sx} * 30, ${A[1]} + ${sz} * 30); u.order = { k: 'idle', hold: true }; }`); await a.waitForTimeout(600); await compare(a, b, 1); });
   },
 };
 await S[which](); await step('bez chyb v konzoli', async () => assert.deepEqual(errors.filter((e) => !/Failed to load resource|Could not connect to peer/.test(e)), []));

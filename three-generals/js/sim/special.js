@@ -1,0 +1,104 @@
+// Zvláštní obranné stavby a schopnosti zvláštních jednotek. Funkce pracují nad světem (World).
+import { BLOCKED, SKILLS, UNITS, typeOf } from './data.js';
+
+const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const vehicle = (u) => !u.def.air && !u.def.sea && !u.def.walk;
+const guard = (b) => !!(b.def.range || b.def.dome || b.def.pull); // věž nebo jiná obrana
+export const stunned = (w, u) => u.stun > w.time;
+const powered = (w, b) => w.player(b.owner).ratio >= 1 && !stunned(w, b);
+
+export function stepSpecial(w, dt) {
+  w.domes.length = 0;
+  for (const b of w.blds) if (b.prog >= 1) { if (b.def.dome) stepDome(w, b, dt); else if (b.def.pull) stepMagnet(w, b, dt); else if (b.def.popup) spot(w, b); }
+  for (const u of w.list.filter((q) => q.under || q.cast)) if (u.under) stepDig(w, u, dt); else stepForge(w, u);
+}
+
+// ---- Štítová věž: kopule zastaví střely zvenku, dokud má sílu ----
+function stepDome(w, b, dt) {
+  const K = b.def.dome, on = powered(w, b); b.quiet += dt;
+  if (b.down > 0) { if (on && (b.down -= dt) <= 0) { b.down = 0; b.sh = K.hp * 0.3; } } else if (on && b.quiet > 4) b.sh = Math.min(K.hp, b.sh + K.regen * dt);
+  if (on && !b.down) w.domes.push(b);
+}
+const inside = (b, x, z) => Math.hypot(x - b.x, z - b.z) < b.def.dome.r;
+function absorb(w, b, x, z, dmg) {
+  const a = Math.atan2(x - b.x, z - b.z), r = b.def.dome.r; b.quiet = 0; b.sh -= dmg; const off = b.sh <= 0; if (off) { b.sh = 0; b.down = b.def.dome.down; w.domes.splice(w.domes.indexOf(b), 1); }
+  w.events.push({ e: 'dome', id: b.id, x: b.x + Math.sin(a) * r * 0.95, z: b.z + Math.cos(a) * r * 0.95, off: off ? 1 : 0 }); return true;
+}
+// Zastavila střelu cizí kopule? Kdo je uvnitř, střílí normálně.
+export function blocked(w, s) {
+  if (s.sx === undefined || s.w === 'torpedo') return false;
+  const k = clamp((w.time - s.t0) / Math.max(0.01, s.at - s.t0), 0, 1), t = s.to ? w.units.get(s.to) : null, ex = t ? t.x : s.x, ez = t ? t.z : s.z, x = s.sx + (ex - s.sx) * k, z = s.sz + (ez - s.sz) * k;
+  // Střela obloukem kopuli přeletí, když míří až za ni.
+  const b = w.domes.find((q) => q.team !== s.team && inside(q, x, z) && !inside(q, s.sx, s.sz) && (!s.arc || inside(q, ex, ez)));
+  return !!b && absorb(w, b, s.sx, s.sz, s.dmg * (BLOCKED[s.w] ?? 1));
+}
+// Bomby a granáty velitele kopule zastaví, ničivou zbraň ne.
+export function blockedBlast(w, o) { const b = !o.big && w.domes.find((q) => q.team !== o.team && inside(q, o.x, o.z)); return !!b && absorb(w, b, o.x, o.z, o.dmg); }
+
+// ---- Magnetická věž: brzdí a přitahuje cizí vozidla ----
+function stepMagnet(w, b, dt) {
+  if (!powered(w, b)) return; const P = b.def.pull;
+  w.near(b.x, b.z, P.r, (u) => {
+    if (u.team === b.team || !vehicle(u)) return; const d = D(u, b); if (d > P.r) return; u.pull = w.time + 0.12;
+    if (d > b.def.radius + u.def.radius + 2) { const k = (P.force * (1 - (d / P.r) * 0.4) * dt) / d; w.shift(u, (b.x - u.x) * k, (b.z - u.z) * k); }
+  });
+}
+
+// ---- Výsuvná věž: pod pískem ji nikdo nevidí, vyjede až na blízkého nepřítele ----
+// Vrací true, když je venku a může střílet.
+export function popup(w, b, dt) {
+  const P = b.def.popup, t = b.target && w.units.get(b.target), off = !powered(w, b); b.quiet = t ? 0 : b.quiet + dt;
+  if (!off) { if (t || w.bare.has(b.team)) b.up = Math.min(1, b.up + dt / P.rise); else if (b.quiet > P.wait) b.up = Math.max(0, b.up - dt / P.sink); }
+  b.hid = b.up > 0 ? 0 : 1; if (b.hid) b.amb = 1; return b.up >= 1;
+}
+// Zahrabanou věž odhalí letecký průzkum a letadla, která jsou přímo nad ní.
+function spot(w, b) {
+  if (w.tick % 10) return; if (!b.hid) { b.found = null; return; } const S = new Set(); for (const e of w.eyes) if (e.team !== b.team && D(e, b) < e.r) S.add(e.team);
+  w.near(b.x, b.z, b.def.popup.air, (u) => { if (u.team !== b.team && u.def.air && D(u, b) < b.def.popup.air) S.add(u.team); }); b.found = [...S].sort();
+}
+
+// ---- Schopnosti jednotek ----
+const report = (w, u, key) => w.events.push({ e: 'skill', key, id: u.id, owner: u.owner, team: u.team, x: u.x, z: u.z });
+export function useSkill(w, u, x, z) {
+  const key = u.def.skill, S = SKILLS[key]; if (!S || u.ready > w.time || u.under || u.cast || stunned(w, u)) return false;
+  if (!DO[key](w, u, S, x, z)) return false; u.ready = w.time + S.cd; return true;
+}
+const DO = {
+  // Výpadek: vypne vozidla a věže, na pěchotu, lodě a letadla neplatí
+  vypadek(w, u, S) {
+    for (const t of w.units.values()) if (t.team !== u.team && !t.under && (t.b ? t.prog >= 1 && guard(t) : vehicle(t)) && D(t, u) < S.r + (t.b ? t.def.radius : 0)) t.stun = w.time + S.dur;
+    report(w, u, 'vypadek'); return true;
+  },
+  povel(w, u, S) { for (const t of w.list) if (t.owner === u.owner && t.def.damage && !t.under && D(t, u) < S.r) t.rage = w.time + S.dur; report(w, u, 'povel'); return true; },
+  // Podkop: vezme pěšáky v okolí a pojede pod zemí rovně k cíli
+  podkop(w, u, S, x, z) {
+    const p = w.path.nearestFree(x, z), far = D(p, u); if (Math.hypot(p.x - x, p.z - z) > 9 || far < 12) return false;
+    const crew = w.list.filter((q) => q.owner === u.owner && q.def.walk && D(q, u) < S.r).sort((a, b) => D(a, u) - D(b, u) || a.id - b.id).slice(0, S.max);
+    for (const q of crew) { w.units.delete(q.id); w.list.splice(w.list.indexOf(q), 1); w.events.push({ e: 'dig', x: q.x, z: q.z, team: q.team }); }
+    const t = Math.max(1.5, far / S.speed); Object.assign(u, { load: crew, under: 1, path: null, v: 0, vx: 0, vz: 0, order: { k: 'idle', hold: true }, dig: { x: p.x, z: p.z, v: far / t, at: w.time + t + S.warn } });
+    w.events.push({ e: 'dig', x: u.x, z: u.z, team: u.team }); report(w, u, 'podkop'); return true;
+  },
+  // Překování: tři nejbližší vraky
+  prekovani(w, u, S) {
+    if (w.count(u.owner) >= w.player(u.owner).cap) return false; const l = w.wrecks.filter((q) => !q.used && D(q, u) < S.r).sort((a, b) => D(a, u) - D(b, u) || a.id - b.id).slice(0, S.need); if (l.length < S.need) return false;
+    for (const q of l) q.used = 1; u.cast = { at: w.time + S.dur, ids: l.map((q) => q.id) }; u.path = null; u.order = { k: 'idle', hold: true }; report(w, u, 'prekovani'); return true;
+  },
+};
+function stepDig(w, u, dt) {
+  const g = u.dig, d = D(g, u), k = Math.min(d, g.v * dt); if (d > 0.01) { u.h = u.th = Math.atan2(g.x - u.x, g.z - u.z); u.x += Math.sin(u.h) * k; u.z += Math.cos(u.h) * k; }
+  if (w.tick % 4 === 0) w.events.push({ e: 'mole', x: u.x, z: u.z, team: u.team, k: d < 0.5 ? 1 : 0 }); // prach, před výjezdem otřesy
+  if (w.time < g.at) return;
+  const out = (o, x, z) => { const p = w.path.nearestFree(x, z); Object.assign(o, { x: p.x, z: p.z, lx: p.x, lz: p.z, v: 0, path: null, target: 0, order: { k: 'idle' }, anchor: { x: p.x, z: p.z } }); w.events.push({ e: 'dig', x: o.x, z: o.z, team: o.team }); };
+  out(u, g.x, g.z); u.under = 0; u.dig = null; u.load.forEach((q, i) => { const a = u.h + (i - (u.load.length - 1) / 2) * 0.75; out(q, u.x + Math.sin(a) * 4.5, u.z + Math.cos(a) * 4.5); q.h = q.th = a; w.units.set(q.id, q); w.list.push(q); }); u.load = [];
+}
+function stepForge(w, u) {
+  if (w.time < u.cast.at) return; const S = new Set(u.cast.ids), l = w.wrecks.filter((q) => S.has(q.id)); u.cast = null; w.wrecks = w.wrecks.filter((q) => !S.has(q.id));
+  const x = l.length ? l.reduce((a, q) => a + q.x, 0) / l.length : u.x, z = l.length ? l.reduce((a, q) => a + q.z, 0) / l.length : u.z, t = w.spawn(typeOf(w.player(u.owner).faction, 'tank'), u.owner, x, z, u.h); w.player(u.owner).made++;
+  w.events.push({ e: 'forge', owner: u.owner, team: u.team, x: t.x, z: t.z, ids: [...S] });
+}
+// Kolik kusů jednotky hráč má, i s těmi ve výrobě
+export const owned = (w, owner, type) => w.list.filter((u) => u.owner === owner && u.type === type).length + w.blds.reduce((n, b) => n + (b.owner === owner ? b.queue.filter((q) => q.type === type).length : 0), 0);
+export const FRESH = { stun: 0, pull: 0, rage: 0, ready: 0, under: 0, dig: null, cast: null, load: [] }; // výchozí hodnoty jednotky
+export const freshBuilding = (def) => ({ stun: 0, quiet: 0, sh: def.dome ? def.dome.hp : 0, down: 0, up: 0, amb: 0, hid: 0, found: null });
+export const loadDefs = (u) => { u.load = (u.load || []).map((q) => ({ ...q, def: UNITS[q.type] })); return u; };

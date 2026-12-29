@@ -1,6 +1,7 @@
 // Vlastnosti frakcí, zkušenosti jednotek, schopnosti velitele a ničivé zbraně. Funkce pracují nad světem (World).
 import { EFFECT, LEVELS, RANKS, POWERS, SUPER, UNITS, powersOf, typeOf, hasTunnel } from './data.js';
 import { edge } from './place.js';
+import { blockedBlast } from './special.js';
 
 const TICK = 10; // kroků mezi přepočty vlastností (0,5 s)
 const DIVE = 4; // za jak dlouho po výstřelu nebo zásahu se ponorka znovu ponoří
@@ -32,7 +33,7 @@ export function stepTraits(w, dt) {
     else if (f === 'dynastie' && u.def.damage) { let n = 0; w.near(u.x, u.z, 14, (q) => { if (q.owner === u.owner && q.def.damage && D(q, u) < 14) n++; }); u.horde = n >= HORDE ? 1 : 0; } else if (f === 'duna') {
       u.home = w.blds.some((b) => b.owner === u.owner && edge(b, u.x, u.z) < 26) ? 1 : 0;
       if (u.def.damage && !u.def.sea && u.calm >= HIDE && u.rest >= HIDE) u.hid = 1;
-      if (!u.def.air) scrap(w, u);
+      if (!u.def.air && !u.under) scrap(w, u);
     }
     // Přístav opravuje lodě, které u něj kotví a nebojují.
     if (u.def.sea && u.rest > 3 && u.hp < u.def.hp && w.blds.some((b) => b.kind === 'pristav' && b.team === u.team && b.prog >= 1 && edge(b, u.x, u.z) < 16)) heal += 0.03;
@@ -103,7 +104,7 @@ export function stepBlasts(w) {
   }
   w.strikes = w.strikes.filter((s) => !s.done);
   if (!w.blasts.length) return; const due = w.blasts.filter((b) => b.at <= w.time); if (!due.length) return; w.blasts = w.blasts.filter((b) => b.at > w.time);
-  for (const b of due) { w.events.push({ e: 'blast', x: b.x, z: b.z, r: b.r, k: b.k, big: b.big ? 1 : 0 }); splash(w, b, b.x, b.z, b.r, b.dmg, 'vybuch', b.soft); }
+  for (const b of due) { if (w.domes.length && blockedBlast(w, b)) continue; w.events.push({ e: 'blast', x: b.x, z: b.z, r: b.r, k: b.k, big: b.big ? 1 : 0 }); splash(w, b, b.x, b.z, b.r, b.dmg, 'vybuch', b.soft); }
 }
 // Výbuch zasáhne všechny nepřátele v okruhu, na kraji slaběji. soft = násobek proti jednotkám
 export function splash(w, by, x, z, r, dmg, weapon, soft = 1) {

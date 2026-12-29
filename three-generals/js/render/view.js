@@ -4,13 +4,15 @@ import { HALF, WATER_Y, createMap } from '../sim/map.js';
 import { buildTerrain } from './terrain.js';
 import { UnitsView } from './units.js';
 import { Effects } from './effects.js';
+import { Fields } from './fields.js';
 import { BuildingsView } from './buildings.js';
-import { BUILDINGS, BUILDING_KEYS, UNITS, ALTITUDE } from '../sim/data.js';
+import { BUILDINGS, BUILDING_KEYS, UNITS, ALTITUDE, buildable } from '../sim/data.js';
 import { WEAPONS, BLASTS, POWER_KEYS, unpackWreck } from '../net/snapshot.js';
 import { cellAt } from '../sim/fog.js';
 import { updateFog, shared } from './warfog.js';
 import { bakeTextures, tex } from './textures.js';
 import { Post } from './post.js';
+import { prepare } from './models.js';
 import { buildSky, bakeEnvironment, SUN } from './sky.js';
 
 // Měkký okraj stínu: čtyři vzorky s jedním otočením místo pěti samostatně počítaných (na M1 znatelně levnější, vypadá stejně)
@@ -45,7 +47,7 @@ export class View {
     if (this.mapId === id) return; this.mapId = id; this.map = createMap(id);
     if (this.world) this.scene.remove(this.world);
     this.world = new THREE.Group(); this.scene.add(this.world); this.land = buildTerrain(this.map); this.world.add(this.land);
-    this.units = new UnitsView(this.world, this.map, this.over); this.base = new BuildingsView(this.world, this.map, this.units); this.fx = new Effects(this.world, this.map.topAt, (x, z) => this.map.heightAt(x, z) < WATER_Y - 0.1); if (this.ray) this.applyStep();
+    this.units = new UnitsView(this.world, this.map, this.over); this.base = new BuildingsView(this.world, this.map, this.units); this.fx = new Effects(this.world, this.map.topAt, (x, z) => this.map.heightAt(x, z) < WATER_Y - 0.1); this.fields = new Fields(this.world, this.fx, this.map.topAt); if (this.ray) this.applyStep();
   }
   resize() {
     const w = innerWidth, h = innerHeight; this.size = { w, h };
@@ -109,18 +111,19 @@ export class View {
   mark(x, z, color) { const m = this.marks[this.markI++ % 10]; m.position.set(x, this.map.topAt(x, z) + 0.3, z); m.material.color.set(color); m.t = 0; m.visible = true; }
 
   // ---- Snímek ----
-  reset(players) { this.units.setPlayers(players); this.base.setPlayers(players); this.base.setRubble([]); this.base.setGhost('', '', null); this.base.setFlag(null); this.setReach([]); this.base.ores(new Map()); this.fx.clear(); this.wreckN = -1; this.units.setWrecks([]); this.warm = players.filter((p) => p.faction).flatMap((p) => [...Object.keys(UNITS).filter((t) => t.endsWith('_' + p.faction)).map((t) => () => this.units.model(t)), ...BUILDING_KEYS.map((k) => () => this.base.set(p.faction, k))]); }
+  reset(players) { this.units.setPlayers(players); this.base.setPlayers(players); this.base.setRubble([]); this.base.setGhost('', '', null); this.base.setFlag(null); this.setReach([]); this.base.ores(new Map()); this.fx.clear(); this.fields.clear(); this.teams = Object.fromEntries(players.map((p) => [p.slot, p.team])); this.wreckN = -1; this.units.setWrecks([]); this.warm = players.filter((p) => p.faction).flatMap((p) => [...Object.keys(UNITS).filter((t) => t.endsWith('_' + p.faction)).map((t) => () => { if (!this.units.models[t] && !prepare(t)) return true; this.units.model(t); }), ...buildable(p.faction).map((k) => () => this.base.set(p.faction, k))]); }
   frame(dt, units, state, cw) {
-    this.placeCamera(dt); const w0 = performance.now(); while (this.warm?.length && performance.now() - w0 < 5) this.warm.shift()(); // modely se chystají postupně dopředu
+    this.placeCamera(dt); const w0 = performance.now(); while (this.warm?.length && performance.now() - w0 < 5) if (this.warm[0]() !== true) this.warm.shift(); // modely se chystají postupně dopředu
     if (cw) {
       for (const e of cw.takeEvents()) this.event(e, cw);
       if (cw.wrecks.length !== this.wreckN || cw.version !== this.wreckV) { this.wreckN = cw.wrecks.length; this.wreckV = cw.version; this.units.setWrecks(cw.wrecks); }
       this.base.setRubble(cw.rubble); this.base.ores(cw.deposits);
     }
-    updateFog(cw?.fog || null, dt); this.fx.lit = cw?.fog ? (x, z) => cw.fog.now[cellAt(x, z)] === 1 : null;
+    updateFog(cw?.fog || null, dt); this.fx.noise = (...a) => this.noise(...a); this.fx.lit = cw?.fog ? (x, z) => cw.fog.now[cellAt(x, z)] === 1 : null;
     this.units.update(units, this.camera, dt, state, this.size);
     this.base.update(cw ? [...cw.blds.values()] : [], this.camera, dt, state, this.fx, !!cw?.paused);
-    if (cw && !cw.paused) for (const u of units) if (u.speed > 2 && u.view.vis && !u.def.air && !u.def.walk && !u.def.sea && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 1.4; this.trail(u); if (Math.random() < 0.6) this.fx.dust(u.x - Math.sin(u.h) * 2, u.z - Math.cos(u.h) * 2); }
+    if (cw && !cw.paused) for (const u of units) if (u.speed > 2 && u.view.vis && !u.def.air && !u.def.walk && !u.def.sea && !(u.fl & 512) && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 1.4; this.trail(u); if (Math.random() < 0.6) this.fx.dust(u.x - Math.sin(u.h) * 2, u.z - Math.cos(u.h) * 2); }
+    if (cw) { this.fields.update([...cw.blds.values()], units, dt, this.teams || {}, cw.paused); this.fx.domes = this.fields.list; if (!cw.paused && units.some((u) => u.fl & 128 && u.view?.vis)) this.noise('magnet', this.focus.x, this.focus.z, 0.5); }
     // Lodě: brázda a pěna u přídě, u ponořené ponorky jen slabé bublinky
     if (cw && !cw.paused) for (const u of units) if (u.def.sea && u.view.vis && u.speed > 1 && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 0.9; this.trail(u); const R = u.def.radius, s = Math.sin(u.h), c = Math.cos(u.h); if (u.def.sub) { const p = this.units.model(u.type).at[2]; for (const q of [-1, 1]) this.fx.spray(u.x + s * p, u.z + c * p, (c * q - s * 0.5) * 0.9, (-s * q - c * 0.5) * 0.9, 0.24); } /* pěna za periskopem */ else for (const q of [-1, 1]) this.fx.spray(u.x + s * R * 1.25 + c * q * R * 0.3, u.z + c * R * 1.25 - s * q * R * 0.3, (c * q + s * 0.3) * u.speed * 0.16, (-s * q + c * 0.3) * u.speed * 0.16, 0.5 + R * 0.16); }
     // Sběrač při stavění svařuje: jiskry před radlicí
@@ -137,12 +140,16 @@ export class View {
     if (e[0] === 's') {
       const u = cw.units.get(e[1]) || cw.blds.get(e[1]), p = u?.view?.m.lengthSq() ? u.view.m.clone() : new THREE.Vector3(e[2] / 10, this.map.topAt(e[2] / 10, e[3] / 10) + 1.8, e[3] / 10);
       const x = e[4] / 10, z = e[5] / 10, d = Math.hypot(x - p.x, z - p.z) || 1, t = cw.units.get(e[8]); if (u?.view) u.view.kick = 1;
-      if (u?.def.sub) this.fx.splash(p.x, p.z, 0.6); else this.fx.muzzle(p, (x - p.x) / d, (z - p.z) / d, u?.def.walk || u?.def.role === 'dzip' ? -1 : ['tank_dynastie', 'zvlastni_dynastie', 'zvlastni_imperium', 'lod_dynastie', 'lod_imperium'].includes(u?.type) ? 1 : 0); this.noise(u?.def.weapon || 'granat', p.x, p.z); this.fx.shell(p, x, z, e[6] / 1000, { kind: u?.def.weapon, to: t, y: e[7] ? this.airY(t, x, z) : undefined });
+      if (u?.def.sub) this.fx.splash(p.x, p.z, 0.6); else this.fx.muzzle(p, (x - p.x) / d, (z - p.z) / d, u?.def.walk || u?.def.role === 'dzip' ? -1 : ['tank_dynastie', 'zvlastni_dynastie', 'zvlastni_imperium', 'lod_dynastie', 'lod_imperium', 'specialista_dynastie'].includes(u?.type) || u?.kind === 'minomet' ? 1 : 0); this.noise(u?.def.weapon || 'granat', p.x, p.z); this.fx.shell(p, x, z, e[6] / 1000, { kind: u?.def.weapon, to: t, team: e[9], y: e[7] ? this.airY(t, x, z) : undefined });
     } else if (e[0] === 'h') {
       const x = e[1] / 10, z = e[2] / 10, w = WEAPONS[e[4]], t = cw.units.get(e[3]), y = e[5] ? this.airY(t, x, z) : undefined;
       this.noise(GUNS.includes(w) ? 'tik' : 'zasah', x, z, 0.6);
-      if (GUNS.includes(w)) this.fx.ping(x, y ?? this.map.topAt(x, z) + 1.1, z, !!e[5]); else this.fx.hit(x, z, e[3] > 0, y, w === 'torpedo' || w === 'lodnidelo');
+      if (GUNS.includes(w)) this.fx.ping(x, y ?? this.map.topAt(x, z) + 1.1, z, !!e[5]); else this.fx.hit(x, z, e[3] > 0, y, w === 'torpedo' || w === 'lodnidelo'); if (w === 'minomet') { this.fx.blast(x, z, 6, 'granat'); this.noise('vybuch', x, z, 0.55); }
     }
+    else if (e[0] === 'd') { this.fields.hit(e[1], e[2] / 10, e[3] / 10, e[4]); this.noise(e[4] ? 'stitpad' : 'stit', e[2] / 10, e[3] / 10, e[4] ? 1.1 : 0.8); }
+    else if (e[0] === 'a') { const x = e[2] / 10, z = e[3] / 10; this.fields.skill(e[1], x, z); this.noise(['vypadek', 'povel', 'vrtak', 'kovarna'][e[1]], x, z, 1.1); }
+    else if (e[0] === 'm') { const x = e[1] / 10, z = e[2] / 10; this.fields.mole(x, z, e[3]); this.noise(e[3] ? 'otres' : 'vrtak', x, z, e[3] ? 1.1 : 0.55); if (e[3] && this.focus && Math.hypot(x - this.focus.x, z - this.focus.z) < 45) this.fx.shake = Math.max(this.fx.shake, 0.4); }
+    else if (e[0] === 'f') { this.fields.forge(e[1] / 10, e[2] / 10); this.noise('kovarna', e[1] / 10, e[2] / 10, 1.2); }
     else if (e[0] === 'b') { const x = e[1] / 10, z = e[2] / 10, k = BLASTS[e[4]]; this.fx.blast(x, z, e[3] / 10, k, e[5]); if (e[5] && this.sound) this.sound.play('obri', 0.35); this.noise(k === 'paprsek' ? 'paprsek' : e[5] ? 'obri' : 'vybuch', x, z); }
     else if (e[0] === 'g') { for (let i = 0; i < 16; i++) this.fx.dust(e[1] / 10 + (Math.random() - 0.5) * 4, e[2] / 10 + (Math.random() - 0.5) * 4); this.noise('prach', e[1] / 10, e[2] / 10); }
     else if (e[0] === 'c') { const x = e[1] / 10, z = e[2] / 10; this.fx.sparkle(x, this.map.topAt(x, z) + 0.5, z, [1, 0.8, 0.3], 8); this.noise('penize', x, z, 0.6); }

@@ -3,6 +3,7 @@ import { BUILDINGS, UNITS, TECHS, ECONOMY, typeOf, makes } from './data.js';
 import { checkPlace, edge } from './place.js';
 import { seaDir } from './map.js';
 import { turnTo } from './world.js';
+import { owned } from './special.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -41,6 +42,7 @@ export function leaveSite(world, units) {
 export function train(world, b, type) {
   const p = world.player(b.owner), need = UNITS[type].needs;
   if (b.prog < 1 || !makes(p.faction, b.kind).includes(type) || (need && !world.blds.some((o) => o.owner === b.owner && o.kind === need && o.prog >= 1)) || b.queue.length >= ECONOMY.queue || p.money < UNITS[type].cost) return false;
+  if (UNITS[type].max && owned(world, b.owner, type) >= UNITS[type].max) return false;
   p.money -= UNITS[type].cost; b.queue.push({ type, t: 0 }); return true;
 }
 export function cancel(world, b, i) {

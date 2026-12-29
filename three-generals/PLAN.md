@@ -4,10 +4,10 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.9.0 (nové hladké modely všech jednotek u všech frakcí; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.10.0 (zvláštní obranná stavba a jednotka se schopností pro každou frakci; na webu je zatím 0.9.0), větev `three-generals`.
 
 ```
-Etapa 5  [##############------]  72 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
+Etapa 5  [###############-----]  74 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
 Celá hra [###################-]  96 %
 ```
 
@@ -178,8 +178,12 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 40. Nové modely ponorek a plavba pod hladinou (přání hráčů)
 - [x] 41. Chat všem, spojencům nebo jednomu hráči (přání hráčů)
 - [x] 42. Nové hladké modely všech jednotek u všech frakcí místo hranatých (přání hráčů)
+- [x] 43. Zvláštní obranná stavba pro každou frakci (přání hráčů, návrh odsouhlasen 29. 12. 2026)
+- [x] 44. Zvláštní jednotka se schopností pro každou frakci (přání hráčů, návrh odsouhlasen 29. 12. 2026)
+- [x] 45. Modely, efekty, zvuky a hlášky zvláštních staveb a jednotek (přání hráčů)
+- [x] 46. Počítačový velitel zvláštní věci staví a používá (přání hráčů)
 
-Procenta: hotovo 28 z 39 úkolů. Dva úkoly s hudbou se škrtly, čtyři z přání hráčů přibyly.
+Procenta: hotovo 32 z 43 úkolů. Dva úkoly s hudbou se škrtly, čtyři z přání hráčů přibyly.
 
 ## Rozhodnutí
 
@@ -227,6 +231,18 @@ Procenta: hotovo 28 z 39 úkolů. Dva úkoly s hudbou se škrtly, čtyři z př�
 - **Výuka odložena** (29. 12. 2026): zadavatel ji zatím nechce, úkoly 10 až 13 se nedělají, dokud si o ně neřekne.
 - **Modely jednotek** (od 0.9.0): oblé tvary z `js/render/shape.js` (zaoblené desky, odlitky, trubky, soustružené díly), jednotky v `tanks.js`, `cars.js`, `air.js`, `infantry.js`, `ships.js` a `subs.js`. Zblízka 4 až 22 tisíc trojúhelníků, z dálky stovky. Modely se připravují předem ve volných chvílích. Bitva se 190 jednotkami drží 60 sn./s, bez omezení asi 66 až 70 (dřív 83).
 - **Chat** (`js/ui/chat.js`): všem, spojencům, nebo jednomu hráči. Zprávy rozesílá hostitel a pošle je jen příjemcům, neukládají se. Neplatný nebo odpojený příjemce znamená, že se zpráva zahodí, nikdy se z ní nestane zpráva všem. Nejvýš 200 znaků a 5 zpráv za 5 sekund. Po návratu do hry přijdou starší zprávy, neveřejné jen tomu, kdo je už dostal.
+- **Zvláštní obrana** (`js/sim/special.js`, čísla v `data.js`, klávesy E a K, potřebuje výzkumné centrum):
+  - Unie, Štítová věž: kopule zastaví střely zvenku, vydrží 1 500 bodů poškození a pak je 25 s vyřazená. Bez energie nechrání. Kdo vjede dovnitř, na toho neplatí.
+  - Dynastie, Minometná pevnost: střílí obloukem přes skály na 62 m, blíž než 22 m netrefí.
+  - Duna, Výsuvná věž: soupeř ji nevidí, dokud nevyjede. První rána je 2,4krát silnější, odhalí ji letecký průzkum.
+  - Impérium, Magnetická věž: přitahuje a brzdí vozidla, na pěchotu a vrtulníky neplatí.
+- **Zvláštní jednotky** (klávesy T a K, schopnost J, nejvýš 2 najednou, dražší než tank):
+  - Unie, Rušicí vůz: Výpadek vypne na 6 s nepřátelská vozidla a věže, pěchotu ne.
+  - Dynastie, Velitelský tank: Bojový povel zrychlí na 10 s palbu vlastních jednotek a trochu je chrání.
+  - Duna, Podzemní vrták: Podkop převeze až 5 pěšáků pod zemí na vybrané místo. Soupeř vidí prach a před výjezdem dostane varování.
+  - Impérium, Pojízdná kovárna: Překování udělá ze tří vraků tank.
+- **Počítač a zvláštní věci:** střední a těžký je staví a používá, lehký ne. Výzkum staví podle času, s více než 7 000 hned po druhé továrně.
+- **Příprava na začátku bitvy:** modely se skládají po malých krocích a zvuky počítá samostatné vlákno (`js/ui/boomWorker.js`), aby se obraz v prvních vteřinách nezadrhával.
 - **Hudba nebude** (29. 12. 2026): zadavatel ji nechce, úkoly 17 a 18 jsou zrušené.
 - **Hlášky** (`js/ui/voice.js`) říká český hlas, který je součástí počítače (na Macu Zuzana). Nic se nestahuje a hlasy z internetu se nepoužijí. Bez českého hlasu hra mlčí a zůstávají psaná hlášení. Hlasatel má přednost před jednotkami a zprávy se neopakují příliš často. Automatické testy mají hlášky vypnuté, aby nemluvily nahlas.
 - **Hlasy frakcí:** český hlas je jen jeden, frakce se proto liší výškou, rychlostí a hlavně vlastními větami.
@@ -245,6 +261,8 @@ Procenta: hotovo 28 z 39 úkolů. Dva úkoly s hudbou se škrtly, čtyři z př�
 - V Příměří nevyhrálo Impérium žádnou ze 4 bitev počítačů, samo proti Unii 2 ze 4.
 - Po přidání moře (14 bitev počítačů) trvaly bitvy 6–33 minut a všechny skončily. Unie : Duna 4:0, Unie : Dynastie 2:2, Duna : Dynastie 3:1. Impérium nevyhrálo žádnou ze 6 bitev, proti lidem to změřené není.
 - Zvuk je ověřený měřením v Chromu, ne poslechem a ne v Safari.
+- S verzí 0.10.0 (celé bitvy počítačů ve dvojicích, těžká obtížnost, měřeno nejvýš 25 minut hry): Unie : Dynastie 6:6 a 6 nerozhodnutých, Unie : Duna 6:9 a 3 nerozhodnuté, Dynastie : Duna 4:9 a 4 nerozhodnuté. Duna je v rukou počítače o něco silnější, bylo to tak i před novinkami. Mezi lidmi vyvážení změřené není.
+- Opraveno v 0.10.0: počítač, kterému došlo místo u základny, se donekonečna pokoušel postavit výzkumné centrum a už nic nového nezačal.
 - Bitvy uložené před verzí 0.6.0 nejdou načíst, protože mapa je jiná.
 - Zprávy chatu procházejí počítačem hostitele, technicky zdatný hostitel by se k soukromým zprávám ostatních dostal. Hra mu je neukáže.
 - Výuka a další mapy chybí (zbytek etapy 5).
@@ -273,6 +291,7 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node vykon.mjs` | plynulost s 200 jednotkami |
 | `node okna.mjs hlasky` | mluvené hlášky, jejich hlasitost a zvuky všech zbraní (mluví velmi potichu nahlas) |
 | `node okna.mjs chat` | chat v místnosti i v bitvě ve 3 oknech |
+| `node okna.mjs zvlastni` | zvláštní stavby a schopnosti (klávesy K a J) ve 2 oknech |
 | `node okna.mjs more` | přístav, lodě, ostřelování z moře a ponorky ve 2 oknech |
 | `node okna.mjs sberac` | ovládání levým tlačítkem, posun u okraje, stavění sběračem |
 | `node posun.mjs [okno / bitva]` | plynulost při posunu mapy, v klidu i v rozjeté bitvě |

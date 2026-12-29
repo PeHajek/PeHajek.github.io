@@ -28,10 +28,10 @@ export class ClientWorld {
     for (const a of s.u || []) { const u = this.units.get(a[0]); if (u) { u.fl = a[6]; this.push(u, a, s.t); } }
     for (const id of s.d || []) { const u = this.units.get(id); if (u) u.gone = s.t; }
     for (const a of s.ba || []) {
-      const kind = BUILDING_KEYS[a[5]], def = BUILDINGS[kind];
-      this.blds.set(a[0], { id: a[0], b: true, kind, def, owner: a[4], x: a[6] / 10, z: a[7] / 10, hp: a[1], maxHp: def.hp, prog: a[2] / 100, th: a[3] / 100, tw: a[3] / 100, gone: 0 });
+      const kind = BUILDING_KEYS[a[6]], def = BUILDINGS[kind];
+      this.blds.set(a[0], { id: a[0], b: true, kind, def, owner: a[5], st: a[4] & 127, stun: a[4] > 127, x: a[7] / 10, z: a[8] / 10, hp: a[1], maxHp: def.hp, prog: a[2] / 100, th: a[3] / 100, tw: a[3] / 100, gone: 0 });
     }
-    for (const a of s.bu || []) { const b = this.blds.get(a[0]); if (b) { b.hp = a[1]; if (a[2] / 100 > b.prog) b.busy = now; b.prog = a[2] / 100; b.tw = a[3] / 100; } }
+    for (const a of s.bu || []) { const b = this.blds.get(a[0]); if (b) { b.hp = a[1]; if (a[2] / 100 > b.prog) b.busy = now; b.prog = a[2] / 100; b.tw = a[3] / 100; b.st = a[4] & 127; b.stun = a[4] > 127; } }
     for (const id of s.bd || []) { const b = this.blds.get(id); if (b) b.gone = s.t; }
     for (const [id, v] of s.dp || []) this.deposits.set(id, v);
     if (s.me) this.me = s.me; if (s.g) this.g = s.g;
@@ -84,6 +84,7 @@ export class ClientWorld {
       const { e } = this.queue.shift();
       if (e[0] === 'k') { const w = unpackWreck(e, 1); if (!UNITS[w.type].walk && !UNITS[w.type].sea) this.wrecks.push(w); }
       if (e[0] === 'r' && !e[5]) this.rubble.push({ x: e[3] / 10, z: e[4] / 10, size: BUILDINGS[BUILDING_KEYS[e[2]]].size });
+      if (e[0] === 'f') { const S = new Set(e[3]); this.wrecks = this.wrecks.filter((w) => !S.has(w.id)); this.version++; }
       if (!skip) this.events.push(e);
     }
     if (this.overAt && t >= this.overAt.t) this.over = this.overAt.over;
@@ -93,7 +94,7 @@ export class ClientWorld {
   updateFog(now, mates, all) {
     const f = this.fog; if (!f || now < f.next) return; f.next = now + 160; f.version++;
     if (all) { f.now.fill(1); f.seen.fill(1); return; }
-    const own = []; for (const u of this.units.values()) if (mates.has(u.owner)) own.push(u); for (const b of this.blds.values()) if (mates.has(b.owner) && !b.gone) own.push(b);
+    const own = []; for (const u of this.units.values()) if (mates.has(u.owner) && !(u.fl & 512)) own.push(u); for (const b of this.blds.values()) if (mates.has(b.owner) && !b.gone) own.push(b);
     for (const [x, z, sight, until] of this.g.ey) if (until > this.lastT) own.push({ x, z, def: { sight } }); // letecký průzkum
     reveal(f.now, own); for (let i = 0; i < f.now.length; i++) if (f.now[i]) f.seen[i] = 1;
   }

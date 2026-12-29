@@ -28,6 +28,7 @@ function onCoast(map, p, size) {
 // ctx: { map, buildings, units, deposits, owner, foe(jednotka) => bool }. Vrací { ok, why, x, z, i, j }.
 export function checkPlace(ctx, kind, x, z) {
   const def = BUILDINGS[kind], p = snap(kind, x, z), r = def.radius, no = (why) => ({ ok: false, why, ...p });
+  if (def.only && def.only !== ctx.faction) return no('needs');
   let lo = Infinity, hi = -Infinity;
   if (def.coast) { if (!onCoast(ctx.map, p, def.size)) return no('breh'); lo = hi = 0; } else for (let j = p.j; j < p.j + def.size; j++) for (let i = p.i; i < p.i + def.size; i++) {
     if (ctx.map.base[j * N + i]) return no('teren');

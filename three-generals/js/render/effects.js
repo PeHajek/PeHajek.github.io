@@ -86,7 +86,7 @@ export class Effects {
   // o.y = výška cíle ve vzduchu, o.kind = druh zbraně, o.to = jednotka, za kterou střela letí
   shell(from, x, z, sec, o = {}) {
     const kind = o.kind || 'granat', gun = kind === 'kulky' || kind === 'kulomet' || kind === 'protiletadlo' || kind === 'obranaletadel' || kind === 'clunove', torp = kind === 'torpedo', far = Math.hypot(x - from.x, z - from.z), n = !gun ? 1 : kind === 'kulky' ? 2 : 3;
-    for (let i = 0; i < n; i++) this.shells.push({ x0: from.x, y0: torp ? WATER_Y - 0.2 : from.y, z0: from.z, x: x + (gun ? Math.random() - 0.5 : 0), y: torp ? WATER_Y - 0.2 : o.y ?? this.h(x, z) + 0.9, z: z + (gun ? Math.random() - 0.5 : 0), t: -i * 0.07, T: Math.max(0.05, sec), s: torp ? 0.01 : gun ? 0.6 : 1, torp, trail: kind === 'raketa' || kind === 'strela' || kind === 'lodniraketa' || torp ? 0.01 : 0, to: o.to, arc: gun ? 0 : torp ? 0 : kind === 'houfnice' ? 16 : kind === 'lodnidelo' ? 3 + far * 0.2 : kind === 'lodniraketa' ? 2 + far * 0.14 : 0.7 });
+    for (let i = 0; i < n; i++) this.shells.push({ x0: from.x, y0: torp ? WATER_Y - 0.2 : from.y, z0: from.z, x: x + (gun ? Math.random() - 0.5 : 0), y: torp ? WATER_Y - 0.2 : o.y ?? this.h(x, z) + 0.9, z: z + (gun ? Math.random() - 0.5 : 0), t: -i * 0.07, T: Math.max(0.05, sec), s: torp ? 0.01 : gun ? 0.6 : 1, torp, trail: kind === 'raketa' || kind === 'strela' || kind === 'lodniraketa' || torp ? 0.01 : 0, to: o.to, team: o.team, arc: gun ? 0 : torp ? 0 : kind === 'houfnice' ? 16 : kind === 'minomet' ? 13 + far * 0.18 : kind === 'lodnidelo' ? 3 + far * 0.2 : kind === 'lodniraketa' ? 2 + far * 0.14 : 0.7 });
   }
   // Drobný zásah: jiskry od kulek, obláčky protiletadlové palby
   ping(x, y, z, flak) {
@@ -176,6 +176,8 @@ export class Effects {
 
     this.shells = this.shells.filter((s) => (s.t += dt) < s.T); const live = this.shells.filter((s) => s.t >= 0).slice(0, 200); this.tracer.count = live.length;
     live.forEach((s, i) => {
+      // Cizí kopule střelu zastaví na svém okraji (oblouk jen když míří dovnitř).
+      if (this.domes?.length && s.team !== undefined && !s.torp) { const k = s.t / s.T, x = s.x0 + (s.x - s.x0) * k, z = s.z0 + (s.z - s.z0) * k, I = (d, a, b) => Math.hypot(a - d.x, b - d.z) < d.r; if (this.domes.some((d) => d.team !== s.team && I(d, x, z) && !I(d, s.x0, s.z0) && (s.arc < 3 || I(d, s.x, s.z)))) s.t = s.T; }
       if (s.to && !s.to.gone) { s.x = s.to.x; s.z = s.to.z; if (s.to.def.air) s.y = s.to.view?.fy ?? s.y; }
       const k = s.t / s.T; this.v.set(s.x0 + (s.x - s.x0) * k, s.y0 + (s.y - s.y0) * k + Math.sin(k * Math.PI) * s.arc, s.z0 + (s.z - s.z0) * k);
       this.q.setFromUnitVectors(this.fwd, this.w.set(s.x - s.x0, s.y - s.y0, s.z - s.z0).normalize()); this.tracer.setMatrixAt(i, this.m.compose(this.v, this.q, this.one.set(s.s, s.s, s.s)));

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { BUILDINGS, BUILDING_KEYS, FACTIONS } from '../sim/data.js';
 import { Builder, teamMaterial, setDetail, F, hatch, lamp, grille, antenna, roll, cans } from './models.js';
+import { SPECIAL } from './specials.js';
 import { setWorn, stoneGeo } from './terrain.js';
 import { tex } from './textures.js';
 import { fogged } from './warfog.js';
@@ -137,7 +138,10 @@ const KIND = {
     for (const s of [-1, 1]) { h.cyl(0.13, 0.11, 2.1, lod ? 5 : 8, s * 0.42, 0.45, 1.75, st.dark, { axis: 'z' }); if (lod === 0) { h.cyl(0.19, 0.19, 0.35, 8, s * 0.42, 0.45, 2.65, st.trim, { axis: 'z' }); h.cyl(0.2, 0.2, 0.5, 8, s * 0.42, 0.45, 0.98, st.dark, { axis: 'z' }); h.box(0.2, 0.5, 0.9, s * 0.9, 0.42, -0.2, st.dark); } } if (lod === 0) { hatch(h, -0.3, 1.08, -0.4, 0.26); antenna(h, 0.5, 1.0, -0.7, 1.4); h.box(0.7, 0.4, 0.3, 0, 0.45, -1.1, st.dark); }
     return h;
   },
+  ...SPECIAL,
 };
+// Výška otočné věže nad zemí a ústí hlavně; výsuvná věž zajíždí pod písek.
+const HEAD = { minomet: 1.1, vysuvna: 3.3 }, MUZ = { minomet: [0, 2.1, 0.9], vysuvna: [0, -0.74, 3.3] };
 
 const CAP = 48;
 export class BuildingsView {
@@ -152,7 +156,7 @@ export class BuildingsView {
   set(faction, kind) {
     const key = faction + kind; if (this.sets[key]) return this.sets[key];
     const lods = [0, 1, 2].map((lod) => {
-      setDetail(lod); const b = new Builder(1 / 6), head = KIND[kind](b, STYLE[faction], lod), o = { body: this.inst(b.build(0), this.mat, CAP), n: 0 };
+      setDetail(lod, lod); const b = new Builder(1 / 6), head = KIND[kind](b, STYLE[faction], lod), o = { body: this.inst(b.build(0), this.mat, CAP), n: 0 };
       o.body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3);
       if (head) { o.head = this.inst(head.build(3.4), this.mat, CAP); o.head.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); }
       return o;
@@ -176,13 +180,15 @@ export class BuildingsView {
       const f = this.faction[b.owner]; if (!f) return; const d = camera.position.distanceTo(this.sph.center), l = this.set(f, b.kind)[d < 108 ? 0 : d < 165 ? 1 : 2]; if (l.n >= CAP) return;
       this.q.setFromAxisAngle(this.p.set(1, 0, 0.6).normalize(), tilt); if (b.def.coast) this.q.multiply(this.q2.setFromAxisAngle(this.up, (b.yaw ??= seaDir(b.x, b.z)))); this.M.compose(this.p.set(b.x, y - sink, b.z), this.q, this.s.set(1, rise, 1)); l.body.setMatrixAt(l.n, this.M);
       const col = this.units.colors[b.owner]; if (col) l.body.setColorAt(l.n, col);
-      if (l.head) { this.q.setFromAxisAngle(this.up, b.th || 0); this.M.compose(this.p.set(b.x, y - sink + 3.4 * rise, b.z), this.q, this.s.set(1, rise, 1)); l.head.setMatrixAt(l.n, this.M); if (col) l.head.setColorAt(l.n, col); b.view = b.view || { m: new THREE.Vector3(), kick: 0 }; b.view.m.set(0, 0.45, 2.8).applyMatrix4(this.M); }
+      if (l.head) { this.q.setFromAxisAngle(this.up, b.th || 0); this.M.compose(this.p.set(b.x, y - sink + (HEAD[b.kind] ?? 3.4) * rise - (b.def.popup ? (1 - (b.up ?? 1)) * 3.05 : 0), b.z), this.q, this.s.set(1, rise, 1)); l.head.setMatrixAt(l.n, this.M); if (col) l.head.setColorAt(l.n, col); b.view = b.view || { m: new THREE.Vector3(), kick: 0 }; b.view.m.set(...(MUZ[b.kind] || [0, 0.45, 2.8])).applyMatrix4(this.M); }
       l.n++;
     };
     const key = list.reduce((a, b) => a + b.id * 31 + Math.round(b.x), list.length); if (key !== this.wornKey) { this.wornKey = key; setWorn(list); }
     for (const b of list) {
+      if (b.def.popup && b.prog >= 1) { if (b.st && b.wasUp === 0) { fx.noise?.('vysun', b.x, b.z); for (let i = 0; i < 12; i++) fx.dust(b.x + (Math.random() - 0.5) * 4, b.z + (Math.random() - 0.5) * 4); } b.wasUp = b.st; }
+      if (b.def.popup) { const w = b.prog < 1 ? 1 : (b.st ?? 10) / 10; b.up = b.up === undefined ? w : b.up + Math.max(-dt * 1.4, Math.min(dt * 1.6, w - b.up)); }
       const p = b.prog < 1 ? 0.12 + 0.88 * b.prog : 1; draw(b, p, 0, 0); if (!b.vis) continue;
-      const y = this.baseY(b), tall = b.def.tall;
+      const y = this.baseY(b), tall = b.def.popup ? 0.8 + 2.7 * (b.up ?? 1) : b.def.tall;
       if (fx.lit && !fx.lit(b.x, b.z) && b.id !== hoverB) continue; // v mlze nevíme, co se s budovou děje
       if (b.prog < 1 || b.hp < b.maxHp || b.id === selB || b.id === hoverB) this.units.addBar(b.x, y + tall + 0.8, b.z, b.prog < 1 ? b.prog : b.hp / b.maxHp, this.units.colors[b.owner]);
       if (paused) continue; b.fxT = (b.fxT || 0) - dt; if (b.fxT > 0) continue; b.fxT = 0.16; const r = b.def.radius, R = () => (Math.random() - 0.5) * r * 1.5, k = b.hp / b.maxHp;

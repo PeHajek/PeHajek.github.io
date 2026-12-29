@@ -1,6 +1,6 @@
 // Balení stavu bitvy pro klienty. Každý klient má svůj kodér a dostává jen změny
 // a jen to, co jeho tým vidí.
-import { UNIT_KEYS, BUILDING_KEYS, EFFECT, POWERS, RANKS } from '../sim/data.js';
+import { UNIT_KEYS, BUILDING_KEYS, EFFECT, POWERS, RANKS, SKILLS } from '../sim/data.js';
 import { packGrid } from '../sim/fog.js';
 import { builders } from '../sim/economy.js';
 
@@ -14,10 +14,14 @@ export class DeltaEncoder {
     for (const e of world.events) {
       if (e.e === 'shot') {
         if (e.team !== this.team && !world.sees(this.team, e.x0, e.z0)) continue; // střelec schovaný v mlze se neprozradí
-        this.events.push(['s', e.id, q(e.x0, 10), q(e.z0, 10), q(e.x, 10), q(e.z, 10), q(e.tt, 1000), e.air, e.to]);
+        this.events.push(['s', e.id, q(e.x0, 10), q(e.z0, 10), q(e.x, 10), q(e.z, 10), q(e.tt, 1000), e.air, e.to, e.team]);
       } else if (e.e === 'hit') { if (world.sees(this.team, e.x, e.z)) this.events.push(['h', q(e.x, 10), q(e.z, 10), e.id, WEAPONS.indexOf(e.w), e.air]); }
       else if (e.e === 'blast') { if (e.big || world.sees(this.team, e.x, e.z)) this.events.push(['b', q(e.x, 10), q(e.z, 10), q(e.r, 10), BLASTS.indexOf(e.k), e.big]); } // ničivou zbraň vidí a slyší všichni
       else if (e.e === 'dig') { if (e.team === this.team || world.sees(this.team, e.x, e.z)) this.events.push(['g', q(e.x, 10), q(e.z, 10)]); }
+      else if (e.e === 'mole') { if (e.team === this.team || world.sees(this.team, e.x, e.z)) this.events.push(['m', q(e.x, 10), q(e.z, 10), e.k, e.team === this.team ? 1 : 0]); }
+      else if (e.e === 'dome') { if (world.sees(this.team, e.x, e.z)) this.events.push(['d', e.id, q(e.x, 10), q(e.z, 10), e.off]); }
+      else if (e.e === 'skill') { if (e.team === this.team || world.sees(this.team, e.x, e.z)) this.events.push(['a', SKILL_KEYS.indexOf(e.key), q(e.x, 10), q(e.z, 10), e.id]); }
+      else if (e.e === 'forge') { if (e.team === this.team || world.sees(this.team, e.x, e.z)) this.events.push(['f', q(e.x, 10), q(e.z, 10), e.ids]); }
       else if (e.e === 'power') { if (e.team === this.team || (e.key !== 'pruzkum' && world.sees(this.team, e.x, e.z))) this.events.push(['p', e.owner, POWER_KEYS.indexOf(e.key), q(e.x, 10), q(e.z, 10)]); }
       else if (world.player(e.owner).team !== this.team && !world.sees(this.team, e.x, e.z)) continue;
       else if (e.e === 'level') this.events.push(['l', e.id, e.lvl]);
@@ -25,7 +29,7 @@ export class DeltaEncoder {
       else if (e.e === 'kill') { this.wk.add(e.id); this.events.push(['k', ...packWreck(e)]); }
       else if (e.e === 'raze') { this.rk.add(e.id); this.events.push(['r', e.id, BUILDING_KEYS.indexOf(e.kind), q(e.x, 10), q(e.z, 10), e.sold ? 1 : 0]); }
     }
-    if (this.events.length > 600) this.events = this.events.filter((e) => e[0] === 'k' || e[0] === 'r');
+    if (this.events.length > 600) this.events = this.events.filter((e) => e[0] === 'k' || e[0] === 'r' || e[0] === 'f');
   }
 
   // owners = místa, za která klient velí; jen o nich dostane peníze a výrobu
@@ -34,7 +38,7 @@ export class DeltaEncoder {
     for (const u of world.list) {
       if (!world.visible(this.team, u)) continue;
       seen.add(u.id);
-      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp)), u.lvl | (u.hid << 2) | (u.horde << 3) | (u.slow << 4) | ((u.work || 0) << 5)];
+      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp)), u.lvl | (u.hid << 2) | (u.horde << 3) | (u.slow << 4) | ((u.work || 0) << 5) | (u.stun > world.time ? 64 : 0) | (u.pull > world.time ? 128 : 0) | (u.rage > world.time ? 256 : 0) | (u.under << 9) | (u.cast ? 1024 : 0)];
       const p = this.last.get(u.id);
       if (!p) add.push([...s, u.owner, UNIT_KEYS.indexOf(u.type)]);
       else if (p[1] !== s[1] || p[2] !== s[2] || p[3] !== s[3] || p[4] !== s[4] || p[5] !== s[5] || p[6] !== s[6]) upd.push(s);
@@ -69,9 +73,9 @@ export class DeltaEncoder {
       const see = world.visible(this.team, b);
       if (!see && !known?.has(b.id)) continue;
       seen.add(b.id); if (!see && this.blds.has(b.id)) continue; // budova v mlze zůstává, jak byla vidět naposledy
-      const s = [b.id, Math.max(1, Math.round(b.hp)), Math.floor(b.prog * 100), q(b.th, 100)], p = this.blds.get(b.id);
+      const s = [b.id, Math.max(1, Math.round(b.hp)), Math.floor(b.prog * 100), q(b.th, 100), state(world, b)], p = this.blds.get(b.id);
       if (!p) add.push([...s, b.owner, BUILDING_KEYS.indexOf(b.kind), q(b.x, 10), q(b.z, 10)]);
-      else if (p[1] !== s[1] || p[2] !== s[2] || p[3] !== s[3]) upd.push(s); else continue;
+      else if (p[1] !== s[1] || p[2] !== s[2] || p[3] !== s[3] || p[4] !== s[4]) upd.push(s); else continue;
       this.blds.set(b.id, s);
     }
     // Zničená budova zmizí, až když tým to místo zase uvidí.
@@ -88,13 +92,19 @@ export class DeltaEncoder {
         if (b.queue.length) { i.q = b.queue.map((x) => UNIT_KEYS.indexOf(x.type)); i.p = Math.floor(b.queue[0].t * 10); }
         if (b.rally) i.r = [q(b.rally.x, 1), q(b.rally.z, 1)]; if (b.tech) { i.t = b.tech.key; i.tp = Math.floor(b.tech.t); }
       }
-      me[o] = { m: Math.floor(p.money), s: p.supply, d: p.demand, t: p.tech, c: p.cap, b: blds, pt: p.points, xp: Math.floor(p.xp), nx: RANKS[p.rank] || 0, pw: Object.fromEntries(Object.entries(p.powers).map(([k, t]) => [k, Math.max(0, Math.ceil(t - world.time))])) };
+      const sk = {}; for (const u of world.list) if (u.owner === o && u.def.skill) sk[u.id] = [Math.max(0, Math.ceil(u.ready - world.time)), u.load.length];
+      me[o] = { sk, m: Math.floor(p.money), s: p.supply, d: p.demand, t: p.tech, c: p.cap, b: blds, pt: p.points, xp: Math.floor(p.xp), nx: RANKS[p.rank] || 0, pw: Object.fromEntries(Object.entries(p.powers).map(([k, t]) => [k, Math.max(0, Math.ceil(t - world.time))])) };
     }
     const j = JSON.stringify(me); if (j !== this.me) { this.me = j; out.me = me; }
   }
 }
 
-export const WEAPONS = Object.keys(EFFECT), POWER_KEYS = Object.keys(POWERS), BLASTS = ['bomba', 'granat', 'raketa', 'paprsek', 'otres', 'delo'];
+// Stav zvláštní budovy: síla štítu 0 až 100, vysunutí věže 0 až 10, magnet 1; 128 = vyřazená výpadkem
+function state(w, b) {
+  const d = b.def; let s = 0; if (d.dome) s = b.prog < 1 ? 0 : w.domes.includes(b) ? Math.max(1, Math.round((b.sh / d.dome.hp) * 20) * 5) : 0; else if (d.popup) s = b.prog < 1 ? 10 : Math.round(b.up * 10); else if (d.pull) s = b.prog >= 1 && w.player(b.owner).ratio >= 1 ? 1 : 0;
+  return s + (b.stun > w.time ? 128 : 0);
+}
+export const SKILL_KEYS = Object.keys(SKILLS), WEAPONS = Object.keys(EFFECT), POWER_KEYS = Object.keys(POWERS), BLASTS = ['bomba', 'granat', 'raketa', 'paprsek', 'otres', 'delo'];
 function packWreck(w) {
   return [w.id, w.owner, UNIT_KEYS.indexOf(w.type), q(w.x, 10), q(w.z, 10), q(w.h, 100), q(w.th, 100)];
 }

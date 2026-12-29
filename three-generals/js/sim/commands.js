@@ -1,6 +1,7 @@
 // Ověření příkazů od hráčů. Hostitel nikdy nevěří tomu, co přijde ze sítě.
 import { HALF } from './map.js';
-import { BUILDINGS, TECHS, UNITS } from './data.js';
+import { BUILDINGS, TECHS, UNITS, SKILLS } from './data.js';
+import { useSkill } from './special.js';
 import { learn, usePower, strike } from './traits.js';
 import { POWERS, hasTunnel } from './data.js';
 import { build, work, train, cancel, research, sell, repair } from './economy.js';
@@ -39,7 +40,7 @@ export function applyCommand(world, owners, cmd) {
   const units = [];
   for (const id of new Set(cmd.ids)) {
     const u = Number.isInteger(id) ? world.units.get(id) : null;
-    if (u && !u.b && owners.has(u.owner)) units.push(u);
+    if (u && !u.b && !u.under && owners.has(u.owner)) units.push(u);
   }
   if (!units.length) return false;
   if (POINT.has(cmd.k)) {
@@ -47,6 +48,11 @@ export function applyCommand(world, owners, cmd) {
     if (Math.abs(cmd.x) > HALF || Math.abs(cmd.z) > HALF) return false;
     world.order(units, { k: cmd.k, x: cmd.x, z: cmd.z });
     return true;
+  }
+  // Schopnost použije jen jedna z vybraných jednotek, druhá zůstane připravená.
+  if (cmd.k === 'skill') {
+    if (typeof cmd.s !== 'string' || !Object.hasOwn(SKILLS, cmd.s) || (SKILLS[cmd.s].aim && !inMap(cmd))) return false;
+    return units.some((u) => u.def.skill === cmd.s && useSkill(world, u, cmd.x, cmd.z));
   }
   if (cmd.k === 'attack') {
     const t = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null;

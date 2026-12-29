@@ -1,10 +1,10 @@
 // Mluvené hlášky. Mluví český hlas, který je součástí počítače (na Macu Zuzana), nic se nestahuje ani neposílá.
 // Když počítač český hlas nemá, hra mlčí a zůstávají psaná hlášení.
-const LOOK = { pechota: ['strelec', 'raketak'], stroj: ['dzip', 'tank', 'protiletadlo', 'zvlastni'], vzduch: ['vrtulnik'], sberac: ['sberac'], lod: ['clun', 'lod'], ponorka: ['ponorka'] };
+const LOOK = { pechota: ['strelec', 'raketak'], stroj: ['dzip', 'tank', 'protiletadlo', 'zvlastni'], vzduch: ['vrtulnik'], sberac: ['sberac'], lod: ['clun', 'lod'], ponorka: ['ponorka'], specialista: ['specialista'] };
 const KIND = {}; for (const k in LOOK) for (const r of LOOK[k]) KIND[r] = k;
 // Hlas frakce: výška, rychlost
 const TONE = { unie: [1.12, 1.18], dynastie: [0.78, 1.02], duna: [1.4, 1.28], imperium: [0.4, 0.95], hlasatel: [1, 1.14] };
-const SHIFT = { pechota: 0.08, stroj: -0.06, vzduch: 0.16, sberac: 0.02, lod: -0.1, ponorka: -0.16 };
+const SHIFT = { pechota: 0.08, stroj: -0.06, vzduch: 0.16, sberac: 0.02, lod: -0.1, ponorka: -0.16, specialista: -0.03 };
 // Společné věty podle druhu jednotky
 const ROLE = {
   pechota: { vyber: ['Pěchota čeká.', 'Zbraně nabité.'], presun: ['Vyrážíme.', 'Poklusem!'], utok: ['Kryjte nás!', 'Palte!'] },
@@ -13,6 +13,13 @@ const ROLE = {
   sberac: { vyber: ['Co mám postavit?', 'Nářadí je připravené.'], presun: ['Už tam jedu.', 'Beru to s sebou.'], prace: ['Dám se do práce.', 'Postavím to.'] },
   lod: { vyber: ['Posádka na palubě.', 'Moře je klidné.'], presun: ['Zvedáme kotvy.', 'Plnou parou vpřed.'], utok: ['Děla na cíl!', 'Pálíme z moře.'] },
   ponorka: { vyber: ['Tiše, posloucháme.', 'Periskop dole.'], presun: ['Plujeme pod hladinou.', 'Neuvidí nás.'], utok: ['Torpéda připravená.', 'Torpédo ven!'] },
+};
+// Jednotky se schopností: každá mluví po svém
+const SPEC = {
+  unie: { vyber: ['Rušička naladěna.', 'Slyšíme každou jejich vysílačku.', 'Výpadek na povel.'], presun: ['Přesouváme vysílač.', 'Hlídejte nás, nemáme zbraně.'], schopnost: ['Zhasínám jim světla!', 'Výpadek spuštěn!', 'Ticho na všech kanálech.'] },
+  dynastie: { vyber: ['Velitelství na pásech.', 'Vlajka vlaje.', 'Moji muži čekají.'], presun: ['Následujte vlajku.', 'Vedu kolonu.'], utok: ['Půjdu první!', 'Všichni za mnou!'], schopnost: ['Celé vojsko, pal!', 'Teď, bratři a sestry!', 'Za vlajkou, vpřed!'] },
+  duna: { vyber: ['Vrták se točí.', 'Kam to prokopeme?', 'Místo pro pět, nastupovat.'], presun: ['Zatím jedeme po povrchu.', 'Šetřím vrták.'], schopnost: ['Držte si přilby, jdeme dolů!', 'Uvidíme se na druhé straně!', 'Kopeme!'] },
+  imperium: { vyber: ['Pec je žhavá.', 'Přines železo.'], presun: ['Kovárna se valí.', 'Pomalu, ale jistě.'], schopnost: ['Z vraků povstane ocel!', 'Kujeme nový tank.'] },
 };
 // Vlastní věty frakcí
 const OWN = {
@@ -45,7 +52,7 @@ export class Voice {
   // Odpověď jednotky: vyber, presun, utok, prace
   unit(what, units, faction) {
     if (!this.voice || !this.level || !units.length) return false; const t = performance.now(), n = this.now, gap = what === 'vyber' ? 2200 : 1500; if (n?.who === 'hlasatel' || t - (this.last.unit ?? -1e9) < (n?.what === 'vyber' && what !== 'vyber' ? 350 : gap)) return false;
-    const c = {}; for (const u of units) { const k = KIND[u.def.role]; c[k] = (c[k] || 0) + 1; } const kind = Object.keys(c).reduce((a, b) => (c[b] > c[a] ? b : a)), pool = [...(ROLE[kind][what] || ROLE[kind].presun), ...(kind === 'sberac' ? [] : OWN[faction][what] || [])], fresh = pool.filter((x) => !(this.used[what] || []).includes(x)), text = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length || pool.length))];
+    const c = {}; for (const u of units) { const k = KIND[u.def.role]; c[k] = (c[k] || 0) + 1; } const kind = Object.keys(c).reduce((a, b) => (c[b] > c[a] ? b : a)), R = kind === 'specialista' ? SPEC[faction] : ROLE[kind], pool = [...(R[what] || R.presun), ...(kind === 'sberac' ? [] : OWN[faction][what] || [])], fresh = pool.filter((x) => !(this.used[what] || []).includes(x)), text = (fresh.length ? fresh : pool)[Math.floor(Math.random() * (fresh.length || pool.length))];
     this.used[what] = [...(this.used[what] || []), text].slice(-3); this.last.unit = t; this.replace({ text, who: faction, shift: SHIFT[kind], what, t }); return true;
   }
 }

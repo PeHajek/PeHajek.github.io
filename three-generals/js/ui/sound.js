@@ -27,9 +27,13 @@ export class Sound {
   // Když mluví hlasatel, ostatní zvuky se na chvíli ztiší.
   duck(on) { if (this.out) this.out.gain.setTargetAtTime(this.volume * (on ? 0.4 : 0.7), this.ctx.currentTime, 0.08); }
   setVolume(v) { this.volume = v; if (!this.ctx) this.start(); if (this.out) { this.out.gain.cancelScheduledValues(0); this.out.gain.value = v * 0.7; } }
-  // Zvuky se počítají postupně po jednom, aby se hra nezadrhla.
-  prepare() { const todo = Object.entries(BOOM).flatMap(([k, b]) => Array.from({ length: b[3] }, (_, i) => [k, i])), next = () => { const t = todo.shift(); if (!t) return; this.sample(...t); setTimeout(next, 30); }; setTimeout(next, 60); }
-  sample(kind, i) { const l = (this.bufs[kind] ||= []); if (!l[i]) { const d = render(kind, i); l[i] = this.ctx.createBuffer(1, d.length, RATE); l[i].copyToChannel(d, 0); } return l[i]; }
+  // Zvuky počítá samostatné vlákno; když ho prohlížeč nemá, počítají se postupně po jednom tady.
+  prepare() {
+    const todo = Object.entries(BOOM).flatMap(([k, b]) => Array.from({ length: b[3] }, (_, i) => [k, i])), next = () => { const t = todo.shift(); if (!t) return; this.sample(...t); setTimeout(next, 30); };
+    try { const w = new Worker(new URL('./boomWorker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data: m }) => { if (m) this.store(...m); else w.terminate(); }; w.onerror = () => { w.terminate(); next(); }; w.postMessage(todo); } catch { setTimeout(next, 60); }
+  }
+  store(kind, i, d) { const l = (this.bufs[kind] ||= []); if (!l[i]) { l[i] = this.ctx.createBuffer(1, d.length, RATE); l[i].copyToChannel(d, 0); } return l[i]; }
+  sample(kind, i) { return this.bufs[kind]?.[i] || this.store(kind, i, render(kind, i)); }
   // far 0 až 1: vzdálený výstřel ztratí výšky a víc se rozléhá
   boom(kind, gain, pan, far, at) {
     const c = this.ctx, [, , vol, n, wet] = BOOM[kind], src = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), w = c.createGain(), i = ((this.last['#' + kind] ?? -1) + 1 + Math.floor(Math.random() * (n - 1))) % n; this.last['#' + kind] = i;

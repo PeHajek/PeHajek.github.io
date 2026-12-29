@@ -5,12 +5,12 @@ import { TEAM, both, mat, slab, pad, prism, round, loft, turn, tube, wheel, arch
 export const run = (b, o) => (level() ? belt(b, o) : tracks(b, 0, o));
 const near = () => level() === 0, mid = () => level() < 2;
 // Trup tanku: vana mezi pásy, šikmý pancíř a blatníky nad pásy
-function chassis(b, { L, W, low, deck, nose, tail = 0.12, color, fend, fx, fw, fy, skirt, sy = 0.4, e = 0.05 }) {
+export function chassis(b, { L, W, low, deck, nose, tail = 0.12, color, fend, fx, fw, fy, skirt, sy = 0.4, e = 0.05 }) {
   const h = L / 2; slab(b, [[-h * 0.9, low], [-h, low + 0.3], [-h * 0.96, deck - tail], [-h * 0.86, deck], [h * 0.42, deck], [h, nose], [h * 0.97, nose - 0.2], [h * 0.74, low]], W, color, { r: 0.1, e });
   both((s) => { slab(b, [[-h * 1.04, fy - 0.16], [-h * 1.03, fy + 0.02], [-h * 0.92, fy + 0.12], [h * 0.62, fy + 0.12], [h * 0.98, fy - 0.02], [h * 1.07, fy - 0.24], [h * 1.03, fy - 0.26], [h * 0.92, fy - 0.08], [h * 0.6, fy], [-h * 0.95, fy]], fw, fend || color, { x: s * fx, r: 0.09, e: 0.035 });
     if (skirt && mid()) { const n = near() ? 5 : 1, a = -h * 0.93, w = (h * 1.8) / n; for (let i = 0; i < n; i++) slab(b, [[a + i * w + 0.015, i || n === 1 ? sy : sy + 0.1], [a + i * w + 0.015, fy + 0.02], [a + (i + 1) * w - 0.015, fy + 0.02], [a + (i + 1) * w - 0.015, i < n - 1 ? sy : sy + 0.14]], 0.07, skirt, { x: s * (fx + fw / 2 + 0.005), r: 0.05, e: 0.02 }); } });
 }
-const plan = (half, r) => round([...half, ...[...half].reverse().map(([x, z]) => [-x, z])], r);
+export const plan = (half, r) => round([...half, ...[...half].reverse().map(([x, z]) => [-x, z])], r);
 
 // Unie: nízký klín s dvojicí ocasních křídel a dlouhou štíhlou hlavní
 MODELS.tank_unie = () => {
@@ -73,8 +73,8 @@ MODELS.tank_duna = () => {
 };
 
 // Radlice: prohnutá deska s břitem
-const blade = (b, w, z, y0, y1, color, edge) => { const H = y1 - y0; slab(b, [[z + 0.3, y0], [z + 0.12, y0 + H * 0.2], [z, y0 + H * 0.5], [z + 0.06, y0 + H * 0.82], [z + 0.2, y1], [z + 0.08, y1], [z - 0.12, y0 + H * 0.8], [z - 0.17, y0 + H * 0.5], [z - 0.06, y0 + H * 0.18], [z + 0.14, y0]], w, color, { r: 0.12, e: 0.04 }); slab(b, [[z + 0.36, y0 - 0.06], [z + 0.14, y0 + 0.16], [z + 0.07, y0 + 0.12], [z + 0.26, y0 - 0.08]], w * 1.01, edge, { r: 0.02, e: 0.02 }); if (near()) { const n = Math.round(w / 0.5); for (let i = 0; i < n; i++) slab(b, [[z + 0.44, y0 - 0.1], [z + 0.2, y0 + 0.1], [z + 0.16, y0], [z + 0.3, y0 - 0.12]], 0.2, STEEL, { x: ((i + 0.5) / n - 0.5) * w * 0.96, r: 0.03, e: 0.02 }); } };
-const chimney = (b, x, y, z, r, len, band) => turn(b, near() ? [[r * 1.15, 0], [r * 1.15, 0.12], [r, 0.18], [r, len * 0.75], [r * 1.12, len * 0.78, band], [r * 1.12, len * 0.94, band], [r, len * 0.96], [r * 0.95, len], [r * 0.75, len], [r * 0.7, len * 0.8, BLACK], [0, len * 0.8, BLACK]] : [[r, 0], [r, len * 0.8], [r * 1.05, len, band], [0, len, BLACK]], x, y, z, BLACK, { seg: 18 });
+export const blade = (b, w, z, y0, y1, color, edge) => { const H = y1 - y0; slab(b, [[z + 0.3, y0], [z + 0.12, y0 + H * 0.2], [z, y0 + H * 0.5], [z + 0.06, y0 + H * 0.82], [z + 0.2, y1], [z + 0.08, y1], [z - 0.12, y0 + H * 0.8], [z - 0.17, y0 + H * 0.5], [z - 0.06, y0 + H * 0.18], [z + 0.14, y0]], w, color, { r: 0.12, e: 0.04 }); slab(b, [[z + 0.36, y0 - 0.06], [z + 0.14, y0 + 0.16], [z + 0.07, y0 + 0.12], [z + 0.26, y0 - 0.08]], w * 1.01, edge, { r: 0.02, e: 0.02 }); if (near()) { const n = Math.round(w / 0.5); for (let i = 0; i < n; i++) slab(b, [[z + 0.44, y0 - 0.1], [z + 0.2, y0 + 0.1], [z + 0.16, y0], [z + 0.3, y0 - 0.12]], 0.2, STEEL, { x: ((i + 0.5) / n - 0.5) * w * 0.96, r: 0.03, e: 0.02 }); } };
+export const chimney = (b, x, y, z, r, len, band) => turn(b, near() ? [[r * 1.15, 0], [r * 1.15, 0.12], [r, 0.18], [r, len * 0.75], [r * 1.12, len * 0.78, band], [r * 1.12, len * 0.94, band], [r, len * 0.96], [r * 0.95, len], [r * 0.75, len], [r * 0.7, len * 0.8, BLACK], [0, len * 0.8, BLACK]] : [[r, 0], [r, len * 0.8], [r * 1.05, len, band], [0, len, BLACK]], x, y, z, BLACK, { seg: 18 });
 
 // Impérium: vysoký kolos se šikmým pancířem, radlicí, komíny a rudým průzorem
 MODELS.tank_imperium = () => {
