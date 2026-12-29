@@ -36,9 +36,12 @@ export class UnitsView {
       vertexShader: `attribute float aLvl; varying float vL; attribute vec4 aBar; attribute vec3 aCol; varying vec2 vP; varying float vH; varying vec3 vC; uniform vec2 uPx;
         void main(){ vP=vec2(position.x+.5,position.y); vH=aBar.w; vC=aCol; vL=aLvl; vec4 c=projectionMatrix*viewMatrix*vec4(aBar.xyz,1.); c.xy+=position.xy*uPx*c.w; gl_Position=c; }`,
       fragmentShader: `varying vec2 vP; varying float vH; varying vec3 vC; varying float vL;
-        void main(){ float lv=mod(vL,10.);
+        // Číslice skupiny jako obrázek 3×5 bodů
+        float dig(float n){ return n<1.5?11415.:n<2.5?29671.:n<3.5?29647.:n<4.5?23497.:n<5.5?31183.:n<6.5?31215.:n<7.5?29257.:n<8.5?31727.:31695.; }
+        void main(){ float lv=mod(vL,10.), nu=floor(vL/100.+.001);
+          if(nu>.5&&vP.y>.5&&vP.x<.2){ vec2 g=vec2(vP.x*84./3.2-1.,(vP.y*36.-18.)/3.2-.3); vec2 c=floor(g); float on=0.; if(c.x>=0.&&c.x<3.&&c.y>=0.&&c.y<5.) on=mod(floor(dig(nu)/exp2((2.-c.x)+c.y*3.)),2.); gl_FragColor=vec4(on>.5?vec3(1.):vec3(.05,.06,.07),1.); return; }
           if(vP.y>.5){ float cx=(vP.x-.5)*5.6+lv*.5, i=floor(cx); if(i<0.||i>=lv) discard; float u=abs(fract(cx)-.5)*2., y=(vP.y-.56)/.44, e=1.-u*.62; if(u>.82||y<e-.52||y>e) discard; gl_FragColor=vec4(y<e-.44||y>e-.08||u>.72?vec3(.12,.09,.02):vec3(1.,.8,.28),1.); return; } // hvězdy hodnosti
-          if(vL<9.5) discard; vec2 vP=vec2(vP.x,vP.y*2.); vec3 hp=vH>.6?vec3(.36,.85,.36):vH>.3?vec3(.96,.75,.2):vec3(.93,.27,.2); vec3 c; if(vP.y<.26) c=vC; else { c=vP.x<=vH?hp:vec3(.1); if(vP.y<.36||vP.y>.92||vP.x<.02||vP.x>.98) c=vec3(.04); } gl_FragColor=vec4(c,.95); }` }));
+          if(mod(vL,100.)<9.5) discard; vec2 vP=vec2(vP.x,vP.y*2.); vec3 hp=vH>.6?vec3(.36,.85,.36):vH>.3?vec3(.96,.75,.2):vec3(.93,.27,.2); vec3 c; if(vP.y<.26) c=vC; else { c=vP.x<=vH?hp:vec3(.1); if(vP.y<.36||vP.y>.92||vP.x<.02||vP.x>.98) c=vec3(.04); } gl_FragColor=vec4(c,.95); }` }));
     this.bars.frustumCulled = false; this.bars.renderOrder = 10; over.add(this.bars);
   }
 
@@ -63,7 +66,7 @@ export class UnitsView {
   }
 
   // selected: Set id, hover: id, own: Set vlastníků
-  update(units, camera, dt, { selected, hover = 0, own }, size) {
+  update(units, camera, dt, { selected, hover = 0, own, groups }, size) {
     this.time += dt; this.frustum.setFromProjectionMatrix(this.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const t in this.models) for (const d of this.models[t].draw) d.n = 0;
     let rings = 0, bars = 0; const cp = camera.position;
@@ -92,7 +95,7 @@ export class UnitsView {
         const s = u.def.radius * 1.5; T.makeBasis(this.r.set(s, 0, 0), this.f.copy(v.up).multiplyScalar(1), this.p.set(0, 0, s)); T.setPosition(u.x, (air ? y - 1.3 : g + 0.18), u.z); this.ring.setMatrixAt(rings, T);
         const a = this.ring.instanceColor.array; a.set(sel ? [0.55, 1, 0.45] : mine ? [1, 1, 1] : [1, 0.2, 0.12], rings * 3); rings++;
       }
-      const full = sel || hov || u.hp < u.maxHp; if ((full || lvl) && bars < CAP) { this.barL.array[bars] = lvl + (full ? 10 : 0); this.barA.array.set([u.x, y + (air ? 2.4 : u.def.walk ? 3 : 3.6), u.z, u.hp / u.maxHp], bars * 4); if (col) this.barC.array.set([col.r, col.g, col.b], bars * 3); bars++; }
+      const full = sel || hov || u.hp < u.maxHp, num = groups?.get(u.id) || 0; if ((full || lvl || num) && bars < CAP) { this.barL.array[bars] = lvl + (full ? 10 : 0) + num * 100; this.barA.array.set([u.x, y + (air ? 2.4 : u.def.walk ? 3 : 3.6), u.z, u.hp / u.maxHp], bars * 4); if (col) this.barC.array.set([col.r, col.g, col.b], bars * 3); bars++; }
     }
     for (const t in this.models) for (const d of this.models[t].draw) for (const i of [d.hull, d.turret]) { i.count = d.n; i.visible = d.n > 0; if (d.n) d.anim.needsUpdate = true; if (d.n) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; } }
     this.ring.count = rings; this.ring.visible = rings > 0; if (rings) { this.ring.instanceMatrix.needsUpdate = true; this.ring.instanceColor.needsUpdate = true; }

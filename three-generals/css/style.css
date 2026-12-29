@@ -97,3 +97,6 @@ input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0
 .buildlist.two .points{grid-column:1/-1}.buildlist.mini small{display:none}.buildlist.mini button{padding:5px 8px}
 .traits{margin:8px 0 0;padding-left:17px;font-size:13px;line-height:1.35;color:var(--dim)}
 .lobby .start{position:sticky;bottom:calc(-1*clamp(18px,3.4vh,38px));margin:auto calc(-1*clamp(18px,4vw,60px)) calc(-1*clamp(18px,3.4vh,38px));padding:10px clamp(18px,4vw,60px) 14px;background:rgba(17,21,23,.94)}.lobby .start .btn.main{font-size:21px;padding:10px 30px}
+
+.skupiny{display:flex;align-items:center;gap:3px;margin-top:7px;font-size:13px;color:var(--dim)}.skupiny span{margin-right:5px}.skupiny button{min-width:24px;height:24px;padding:0 5px;border-radius:3px;background:#0006;color:var(--dim);font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px}.skupiny button small{font-weight:500;opacity:.8}.skupiny .plna{background:#fff2;color:#fff}.skupiny .on,.skupiny button:hover{background:var(--me);color:#15130c}
+.note{pointer-events:none}

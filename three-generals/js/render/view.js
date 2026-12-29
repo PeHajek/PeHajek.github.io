@@ -13,6 +13,11 @@ import { bakeTextures, tex } from './textures.js';
 import { Post } from './post.js';
 import { buildSky, bakeEnvironment, SUN } from './sky.js';
 
+// Měkký okraj stínu: čtyři vzorky s jedním otočením místo pěti samostatně počítaných (na M1 znatelně levnější, vypadá stejně)
+const chunk = THREE.ShaderChunk.shadowmap_pars_fragment, cheap = chunk.replace(/float phi = interleavedGradientNoise\( gl_FragCoord\.xy \) \* PI2;\s*shadow = \([\s\S]*?\) \* 0\.2;/, `float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2; vec2 sa = vec2( cos( phi ), sin( phi ) ) * radius, sb = vec2( -sa.y, sa.x );
+  shadow = ( texture( shadowMap, vec3( shadowCoord.xy + sa * 0.9, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy - sa * 0.75, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + sb * 0.6, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy - sb * 0.4, shadowCoord.z ) ) ) * 0.25;`);
+THREE.ShaderChunk.shadowmap_pars_fragment = cheap;
+
 export class View {
   constructor(canvas) {
     this.canvas = canvas;
@@ -20,7 +25,7 @@ export class View {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.info.autoReset = true;
     bakeTextures(r); shared.uCl.value = tex.sum; this.post = new Post(r); this.over = new THREE.Scene();
     canvas.addEventListener('webglcontextrestored', () => { bakeTextures(r); this.scene.environment = bakeEnvironment(r); });
-    this.dpr = Math.min(2, window.devicePixelRatio || 1); this.ratio = Math.min(1.6, this.dpr); this.quality = 'auto'; this.avg = 16; this.slow = 0; this.step = 0;
+    this.dpr = Math.min(2, window.devicePixelRatio || 1); this.ratio = Math.min(1.4, this.dpr); this.miss = 0; this.quality = 'auto'; this.avg = 16; this.slow = 0; this.step = 0;
     const s = (this.scene = new THREE.Scene()), sky = '#b9c4c4'; s.fog = new THREE.Fog(sky, 130, 460); this.sky = buildSky(); s.add(this.sky); s.environment = bakeEnvironment(r); s.environmentIntensity = 0.75;
     s.add(new THREE.HemisphereLight('#c9dcf2', '#7a6a48', 0.85));
     this.sun = new THREE.DirectionalLight('#ffe3b8', 4.1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.06; s.add(this.sun, this.sun.target);
@@ -31,6 +36,7 @@ export class View {
     // Kruhy: mířená schopnost (bílý) a místa dopadu ničivých zbraní (rudé)
     const ring = (c) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, depthTest: false, opacity: 0.9 })); m.visible = false; m.renderOrder = 6; m.frustumCulled = false; s.add(m); return m; };
     this.aim = ring('#ffffff'); this.drops = Array.from({ length: 4 }, () => { const a = ring('#ff3b24'), b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 60, 6), new THREE.MeshBasicMaterial({ color: '#ff3b24', transparent: true, opacity: 0.6, depthWrite: false })); b.position.y = 30; a.add(b); return a; });
+    this.reach = [0, 1].map(() => { const N = 96, g = new THREE.BufferGeometry(), ix = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 9), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((N + 1) * 12), 4)); for (let i = 0; i < N; i++) for (const r of [0, 1]) { const a = i * 3 + r; ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; m.renderOrder = 5; s.add(m); return m; });
     this.sound = null; this.ray = new THREE.Raycaster(); this.tmp = new THREE.Vector3(); this.wreckN = -1; this.wreckV = -1; this.auto = true;
     this.resize(); addEventListener('resize', () => this.resize());
   }
@@ -48,16 +54,16 @@ export class View {
   // ---- Kamera ----
   jump(x, z, d) { const c = this.cam; c.gx = c.x = x; c.gz = c.z = z; if (d) c.gd = c.d = d; this.limit(); c.x = c.gx; c.z = c.gz; }
   look(x, z) { this.cam.gx = x; this.cam.gz = z; this.limit(); }
-  pan(dx, dz) { this.cam.gx += dx; this.cam.gz += dz; this.limit(); }
-  zoom(k) { this.cam.gd = Math.min(135, Math.max(24, this.cam.gd * k)); }
+  pan(dx, dz, soft) { this.cam.gx += dx; this.cam.gz += dz; if (soft) this.cam.soft = 0.5; this.limit(); } // soft = dojezd po skocích kolečka
+  zoom(k, soft) { if (soft) this.cam.soft = 0.5; this.cam.gd = Math.min(135, Math.max(24, this.cam.gd * k)); }
   limit() { const m = HALF - 6, c = this.cam; c.gx = Math.min(m, Math.max(-m, c.gx)); c.gz = Math.min(m, Math.max(-m, c.gz)); }
   placeCamera(dt) {
-    const c = this.cam, k = Math.min(1, dt * 14); c.x += (c.gx - c.x) * k; c.z += (c.gz - c.z) * k; c.d += (c.gd - c.d) * k;
+    const c = this.cam; c.soft = Math.max(0, (c.soft || 0) - dt); const k = 1 - Math.exp(-dt * (c.soft ? 7 : 14)); c.x += (c.gx - c.x) * k; c.z += (c.gz - c.z) * k; c.d += (c.gd - c.d) * k;
     const o = this.orbit, cam = this.camera;
     if (o) { o.t = (o.t || 0) + dt; o.a = 0.25 + Math.sin(o.t * 0.12) * 0.4; if (!cam.view?.enabled) cam.setViewOffset(this.size.w, this.size.h, -this.size.w * 0.15, 0, this.size.w, this.size.h); const y = this.map.heightAt(o.x, o.z); cam.position.set(o.x + Math.sin(o.a) * o.r, y + o.h, o.z + Math.cos(o.a) * o.r); cam.lookAt(o.x, y + 1.6, o.z); this.focus = { x: o.x, z: o.z, d: 30 }; }
     else {
       if (cam.view?.enabled) cam.clearViewOffset();
-      const p = 0.86 + ((c.d - 24) / 111) * 0.24, y = Math.max(0, this.map.heightAt(c.x, c.z) * 0.3), s = this.fx.shake ** 2 * 0.7;
+      const p = 0.86 + ((c.d - 24) / 111) * 0.24, y = Math.max(0, this.map.heightAt(c.x, c.z) * 0.3), s = this.fx.shake ** 2 * 0.35;
       cam.position.set(c.x + (Math.random() - 0.5) * s, y + Math.sin(p) * c.d + (Math.random() - 0.5) * s, c.z + Math.cos(p) * c.d); cam.lookAt(c.x, y, c.z); this.focus = { x: c.x, z: c.z, d: c.d };
     }
     cam.updateMatrixWorld();
@@ -88,12 +94,21 @@ export class View {
     return best;
   }
   setAim(p, r) { this.aim.visible = !!p; if (p) { this.aim.position.set(p.x, this.map.heightAt(p.x, p.z) + 0.6, p.z); this.aim.scale.set(r, 1, r); } }
+  // Kruh dostřelu věže: kopíruje terén, k okraji sílí. list = [{ x, z, r, color }]
+  setReach(list) {
+    this.reach.forEach((m, k) => {
+      const o = list[k]; m.visible = !!o; if (!o) return; const key = [o.x, o.z, o.r, o.color, this.mapId].join(); if (m.key === key) return; m.key = key;
+      const p = m.geometry.attributes.position, c = m.geometry.attributes.color, col = new THREE.Color(o.color), n = p.count / 3;
+      for (let i = 0; i < n; i++) { const a = (i / (n - 1)) * Math.PI * 2; [[o.r - 3.2, 0], [o.r - 0.35, 0.3], [o.r, 1]].forEach(([r, al], j) => { const x = o.x + Math.cos(a) * r, z = o.z + Math.sin(a) * r, L = HALF - 1, cx = Math.min(L, Math.max(-L, x)), cz = Math.min(L, Math.max(-L, z)); p.setXYZ(i * 3 + j, x, this.map.heightAt(cx, cz) + 0.4, z); c.setXYZW(i * 3 + j, col.r, col.g, col.b, al); }); }
+      p.needsUpdate = c.needsUpdate = true;
+    });
+  }
   // Hlasitost podle vzdálenosti od středu obrazu
   noise(kind, x, z, k = 1) { if (!this.sound || !this.focus) return; const d = Math.hypot(x - this.focus.x, z - this.focus.z), far = 40 + this.focus.d; if (d < far * 1.6) this.sound.play(kind, k * Math.max(0.04, 1 - d / (far * 1.6)) ** 1.5, (x - this.focus.x) / far); }
   mark(x, z, color) { const m = this.marks[this.markI++ % 10]; m.position.set(x, this.map.heightAt(x, z) + 0.3, z); m.material.color.set(color); m.t = 0; m.visible = true; }
 
   // ---- Snímek ----
-  reset(players) { this.units.setPlayers(players); this.base.setPlayers(players); this.base.setRubble([]); this.base.setGhost('', '', null); this.base.setFlag(null); this.base.ores(new Map()); this.fx.clear(); this.wreckN = -1; this.units.setWrecks([]); this.warm = players.filter((p) => p.faction).flatMap((p) => [...Object.keys(UNITS).filter((t) => t.endsWith('_' + p.faction)).map((t) => () => this.units.model(t)), ...BUILDING_KEYS.map((k) => () => this.base.set(p.faction, k))]); }
+  reset(players) { this.units.setPlayers(players); this.base.setPlayers(players); this.base.setRubble([]); this.base.setGhost('', '', null); this.base.setFlag(null); this.setReach([]); this.base.ores(new Map()); this.fx.clear(); this.wreckN = -1; this.units.setWrecks([]); this.warm = players.filter((p) => p.faction).flatMap((p) => [...Object.keys(UNITS).filter((t) => t.endsWith('_' + p.faction)).map((t) => () => this.units.model(t)), ...BUILDING_KEYS.map((k) => () => this.base.set(p.faction, k))]); }
   frame(dt, units, state, cw) {
     this.placeCamera(dt); const w0 = performance.now(); while (this.warm?.length && performance.now() - w0 < 5) this.warm.shift()(); // modely se chystají postupně dopředu
     if (cw) {
@@ -132,7 +147,7 @@ export class View {
     else if (e[0] === 'p') { const x = e[3] / 10, z = e[4] / 10; if (POWER_KEYS[e[2]] === 'oprava') for (let i = 0; i < 14; i++) { const a = i * 0.45, r = 3 + (i % 4) * 3.5; this.fx.sparkle(x + Math.cos(a) * r, this.map.heightAt(x, z) + 0.8, z + Math.sin(a) * r, [0.5, 1, 0.55], 5); } this.noise(['nalet', 'drony', 'pruzkum'].includes(POWER_KEYS[e[2]]) ? 'prelet' : 'signal', x, z); }
     else if (e[0] === 'r') { this.noise(e[5] ? 'prach' : 'vybuch', e[3] / 10, e[4] / 10, 1.2); const def = BUILDINGS[BUILDING_KEYS[e[2]]], x = e[3] / 10, z = e[4] / 10, b = cw.razed.get(e[1]); cw.razed.delete(e[1]); if (b) this.base.collapse(b, e[5]); if (!e[5]) this.fx.collapse(x, z, def.radius); else for (let i = 0; i < 14; i++) this.fx.dust(x + (Math.random() - 0.5) * def.size * 2, z + (Math.random() - 0.5) * def.size * 2); }
     else if (e[0] === 'k' && UNITS[unpackWreck(e, 1).type].walk) { this.fx.fall(e[4] / 10, e[5] / 10); this.noise('prach', e[4] / 10, e[5] / 10, 0.5); }
-    else if (e[0] === 'k') { this.noise('vybuch', e[4] / 10, e[5] / 10); const near = this.focus ? Math.hypot(e[4] / 10 - this.focus.x, e[5] / 10 - this.focus.z) : 0, s = this.fx.shake; this.fx.explode(e[4] / 10, e[5] / 10, UNITS[unpackWreck(e, 1).type].air ? this.airY(null, e[4] / 10, e[5] / 10) : undefined); if (near > 60) this.fx.shake = s; }
+    else if (e[0] === 'k') { this.noise('vybuch', e[4] / 10, e[5] / 10); const near = this.focus ? Math.hypot(e[4] / 10 - this.focus.x, e[5] / 10 - this.focus.z) : 0, s = this.fx.shake; this.fx.explode(e[4] / 10, e[5] / 10, UNITS[unpackWreck(e, 1).type].air ? this.airY(null, e[4] / 10, e[5] / 10) : undefined); if (near > 40) this.fx.shake = s; }
   }
   airY(u, x, z) { return u?.view?.fy ?? Math.max(0, this.map.heightAt(x, z)) * 0.75 + ALTITUDE; }
   // Stopa navazuje na předchozí otisk, takže je souvislá při každé rychlosti
@@ -141,16 +156,18 @@ export class View {
     if (l < 0.5) return; if (l < 6) this.fx.track((x + v.tx) / 2, (z + v.tz) / 2, Math.atan2(dx, dz), R * 1.75, l + 0.15); v.tx = x; v.tz = z;
   }
   // Kvalita obrazu: 'auto' (podle rychlosti počítače), 'nej' (vše naplno), 'uspora'
-  setQuality(q) { this.quality = q; this.step = 0; this.slow = 0; this.avg = 16; this.locked = false; this.applyStep(); }
+  setQuality(q) { this.quality = q; this.step = 0; this.slow = 0; this.miss = 0; this.avg = 16; this.locked = false; this.applyStep(); }
   applyStep() {
-    const low = this.quality === 'uspora', S = [[1.6, 1, 1], [1.4, 1, 1], [1.25, 1, 1], [1.25, 0, 1], [1.1, 0, 1], [1, 0, 0]][low ? 5 : this.step], top = this.quality === 'nej';
+    const low = this.quality === 'uspora', S = [[1.4, 1, 1], [1.25, 1, 1], [1.1, 1, 1], [1.1, 0, 1], [1, 0, 1], [1, 0, 0]][low ? 5 : this.step], top = this.quality === 'nej';
     this.ratio = top ? this.dpr : Math.min(this.dpr, S[0]); this.post.ao = top || !!S[1]; this.post.msaa = low ? 2 : 4; this.land.grass.on = top || !!S[2]; const n = low ? 1024 : 2048, sh = this.sun.shadow; if (sh.mapSize.x !== n) { sh.mapSize.set(n, n); sh.map?.dispose(); sh.map = null; } this.resize();
   }
   // Když počítač nestíhá, zjednoduší se obraz, ne plynulost.
   adapt(dt) {
-    if (dt > 0.1 || this.auto === false || this.quality !== 'auto' || this.locked) return; this.avg += (dt * 1000 - this.avg) * 0.05; this.slow = this.avg > 18.5 ? this.slow + dt : 0; if (this.slow < 1.5) return;
+    if (dt > 0.1 || this.auto === false || this.quality !== 'auto' || this.locked) return; this.avg += (dt * 1000 - this.avg) * 0.05;
+    this.miss += ((dt > 0.024 ? 1 : 0) - this.miss) * 0.015; // podíl vynechaných snímků: i pár z nich je při posunu mapy vidět jako trhání
+    this.slow = this.avg > 18.5 || this.miss > 0.05 ? this.slow + dt : 0; if (this.slow < 1.5) return;
     // Po dvou krocích bez zlepšení brzdí něco jiného (třeba úsporný režim displeje), takže se kvalita vrátí.
-    if (this.step >= 2 && this.avg > this.before * 0.96) { this.locked = true; this.step = 0; this.applyStep(); return; }
-    if (this.step === 0) this.before = this.avg; if (this.step < 5) { this.step++; this.applyStep(); } this.slow = 0; this.avg = 16;
+    if (this.step >= 2 && this.avg > this.before * 0.96 && this.miss > this.missed * 0.7) { this.locked = true; this.step = 0; this.applyStep(); return; }
+    if (this.step === 0) { this.before = this.avg; this.missed = this.miss; } if (this.step < 5) { this.step++; this.applyStep(); } this.slow = 0; this.miss = 0; this.avg = 16;
   }
 }

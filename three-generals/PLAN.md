@@ -4,11 +4,11 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.5.1 (sběrač staví, rozkazy levým tlačítkem; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.5.2 (čísla skupin, dostřel věží, plynulejší posun; na webu je zatím 0.5.1), větev `three-generals`.
 
 ```
-Etapa 5  [########------------]  41 %   (hotová grafika, zbytek etapy čeká na pokyn)
-Celá hra [##################--]  91 %
+Etapa 5  [#########-----------]  47 %   (hotová grafika, zbytek etapy čeká na pokyn)
+Celá hra [##################--]  92 %
 ```
 
 | Etapa | Váha | Stav |
@@ -165,11 +165,14 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 27. Budovy staví sběrač (přání hráčů)
 - [x] 28. Rozkazy levým tlačítkem (přání hráčů)
 - [x] 29. Posun mapy u okraje okna (přání hráčů)
+- [x] 30. Čísla skupin jednotek (přání hráčů)
+- [x] 31. Kruh dostřelu u věží (přání hráčů)
+- [x] 32. Plynulejší posun mapy (přání hráčů)
 
 ## Rozhodnutí
 
 - **Grafika** vzniká celá v kódu, žádné stažené obrázky ani modely. Povrchy se spočítají při spuštění na grafické kartě (`js/render/textures.js`), oblohu a odlesky dělá `sky.js`, závěrečné úpravy obrazu `post.js`.
-- **Plynulost má přednost:** obraz se kreslí v rozlišení 1,6 místo plných 2. Když počítač nestíhá, hra sama ubere rozlišení, pak stíny v koutech a trávu. V Nastavení jde vybrat Automaticky, Nejvyšší nebo Úsporně.
+- **Plynulost má přednost:** obraz se kreslí v rozlišení 1,4 místo plných 2 a stíny mají levnější výpočet. Bitva s 190 jednotkami se tak bez omezení kreslí 90 snímky za sekundu, dřív 73. Když počítač vynechává snímky (stačí každý dvacátý), hra sama ubere rozlišení, pak stíny v koutech a trávu. V Nastavení jde vybrat Automaticky, Nejvyšší (kolem 40 snímků) a Úsporně.
 
 - **Rozdělení kódu:** `js/sim` je logika (bez obrazu a sítě), `js/net` síť, `js/render` obraz, `js/ui` ovládání. Hra jednoho hráče používá stejného hostitele jako síťová, jen s místním spojením.
 - **Hostitel počítá vše** 20x za sekundu a klientům posílá 10x za sekundu jen změny. Klient zobrazuje hru o 150 ms pozadu, hostitel o 70 ms, aby byl pohyb plynulý.
@@ -185,6 +188,8 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - **Seznámení hráčů** zajišťuje veřejný server PeerJS zdarma. Samotná hra pak běží přímo mezi počítači.
 - **Mapa** je čtyřnásobně souměrná, tedy férová. Impérium začíná v jednom rohu.
 - **Ovládání:** levé tlačítko vybírá i posílá jednotky a útočí, pravé jen ruší výběr. Na náhledové mapě levé posouvá pohled a pravé posílá jednotky. Mapa se posouvá i najetím myši na okraj okna, jde to vypnout. Na trackpadu posouvají dva prsty, pro myš je přepínač v Nastavení.
+- **Skupiny:** číslo 1 až 9 přiřadí vybraným jednotkám volné číslo, obsazené číslo skupinu vybere, Shift + číslo přepíše. Jednotka má jen jedno číslo a je vidět nad ní. Při otevřené nabídce čísla vybírají z nabídky.
+- **Dostřel:** kruh ukazuje vybraná věž, věž při umisťování a cizí věž pod myší.
 - **Stavění:** místo stavby se založí a zaplatí hned, roste ale jen když u něj pracuje sběrač. Jede vybraný sběrač, jinak nejbližší volný. Samo od sebe staví nejvýš půl sběračů, další stavby čekají ve frontě. Každý další sběrač přidá polovinu rychlosti. Zrušená stavba vrátí peníze za nepostavenou část. Každý hráč proto začíná se dvěma sběrači. Počítačový velitel staví podle stejných pravidel.
 - **Vyvážení tanků:** 5 na 5 vychází každá dvojice frakcí mezi 25 a 75 % výher.
 - **Surovina** se jmenuje krystaly. Zásoby rostou s počtem hráčů a naleziště se vyčerpají.
@@ -208,6 +213,7 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - Vyzkoušeno jen v Chromu na jednom Macu (M1), Safari a tři skutečné Macy zatím ne.
 - Bez TURN serveru se počítače v některých sítích (hotel, škola, wifi pro hosty) nemusí spojit.
 - Po nahrání nové verze na web může prohlížeč až 10 minut používat starou. Hra rozdílné verze pozná a odmítne je spojit.
+- Trhání při posunu mapy se na zkušebním počítači nepodařilo přímo zopakovat. Příčinou byla nejspíš malá rezerva grafické karty; jestli to pomohlo, musí potvrdit hráči.
 - Bitvy počítačů (verze 0.5.1, 26 bitev) trvají většinou 10–37 minut, cílem je 20–40. Nejkratší jsou u tří spojenců proti Impériu, 7–15 minut. Skutečné hraní lidí změřeno nebylo.
 - V bitvách počítačů vyšlo Unie : Duna 4:1, Unie : Dynastie 1:4, Duna : Dynastie 2:3. Je to jen 5 bitev na dvojici.
 - V Příměří nevyhrálo Impérium žádnou ze 4 bitev počítačů, samo proti Unii 2 ze 4.
@@ -236,6 +242,7 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
 | `node vykon.mjs` | plynulost s 200 jednotkami |
 | `node okna.mjs sberac` | ovládání levým tlačítkem, posun u okraje, stavění sběračem |
+| `node posun.mjs [okno / bitva]` | plynulost při posunu mapy, v klidu i v rozjeté bitvě |
 | `node kvalita.mjs` | volba kvality obrazu a obnova po výpadku grafiky |
 
 Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva bez základen), `?mlha=0` (bez mlhy, jen u hostitele), `?lag=200` (umělé zpoždění v ms). Místní spuštění: `node tests/server.mjs 8080`.

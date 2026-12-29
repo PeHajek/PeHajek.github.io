@@ -4,10 +4,11 @@ import { BUILDINGS, BUILDING_KEYS, TECH_KEYS, UNITS, ROLES, POWERS, makes, typeO
 import { checkPlace, WHY } from '../sim/place.js';
 import { cellAt } from '../sim/fog.js';
 
+export const count = (n) => `${n} ${n === 1 ? 'jednotka' : n < 5 ? 'jednotky' : 'jednotek'}`;
 export class Input {
   constructor(app) {
     this.app = app; this.view = app.view; this.canvas = app.view.canvas; this.box = document.getElementById('box');
-    this.sel = new Set(); this.groups = {}; this.mode = ''; this.hover = 0; this.keys = new Set(); this.mouse = { x: -1, y: -1, in: false }; this.drag = null; this.last = { t: 0, id: 0 }; this.alert = null;
+    this.sel = new Set(); this.groups = {}; this.groupOf = new Map(); this.pv = { x: 0, z: 0 }; this.mode = ''; this.hover = 0; this.keys = new Set(); this.mouse = { x: -1, y: -1, in: false }; this.drag = null; this.last = { t: 0, id: 0 }; this.alert = null;
     this.bsel = 0; this.menu = ''; this.placing = ''; this.spot = null; this.spotWhy = ''; this.selling = false; this.power = '';
     const c = this.canvas, on = (t, e, f, o) => t.addEventListener(e, f, o);
     on(c, 'pointerdown', (e) => this.down(e)); on(window, 'pointermove', (e) => this.move(e)); on(window, 'pointerup', (e) => this.up(e)); on(window, 'pointercancel', () => this.endDrag());
@@ -17,7 +18,7 @@ export class Input {
     on(window, 'keydown', (e) => this.key(e)); on(window, 'keyup', (e) => this.keys.delete(e.code)); on(window, 'blur', () => { this.keys.clear(); this.mouse.in = false; this.endDrag(); });
     on(document.documentElement, 'mouseleave', (e) => { this.mouse = { x: e.clientX, y: e.clientY, in: false, left: performance.now() }; });
   }
-  reset() { this.sel.clear(); this.bsel = 0; this.menu = ''; this.setPlacing(''); this.groups = {}; this.setMode(''); this.alert = null; this.keys.clear(); }
+  reset() { this.sel.clear(); this.bsel = 0; this.menu = ''; this.setPlacing(''); this.groups = {}; this.groupOf.clear(); this.setMode(''); this.alert = null; this.keys.clear(); }
   get cw() { return this.app.client?.world; }
   get active() { return this.app.playing && !!this.cw && !this.app.modal; }
   selected() { const w = this.cw, own = this.app.client.owners(), r = []; if (w) for (const id of this.sel) { const u = w.units.get(id); if (u && !u.gone && own.has(u.owner)) r.push(u); else this.sel.delete(id); } return r; }
@@ -170,9 +171,17 @@ export class Input {
     // + a - na hlavní i numerické klávesnici
     if (e.code === 'Equal' || e.code === 'NumpadAdd' || e.key === '+') { if (!/^Digit/.test(e.code)) { this.view.zoom(0.87); return; } } if (e.code === 'Minus' || e.code === 'Slash' || e.code === 'NumpadSubtract') { this.view.zoom(1.15); return; }
     const m = /^Digit([0-9])$/.exec(e.code); if (!m) return; const n = m[1]; e.preventDefault(); if (this.menu) { if (this.menu === 'powers') this.commander(n - 1); else if (this.menu === 'units') { if (ROLES[n - 1]) this.train(ROLES[n - 1]); } else { const k = BUILDING_KEYS[n === '0' ? 9 : n - 1]; if (k) this.place(k); } return; } if (n === '0') return;
-    if (e.shiftKey) { const ids = this.ids(); if (ids.length) this.groups[n] = ids; return; }
-    const g = (this.groups[n] || []).filter((id) => this.cw.units.has(id)); if (!g.length) return; const same = g.length === this.sel.size && g.every((id) => this.sel.has(id));
-    if (same && performance.now() - (this.gt || 0) < 450) this.center(this.selected()); this.gt = performance.now(); this.sel = new Set(g); this.bsel = 0;
+    if (e.shiftKey || e.altKey || e.ctrlKey) return this.setGroup(n); this.pickGroup(n);
+  }
+  // Skupiny 1 až 9. Každá jednotka má jen jedno číslo, poslední platí.
+  group(n) { return (this.groups[n] || []).filter((id) => { const u = this.cw.units.get(id); return u && !u.gone; }); }
+  setGroup(n) {
+    const ids = this.ids(); if (!ids.length) return this.app.no('Nejdřív vyber jednotky, pak jim dej číslo'); const S = new Set(ids); for (const k in this.groups) this.groups[k] = this.groups[k].filter((id) => !S.has(id));
+    this.groups[n] = ids; this.groupOf.clear(); for (const k in this.groups) for (const id of this.groups[k]) this.groupOf.set(id, +k); this.app.toast(`Skupina ${n} uložena: ${count(ids.length)}. Vybereš ji klávesou ${n}.`); this.app.hud.next = 0;
+  }
+  pickGroup(n) {
+    const g = this.group(n); if (!g.length) return this.ids().length ? this.setGroup(n) : this.app.no(`Skupina ${n} je prázdná. Vyber jednotky a stiskni ${n}.`); const same = g.length === this.sel.size && g.every((id) => this.sel.has(id));
+    if (same && performance.now() - (this.gt || 0) < 450) this.center(this.selected()); this.gt = performance.now(); this.setMode(''); this.sel = new Set(g); this.bsel = 0;
   }
   // Pohled na vlastní základnu; opakovaně projde všechna velitelství.
   goHome() {
@@ -184,15 +193,20 @@ export class Input {
   wheel(e) {
     e.preventDefault(); if (!this.active) return; const k = e.deltaMode === 1 ? 16 : 1;
     if (e.ctrlKey) return this.view.zoom(Math.exp(e.deltaY * 0.012)); // roztažení dvěma prsty
-    if (this.app.prefs.device === 'mys') return this.view.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * k)) * 0.004)); const s = this.view.cam.d / 900; this.view.pan(e.deltaX * k * s, e.deltaY * k * s * 1.15);
+    if (this.app.prefs.device === 'mys') return this.view.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY * k)) * 0.004), true);
+    // Kolečko myši chodí po velkých skocích, trackpad posílá jemné kroky. Skoky se rozloží do plynulého dojezdu.
+    const notch = e.deltaMode === 1 || (!!e.wheelDeltaY && Math.abs(e.wheelDeltaY + 3 * e.deltaY) > 1), s = this.view.cam.d / 900; this.view.pan(e.deltaX * k * s, e.deltaY * k * s * 1.15, notch);
   }
   update(dt) {
-    if (!this.active) { this.hover = 0; this.view.setAim(null); return; } const v = this.view.cam.d * 1.05 * dt, K = this.keys, M = this.mouse; let x = (K.has('ArrowRight') ? 1 : 0) - (K.has('ArrowLeft') ? 1 : 0), z = (K.has('ArrowDown') ? 1 : 0) - (K.has('ArrowUp') ? 1 : 0);
+    if (!this.active) { this.hover = 0; this.pv.x = this.pv.z = 0; this.view.setAim(null); this.view.setReach([]); return; } const v = this.view.cam.d * 1.05 * dt, K = this.keys, M = this.mouse; let x = (K.has('ArrowRight') ? 1 : 0) - (K.has('ArrowLeft') ? 1 : 0), z = (K.has('ArrowDown') ? 1 : 0) - (K.has('ArrowUp') ? 1 : 0);
     // Posun u okraje okna; když myš okno opustí, mapa ještě chvíli jede. Nad panely stačí jen úplný okraj.
     if (this.app.prefs.okraj && (M.in || performance.now() - (M.left ?? -1e9) < 2500) && !this.drag && document.hasFocus()) { const { w, h } = this.view.size, m = M.ui ? 4 : 20; if (M.x < m) x -= 1; if (M.x > w - m) x += 1; if (M.y < m) z -= 1; if (M.y > h - m) z += 1; x = Math.sign(x); z = Math.sign(z); }
-    if (x || z) this.view.pan(x * v, z * v); const u = M.in && !M.ui && !this.drag ? this.pick(M.x, M.y) : null; this.hover = u ? u.id : 0; const hb = M.in && !M.ui && !this.drag && !u ? this.view.pickBuilding(M.x, M.y, this.cw.blds.values()) : null; this.hoverB = hb ? hb.id : 0;
+    const P = this.pv, a = Math.min(1, dt * 12); P.x += (x - P.x) * a; P.z += (z - P.z) * a; if (Math.abs(P.x) + Math.abs(P.z) > 0.01) this.view.pan(P.x * v, P.z * v); // měkký rozjezd a dojezd
+    const u = M.in && !M.ui && !this.drag ? this.pick(M.x, M.y) : null; this.hover = u ? u.id : 0; const hb = M.in && !M.ui && !this.drag && !u ? this.view.pickBuilding(M.x, M.y, this.cw.blds.values()) : null; this.hoverB = hb ? hb.id : 0;
     if (this.placing) { const g = M.in && !M.ui ? this.view.ground(M.x, M.y) : null; this.spot = g ? this.check(this.placing, g) : null; this.spotWhy = this.spot && !this.spot.ok ? this.why(this.placing, this.spot.why) : ''; this.view.base.setGhost(this.faction(), this.placing, this.spot); }
     const ar = this.aimRadius(), ag = ar && M.in ? this.view.ground(M.x, M.y) : null; this.view.setAim(ag && !M.ui ? ag : null, ar);
+    // Dostřel: vybraná vlastní věž, věž při umisťování a cizí věž pod kurzorem
+    const T = this.building(), R = []; if (T?.def.range) R.push({ x: T.x, z: T.z, r: T.def.range, color: '#8dffa0' }); if (this.placing && this.spot && BUILDINGS[this.placing].range) R.push({ x: this.spot.x, z: this.spot.z, r: BUILDINGS[this.placing].range, color: '#8dffa0' }); if (hb?.def.range && hb.id !== this.bsel) R.push({ x: hb.x, z: hb.z, r: hb.def.range, color: this.foe(hb) ? '#ff5a40' : '#8dffa0' }); this.view.setReach(R);
     const sb = this.building(), r = sb && this.cw.me[sb.owner]?.b[sb.id]?.r; this.view.base.setFlag(r ? { x: r[0], z: r[1] } : null);
     if (this.sel.size) this.canvas.style.cursor = (u && this.foe(u)) || (hb && this.foe(hb)) ? 'crosshair' : (u && this.mine(u)) || (hb && this.mine(hb)) ? 'pointer' : ''; else this.canvas.style.cursor = '';
   }
