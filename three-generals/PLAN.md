@@ -4,11 +4,11 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 28. 12. 2026, verze hry 0.4.0 (nahrána na web 28. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.5.0 (hotová nová grafika, na webu je zatím 0.4.0), větev `three-generals`.
 
 ```
-Etapa 4  [####################] 100 %   (čeká na test u hráčů)
-Celá hra [#################---]  85 %
+Etapa 5  [#######-------------]  35 %   (hotová grafika, zbytek etapy čeká na pokyn)
+Celá hra [##################--]  90 %
 ```
 
 | Etapa | Váha | Stav |
@@ -17,7 +17,7 @@ Celá hra [#################---]  85 %
 | 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | hotovo, na webu |
 | 3. Plný boj, mlha války, Impérium, ukládání | 25 % | hotovo, na webu, čeká na test hráčů |
 | 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | hotovo, na webu, čeká na test hráčů |
-| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | nezačato, jen základní zvuky už hrají |
+| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | nová grafika hotová, ostatní nezačato |
 
 ## Etapa 1: úkoly
 
@@ -132,7 +132,41 @@ Celá hra [#################---]  85 %
 - [x] 25. Vyvážení a délka bitev ve všech režimech
 - [x] 26. Výkon se 190 jednotkami všech druhů
 
+## Etapa 5: úkoly
+
+Grafika byla přidána na přání hráčů a dělala se jako první.
+
+- [x] 1. Prohlídka staré grafiky a návrh nové
+- [x] 2. Světlo, obloha, odlesky, záře a stíny v koutech
+- [x] 3. Povrch země, skály, voda, tráva a stromy
+- [x] 4. Budovy s okny, ventilátory a otáčivými radary
+- [x] 5. Vozidla a pěšáci s pohyblivými koly, pásy a nohama
+- [x] 6. Výbuchy, kouř, střelba, stopy pásů, vraky
+- [x] 7. Volba kvality obrazu a plynulost
+- [x] 8. Zkoušky s 1, 2 a 3 okny
+- [x] 9. Zápis do plánu a uložení
+- [ ] 10. Výuka: pohyb a boj
+- [ ] 11. Výuka: stavění a těžba
+- [ ] 12. Výuka: schopnosti velitele
+- [ ] 13. Rady během první bitvy
+- [ ] 14. Hlášky jednotek při výběru a rozkazu
+- [ ] 15. Hlášky o útoku, stavbě a výrobě
+- [ ] 16. Rozdílné hlasy frakcí
+- [ ] 17. Hudba v nabídce
+- [ ] 18. Hudba v klidu a v boji
+- [ ] 19. Samostatná hlasitost hudby a hlášek
+- [ ] 20. Druhá mapa
+- [ ] 21. Třetí mapa
+- [ ] 22. Výběr mapy v místnosti s náhledem
+- [ ] 23. Počítačový velitel na nových mapách
+- [ ] 24. Férovost a délka bitev na nových mapách
+- [ ] 25. Ladění výkonu na slabším Macu
+- [ ] 26. Závěrečné zkoušky s 1, 2 a 3 okny
+
 ## Rozhodnutí
+
+- **Grafika** vzniká celá v kódu, žádné stažené obrázky ani modely. Povrchy se spočítají při spuštění na grafické kartě (`js/render/textures.js`), oblohu a odlesky dělá `sky.js`, závěrečné úpravy obrazu `post.js`.
+- **Plynulost má přednost:** obraz se kreslí v rozlišení 1,6 místo plných 2. Když počítač nestíhá, hra sama ubere rozlišení, pak stíny v koutech a trávu. V Nastavení jde vybrat Automaticky, Nejvyšší nebo Úsporně.
 
 - **Rozdělení kódu:** `js/sim` je logika (bez obrazu a sítě), `js/net` síť, `js/render` obraz, `js/ui` ovládání. Hra jednoho hráče používá stejného hostitele jako síťová, jen s místním spojením.
 - **Hostitel počítá vše** 20x za sekundu a klientům posílá 10x za sekundu jen změny. Klient zobrazuje hru o 150 ms pozadu, hostitel o 70 ms, aby byl pohyb plynulý.
@@ -175,7 +209,9 @@ Celá hra [#################---]  85 %
 - V Příměří vyhrálo Impérium 4 z 9 bitev počítačů (1 bez konce do 40 minut).
 - Zvuk je ověřený měřením v Chromu, ne poslechem a ne v Safari.
 - Uložená hra z jedné verze nemusí jít načíst v jiné verzi.
-- Mluvené hlášky, hudba a výuka chybí (etapa 5).
+- Mluvené hlášky, hudba, výuka a další mapy chybí (zbytek etapy 5).
+- Nová grafika je náročnější než stará. Na M1 má v bitvě se 187 jednotkami 60 snímků/s, na slabším Macu ani v Safari měřená není.
+- Volba Nejvyšší v plném rozlišení má na M1 ve velké bitvě méně než 60 snímků/s (změřeno kolem 40).
 - Úplně první načtení hry potřebuje internet, i pro jednoho hráče.
 
 ## Testy
@@ -195,6 +231,7 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node okna.mjs zakladna` | stavění, těžba a výroba ve 3 oknech |
 | `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
 | `node vykon.mjs` | plynulost s 200 jednotkami |
+| `node kvalita.mjs` | volba kvality obrazu a obnova po výpadku grafiky |
 
 Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva bez základen), `?mlha=0` (bez mlhy, jen u hostitele), `?lag=200` (umělé zpoždění v ms). Místní spuštění: `node tests/server.mjs 8080`.
 

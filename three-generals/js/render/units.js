@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import { ALTITUDE } from '../sim/data.js';
 import { fogged } from './warfog.js';
 import { buildModel, teamMaterial } from './models.js';
+import { tex } from './textures.js';
 
 const CAP = 320;
 export { CAP };
 export class UnitsView {
-  constructor(scene, map) {
+  constructor(scene, map, over = scene) {
     this.map = map; this.models = {}; this.sets = []; this.time = 0;
-    const mat = teamMaterial(), burnt = fogged(new THREE.MeshLambertMaterial({ color: '#4d443d', flatShading: true }));
+    const mat = teamMaterial('kov'), burnt = fogged(new THREE.MeshStandardMaterial({ color: '#4a3f37', map: tex.kov, normalMap: tex.nKov, roughness: 0.95, metalness: 0.25 })); fogged(mat);
     const inst = (geo, m, n, shadow) => {
       const i = new THREE.InstancedMesh(geo, m, n); i.count = 0; i.frustumCulled = false; i.castShadow = shadow; i.receiveShadow = shadow;
       if (m === mat) i.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
@@ -18,8 +19,9 @@ export class UnitsView {
     // Modely se skládají, až když jsou poprvé potřeba.
     this.model = (t) => {
       if (this.models[t]) return this.models[t]; const m = buildModel(t);
-      m.draw = m.lods.map((l, i) => ({ hull: inst(l.hull, mat, CAP, i < 2), turret: inst(l.turret, mat, CAP, i < 2), n: 0 }));
-      m.wreck = { hull: inst(m.lods[1].hull, burnt, 160, true), turret: inst(m.lods[1].turret, burnt, 160, true) };
+      for (const l of m.lods) l.hull.setAttribute('aAnim', (l.anim = new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1).setUsage(THREE.DynamicDrawUsage)));
+      m.draw = m.lods.map((l, i) => ({ anim: l.anim, hull: inst(l.hull, mat, CAP, true), turret: inst(l.turret, mat, CAP, true), n: 0 }));
+      m.wreck = { hull: inst(m.lods[2].hull, burnt, 160, true), turret: inst(m.lods[2].turret, burnt, 160, true) };
       return (this.models[t] = m);
     };
     this.sand = new THREE.Color(); this.sandy = new THREE.Color('#8d7a4c'); this.colors = {}; this.up = new THREE.Vector3(); this.f = new THREE.Vector3(); this.r = new THREE.Vector3(); this.p = new THREE.Vector3(); this.M = new THREE.Matrix4(); this.T = new THREE.Matrix4();
@@ -37,7 +39,7 @@ export class UnitsView {
         void main(){ float lv=mod(vL,10.);
           if(vP.y>.5){ float cx=(vP.x-.5)*5.6+lv*.5, i=floor(cx); if(i<0.||i>=lv) discard; float u=abs(fract(cx)-.5)*2., y=(vP.y-.56)/.44, e=1.-u*.62; if(u>.82||y<e-.52||y>e) discard; gl_FragColor=vec4(y<e-.44||y>e-.08||u>.72?vec3(.12,.09,.02):vec3(1.,.8,.28),1.); return; } // hvězdy hodnosti
           if(vL<9.5) discard; vec2 vP=vec2(vP.x,vP.y*2.); vec3 hp=vH>.6?vec3(.36,.85,.36):vH>.3?vec3(.96,.75,.2):vec3(.93,.27,.2); vec3 c; if(vP.y<.26) c=vC; else { c=vP.x<=vH?hp:vec3(.1); if(vP.y<.36||vP.y>.92||vP.x<.02||vP.x>.98) c=vec3(.04); } gl_FragColor=vec4(c,.95); }` }));
-    this.bars.frustumCulled = false; this.bars.renderOrder = 10; scene.add(this.bars);
+    this.bars.frustumCulled = false; this.bars.renderOrder = 10; over.add(this.bars);
   }
 
   // Pruh života nad budovou; volá se po update()
@@ -75,10 +77,10 @@ export class UnitsView {
       const model = this.model(u.type); this.sph.center.set(u.x, y + 1, u.z); v.y = y;
       const vis = (v.vis = this.frustum.intersectsSphere(this.sph));
       if (!vis && v.kick === 0) continue;
-      const dist = cp.distanceTo(this.sph.center), lod = dist < 62 ? 0 : dist < 125 ? 1 : 2, d = model.draw[lod], n = d.n, base = this.colors[u.owner], col = base && v.hid > 0.02 ? this.sand.copy(base).lerp(this.sandy, v.hid * 0.65) : base;
+      const dist = cp.distanceTo(this.sph.center), lod = dist < 56 ? 0 : dist < 100 ? 1 : dist < 135 ? 2 : 3, d = model.draw[lod], n = d.n, base = this.colors[u.owner], col = base && v.hid > 0.02 ? this.sand.copy(base).lerp(this.sandy, v.hid * 0.65) : base;
       // korba
       const M = this.basis(u.h, v.up); M.setPosition(u.x, y, u.z);
-      this.p.fromArray(model.at).applyMatrix4(M); if (n < CAP) d.hull.setMatrixAt(n, M);
+      this.p.fromArray(model.at).applyMatrix4(M); if (n < CAP) { d.hull.setMatrixAt(n, M); v.roll = (v.roll || 0) + (air ? 1 : u.speed) * dt; d.anim.array[n] = u.def.walk ? (u.speed > 0.6 ? v.step : 0) : v.roll; }
       // věž se zákluzem
       if (model.spin) v.m.fromArray(model.muzzle).applyMatrix4(M);
       const T = this.basis(model.spin ? this.time * 26 + u.id : u.th, v.up); if (!model.spin) this.p.addScaledVector(this.f, -v.kick * (u.def.walk ? 0.12 : 0.35)); T.setPosition(this.p.x, this.p.y, this.p.z);
@@ -92,7 +94,7 @@ export class UnitsView {
       }
       const full = sel || hov || u.hp < u.maxHp; if ((full || lvl) && bars < CAP) { this.barL.array[bars] = lvl + (full ? 10 : 0); this.barA.array.set([u.x, y + (air ? 2.4 : u.def.walk ? 3 : 3.6), u.z, u.hp / u.maxHp], bars * 4); if (col) this.barC.array.set([col.r, col.g, col.b], bars * 3); bars++; }
     }
-    for (const t in this.models) for (const d of this.models[t].draw) for (const i of [d.hull, d.turret]) { i.count = d.n; i.visible = d.n > 0; if (d.n) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; } }
+    for (const t in this.models) for (const d of this.models[t].draw) for (const i of [d.hull, d.turret]) { i.count = d.n; i.visible = d.n > 0; if (d.n) d.anim.needsUpdate = true; if (d.n) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; } }
     this.ring.count = rings; this.ring.visible = rings > 0; if (rings) { this.ring.instanceMatrix.needsUpdate = true; this.ring.instanceColor.needsUpdate = true; }
     this.barN = bars; this.bars.geometry.instanceCount = bars; this.bars.visible = bars > 0; this.barA.needsUpdate = this.barC.needsUpdate = this.barL.needsUpdate = true;
     this.bars.material.uniforms.uPx.value.set(84 / size.w, 36 / size.h);

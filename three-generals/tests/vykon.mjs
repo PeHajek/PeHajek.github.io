@@ -16,9 +16,9 @@ async function run(uncapped) {
     for (const u of w.list) { const s = u.owner === 3 ? 1 : 0, i = (n[s] = (n[s] || 0) + 1) - 1; const p = w.path.nearestFree(-78 + (i % 14) * 4.6, s ? -72 + (i / 14 | 0) * 5 : -112 + (i / 14 | 0) * 5); u.x = p.x; u.z = p.z; u.anchor = { ...p }; u.hp = 5000; }
     tg.view.jump(-48, -84, 85); await new Promise((f) => setTimeout(f, 2500));
     const f = []; let last = performance.now(), end = last + 8000; await new Promise((ok) => { const t = () => { const x = performance.now(); f.push(x - last); last = x; x < end ? requestAnimationFrame(t) : ok(); }; requestAnimationFrame(t); });
-    f.sort((a, b) => a - b); const avg = f.reduce((a, b) => a + b) / f.length, i = tg.view.renderer.info.render; return { total: w.list.length, kinds: new Set(w.list.map((u) => u.type)).size, fog: !!tg.client.world.fog, blds: w.blds.length, fps: 1000 / avg, p95: f[(f.length * 0.95) | 0], worst: f.at(-1), calls: i.calls, tris: i.triangles };
+    f.sort((a, b) => a - b); const avg = f.reduce((a, b) => a + b) / f.length, i = tg.view.post.info; return { total: w.list.length, kinds: new Set(w.list.map((u) => u.type)).size, fog: !!tg.client.world.fog, blds: w.blds.length, fps: 1000 / avg, p95: f[(f.length * 0.95) | 0], worst: f.at(-1), calls: i.calls, tris: i.triangles, ratio: tg.view.ratio };
   });
   await p.screenshot({ path: new URL('./vystup/vykon.png', import.meta.url).pathname }); await b.close(); return r;
 }
-for (const u of [false, true]) { const r = await run(u); console.log(`  ${u ? 'bez omezení' : 'běžně     '}: ${r.total} jednotek (${r.kinds} druhů${r.fog ? ', mlha' : ''}) a ${r.blds} budov, ${r.fps.toFixed(0)} snímků/s, 95 % snímků do ${r.p95.toFixed(1)} ms, nejhorší ${r.worst.toFixed(0)} ms, ${r.calls} dávek, ${(r.tris / 1000).toFixed(0)} tis. trojúhelníků`); if (!u && r.fps < 57) process.exitCode = 1; }
+for (const u of [false, true]) { const r = await run(u); console.log(`  ${u ? 'bez omezení' : 'běžně     '}: ${r.total} jednotek (${r.kinds} druhů${r.fog ? ', mlha' : ''}) a ${r.blds} budov, ${r.fps.toFixed(0)} snímků/s, 95 % snímků do ${r.p95.toFixed(1)} ms, nejhorší ${r.worst.toFixed(0)} ms, ${r.calls} dávek, rozlišení ${r.ratio}×, ${(r.tris / 1000).toFixed(0)} tis. trojúhelníků`); if (!u && r.fps < 57) process.exitCode = 1; }
 web.close();
