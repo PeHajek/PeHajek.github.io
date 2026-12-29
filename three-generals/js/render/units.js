@@ -15,7 +15,7 @@ import './elite.js';
 import { WATER_Y } from '../sim/map.js';
 import { tex } from './textures.js';
 
-const CAP = 320;
+const CAP = 440;
 export { CAP };
 export class UnitsView {
   constructor(scene, map, over = scene) {
@@ -111,7 +111,7 @@ export class UnitsView {
       // Vrtulník se vznáší a při letu se naklání, pěšák při chůzi poskakuje.
       let y = g; if (air) { y = this.flightY(u, g); const L = (v.land = Math.max(0, Math.min(1, (v.land ?? u.land) + (u.land ? dt : -dt) * 1.1))); if (L > 0) { const e = L * L * (3 - 2 * L), d = this.deck?.(u.x, u.z) ?? g; y += (d + this.model(u.type).belly * 0.8 - y) * e; v.fly = 1 - e; } else v.fly = 1; const k = u.def.glide ? -0.02 : Math.min(0.3, u.speed * 0.016); if (v.fly < 0.5) this.up.set(0, 1, 0); else if (u.def.glide) this.bank(u, v, k, dt); else this.up.set(Math.sin(u.h) * k, 1, Math.cos(u.h) * k).normalize(); } else if (sea) y = this.float(u, dt); else this.normal(u.x, u.z, u.h, this.up);
       if (u.def.walk) { v.step += dt * Math.min(12, u.speed * 2.4); if (u.speed > 0.6) { y += Math.abs(Math.sin(v.step)) * 0.22; const s = Math.sin(v.step) * 0.09; this.up.x = Math.cos(u.h) * s; this.up.z = -Math.sin(u.h) * s; this.up.y = 1; this.up.normalize(); } else this.up.set(0, 1, 0); }
-      const lvl = u.fl & 3, hid = (u.fl & 4) > 0; v.hid = (v.hid || 0) + ((hid ? 1 : 0) - (v.hid || 0)) * Math.min(1, dt * 3); if (v.hid > 0.02) y -= v.hid * (sea ? 0 : u.def.walk ? 0.9 : 0.75); // zamaskovaná jednotka se zahrabe
+      const lvl = u.fl & 3, hid = (u.fl & 4) > 0; v.hid = (v.hid || 0) + ((hid ? 1 : 0) - (v.hid || 0)) * Math.min(1, dt * 3); if (v.hid > 0.02) y -= v.hid * (sea || u.def.cloak ? 0 : u.def.walk ? 0.9 : 0.75); // zamaskovaná jednotka se zahrabe
       if (u.def.sub) { const w = this.dive(u, v.hid); v.dive = v.dive === undefined ? w : v.dive + (w - v.dive) * Math.min(1, dt * 2.5); y -= v.dive; }
       v.up.lerp(this.up, Math.min(1, dt * 9)).normalize(); v.kick = Math.max(0, v.kick - dt * 3.2);
       const model = this.model(u.type); this.sph.center.set(u.x, y + 1, u.z); v.y = y;

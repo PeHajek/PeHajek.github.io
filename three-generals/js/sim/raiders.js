@@ -27,7 +27,10 @@ export function thinkJet(w, u, dt) {
 export function thinkCharge(w, u, dt) {
   u.th = u.h; u.scan -= dt; const o = u.order, R = u.def.radius; let hit = false;
   w.near(u.x, u.z, R + 4.5, (e) => { if (e.team !== u.team && !e.empty && effect(u.def, e) > 0 && D(e, u) < R + e.def.radius + 0.9) hit = true; });
-  if (hit || w.blds.some((b) => b.team !== u.team && edge(b, u.x, u.z) < R + (b.id === u.target ? 2 : 0.6))) return detonate(w, u);
+  // Budova: vybuchne u zdi. Když blíž nedojede (úzké místo, skála), stačí, že na ni výbuch dosáhne.
+  if (hit || w.blds.some((b) => { const d = b.team !== u.team ? edge(b, u.x, u.z) : 99; return d < R + 0.6 || (b.id === u.target && (d < R + 1.3 || (!u.path && d < u.def.boom.r - 2))); })) return detonate(w, u);
+  // Rozkaz jet na cizí budovu nebo těsně k ní je útok na ni.
+  if ((o.k === 'move' || o.k === 'amove') && u.scan <= 0) { const b = w.blds.find((q) => q.team !== u.team && edge(q, o.x, o.z) < 4.6 && w.visible(u.team, q)); if (b) { u.order = { k: 'attack' }; u.target = b.id; u.chaseT = 0; return; } if (o.k === 'move') u.scan = 0.4; }
   let t = u.target ? w.units.get(u.target) : null; if (t && (t.team === u.team || t.empty || !effect(u.def, t) || (!t.b && !w.visible(u.team, t)))) t = null;
   if (u.target && !t) { u.target = 0; if (o.k === 'attack') rest(u); else if (o.k === 'amove' || o.k === 'patrol') w.route(u, o.x, o.z); }
   if (!t && (o.k === 'amove' || o.k === 'patrol') && u.scan <= 0) { u.scan = 0.4; const n = w.acquire(u, 24); if (n) { u.target = n; t = w.units.get(n); u.chaseT = 0; } }

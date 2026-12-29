@@ -119,7 +119,7 @@ const BASE = {
   },
   // Jediná jednotka, která staví budovy
   buldozer: {
-    name: 'Buldozer', desc: 'Staví budovy. Víc buldozerů staví rychleji.', from: 'velitelstvi', armor: 'tezke', dozer: true, sight: 32,
+    name: 'Buldozer', desc: 'Staví a opravuje budovy. Víc buldozerů pracuje rychleji.', from: 'velitelstvi', armor: 'tezke', dozer: true, sight: 32,
     cost: 500, time: 8, hp: 480, speed: 8.6, accel: 9, turn: 2.6, turretTurn: 1,
     range: 0, damage: 0, reload: 1, shell: 1, spread: 0, radius: 1.8,
   },
@@ -156,7 +156,7 @@ export const UNITS = {
   },
   tank_duna: {
     ...TANK, name: 'Lehký tank', desc: 'Rychlý tank do přepadů.',
-    cost: 720, time: 10.5, hp: 386, speed: 12.4, accel: 17, turn: 3.4, turretTurn: 3.6,
+    cost: 620, time: 10.5, hp: 386, speed: 12.4, accel: 17, turn: 3.4, turretTurn: 3.6,
     range: 25, damage: 35, reload: 1.4, shell: 85, spread: 0.5, radius: 1.6,
   },
   tank2_unie: {
@@ -199,7 +199,7 @@ Object.assign(UNITS, {
   },
 });
 // Velká loď: každá frakce má jinou. Střílí přes skály na budovy i jednotky na břehu.
-const SHIP = { from: 'pristav', armor: 'lod', sea: true, arc: true, min: 7, turretTurn: 1.6 };
+const SHIP = { from: 'pristav', max: 3, armor: 'lod', sea: true, arc: true, min: 7, turretTurn: 1.6 };
 Object.assign(UNITS, {
   lod_unie: {
     ...SHIP, name: 'Raketový křižník', desc: 'Přesnými střelami ničí z moře budovy, věže i vozidla.', weapon: 'lodniraketa', sight: 48,
@@ -246,7 +246,7 @@ Object.assign(UNITS, {
     cost: 2200, time: 26, hp: 1275, speed: 21, accel: 9, turn: 1.25, turretTurn: 1, range: 24, damage: 280, reload: 7.5, spread: 0.8, radius: 3,
   },
   elita_dynastie: {
-    ...TOP, name: 'Overload', desc: 'Nejsilnější tank na mapě se dvěma hlavněmi. Je drahý a pomalý. Kulomet proti pěchotě a letadlům mu přikoupíš tlačítkem.', from: 'tovarna', max: 3, armor: 'tezke', weapon: 'dvojdelo', twin: 0.62, sight: 40,
+    ...TOP, name: 'Overload', desc: 'Nejsilnější tank na mapě se dvěma hlavněmi. Je drahý a pomalý. Kulomet proti pěchotě a letadlům mu přikoupíš tlačítkem.', from: 'tovarna', max: 5, armor: 'tezke', weapon: 'dvojdelo', twin: 0.62, sight: 40,
     cost: 2300, time: 30, hp: 1450, speed: 4.6, accel: 4, turn: 1, turretTurn: 1.2, range: 30, damage: 104, reload: 2, shell: 78, spread: 0.5, radius: 2.75,
     mg: { cost: 600, time: 10, weapon: 'vezak', range: 31, damage: 24, reload: 0.42, shell: 180, spread: 0 }, // přikupuje se každému tanku zvlášť
   },
@@ -257,12 +257,12 @@ Object.assign(UNITS, {
 });
 // Karel: ghost = zamaskovaný i za chůze, sniper = pěšáka zabije jednou ranou, u vozidla sestřelí řidiče
 UNITS.karel_duna = {
-  name: 'Karel', desc: 'Maskovaný odstřelovač. Každého pěšáka zabije jednou ranou. Tlačítkem Sestřelit řidiče zastaví vozidlo. Po výstřelu je 5 sekund vidět.', from: 'kasarna', needs: 'vyzkum', max: 2, armor: 'pechota', weapon: 'odstrelovac', walk: true, ghost: true, sniper: true, sight: 46,
+  name: 'Karel', desc: 'Maskovaný odstřelovač. Každého pěšáka zabije jednou ranou. Tlačítkem Sestřelit řidiče zastaví vozidlo. Po výstřelu je 5 sekund vidět.', from: 'kasarna', needs: 'vyzkum', max: 1, armor: 'pechota', weapon: 'odstrelovac', walk: true, ghost: true, sniper: true, sight: 46,
   cost: 1000, time: 14, hp: 110, speed: 5.6, accel: 20, turn: 7, turretTurn: 7, range: 40, damage: 1000, reload: 2.6, shell: 260, spread: 0, radius: 0.75,
 };
-// Hacker: hack = umí ovládnout cizí budovu
+// Hacker: hack = umí ovládnout cizí budovu, cloak = za jak dlouho se zamaskuje (s), spot = odkud ho nepřítel uvidí (m)
 UNITS.hacker_dynastie = {
-  name: 'Hacker', desc: 'Přijde blízko k cizí budově a za 10 sekund ji ovládne. Od té chvíle patří tobě. Nemá zbraň, potřebuje ochranu.', from: 'kasarna', needs: 'vyzkum', max: 1, armor: 'pechota', walk: true, hack: true, sight: 40,
+  name: 'Hacker', desc: 'Přijde blízko k cizí budově a za 10 sekund ji ovládne. Nepřítel ho nevidí, dokud nezačne hackovat nebo dokud k němu nepřijde na 5 metrů. Nemá zbraň.', from: 'kasarna', needs: 'vyzkum', max: 1, armor: 'pechota', walk: true, hack: true, cloak: 2, spot: 5, sight: 40,
   cost: 1200, time: 16, hp: 130, speed: 5.8, accel: 20, turn: 7, turretTurn: 7, range: 0, damage: 0, reload: 1, shell: 1, spread: 0, radius: 0.75,
 };
 export const HACK = { range: 10, time: 10 }; // na jakou dálku od zdi budovy (m) a za jak dlouho (s)
@@ -304,8 +304,8 @@ export const BUILDINGS = {
   velitelstvi: { name: 'Velitelství', desc: 'Srdce základny. Bez něj nejde stavět.', cost: 2500, time: 30, hp: 4150, size: 6, power: 50, tall: 8, sight: 46 },
   elektrarna: { name: 'Elektrárna', desc: 'Dodává 100 energie.', cost: 600, time: 8, hp: 1150, size: 4, power: 100, tall: 6 },
   zpracovna: { name: 'Rafinerie', desc: 'Mění krystaly na peníze. Sběrač v ceně.', cost: 1400, time: 12, hp: 1950, size: 5, power: -20, tall: 6 },
-  kasarna: { name: 'Kasárna', desc: 'Cvičí pěchotu.', cost: 500, time: 8, hp: 1450, size: 4, power: -10, tall: 5 },
-  tovarna: { name: 'Továrna na vozidla', desc: 'Vyrábí tanky a vozidla.', cost: 1200, time: 14, hp: 2200, size: 5, power: -30, tall: 5 },
+  kasarna: { name: 'Kasárna', desc: 'Cvičí pěchotu. Zranění vojáci se u nich vyléčí.', cost: 500, time: 8, hp: 1450, size: 4, power: -10, tall: 5 },
+  tovarna: { name: 'Továrna na vozidla', desc: 'Vyrábí tanky a vozidla. Poškozená vozidla se u ní opraví.', cost: 1200, time: 14, hp: 2200, size: 5, power: -30, tall: 5 },
   letiste: { name: 'Letiště', desc: 'Vyrábí letadla a vrtulníky. Šest jich na něm může stát a opraví se tu.', cost: 1300, time: 15, hp: 2000, size: 8, power: -30, needs: 'tovarna', tall: 4 },
   vez: { name: 'Obranná věž', desc: 'Dělo proti pozemním jednotkám a rychlopalná zbraň proti letadlům.', cost: 700, time: 8, hp: 1300, size: 2, power: -20, tall: 5, sight: 42,
     weapon: 'delo', range: 35, damage: 52, reload: 1.35, shell: 110, spread: 0.3, turretTurn: 3.2,
@@ -384,14 +384,15 @@ const OWN2 = {
 export const buildingText = (faction, kind, lv = 1) => (lv > 1 && (OWN2[faction]?.[kind] || OWN2[kind])) || OWN[faction]?.[kind] || BUILDINGS[kind];
 export const hasTunnel = (faction, kind) => faction === 'duna' && kind === 'vez';
 export const TUNNEL = { cap: 10, gap: 0.35, heal: 0.015, speed: 32 }; // kolik jednotek hráče se vejde dovnitř, rozestup ve dveřích (s), léčení za sekundu, rychlost pod zemí
+export const MEND = { r: 10, k: 0.04 }; // oprava vozidel u továrny a léčení vojáků u kasáren: dálka od zdi (m), část životů za sekundu
 export const WRECK = 15; // za jak dlouho zmizí vrak (s)
 export const SUPER = { charge: 240, warn: 9 }; // nabíjení a varování před dopadem (s)
 // Dopad ničivé zbraně podle frakce: n = počet zásahů, gap = rozestup (s), r = poloměr (m), dmg = síla jednoho zásahu, area = rozptyl (m)
 // fade: jak poškození slábne k okraji (0 = všude stejné), aim = kruh při míření
 export const STRIKE = {
-  unie: { k: 'paprsek', n: 12, gap: 0.35, r: 12, dmg: 342, aim: 14 },
+  unie: { k: 'paprsek', n: 12, gap: 0.35, r: 12, dmg: 500, aim: 14 },
   dynastie: { k: 'hlavice', n: 1, gap: 0, r: 38, dmg: 5000, fade: 1.7, aim: 38 },
-  duna: { k: 'smrst', n: 12, gap: 0.35, r: 24, dmg: 267, fade: 0, aim: 24 },
+  duna: { k: 'smrst', n: 12, gap: 0.35, r: 29, dmg: 342, fade: 0, aim: 29 },
   imperium: { k: 'delo', n: 10, gap: 0.32, r: 10, dmg: 430, area: 16, aim: 24 },
 };
 
@@ -438,10 +439,11 @@ export const ECONOMY = {
   start: 5000,        // peníze na začátku
   crystal: 2,         // kolik peněz dá jeden díl nákladu (plný sběrač veze 160 dílů, tedy 320 peněz)
   queue: 8,           // délka fronty výroby
-  cap: 45,            // nejvíc jednotek na hráče
+  cap: 100,           // nejvíc jednotek na hráče (brání přetížení počítače)
+  capAi: 45,          // totéž pro počítačového velitele
   slow: 0.35,         // nejnižší rychlost výroby při nedostatku energie
   sell: 0.5,          // kolik se vrátí při zbourání
-  repair: 0.022,      // jakou část životů opraví za sekundu
+  repair: 0.03,       // jakou část životů budovy opraví jeden buldozer za sekundu
   repairCost: 0.4,    // cena opravy z nuly na plno jako část ceny budovy
 };
 export const ALTITUDE = 9; // výška letu vrtulníků (m)

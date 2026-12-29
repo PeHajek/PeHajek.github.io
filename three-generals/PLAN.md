@@ -4,10 +4,10 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.14.0 (oddělený panel výroby, jaderná hlavice, smršť raket, hacker, stíhačky, výbušný vůz, nové vzhledy a znaky; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.15.0 (opravy u továrny a kasáren, budovy opravuje buldozer, přejíždění pěchoty, hranaté budovy Duny; na webu je zatím 0.14.0), větev `three-generals`.
 
 ```
-Etapa 5  [##################--]  88 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
+Etapa 5  [##################--]  89 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
 Celá hra [###################-]  97 %
 ```
 
@@ -232,11 +232,27 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 94. Výbušný vůz místo vrtáku (přání hráčů)
 - [x] 95. Silnější písečná bouře (přání hráčů)
 - [x] 96. Smršť raket místo zemětřesného stroje (přání hráčů)
+- [x] 97. Vozidla se opraví u továrny, vojáci vyléčí u kasáren (přání hráčů)
+- [x] 98. Budovy opravuje jen buldozer (přání hráčů)
+- [x] 99. Přejetí pěchoty vozidlem (přání hráčů)
+- [x] 100. Velké lodě nejvýš 3 u každé frakce (přání hráčů)
+- [x] 101. Družice 6 000, smršť 4 100 a širší dopad (přání hráčů)
+- [x] 102. Overloadů nejvýš 5, Karel jen jeden, lehký tank o 100 levnější (přání hráčů)
+- [x] 103. Maskování hackera (přání hráčů)
+- [x] 104. Hranatější budovy Duny a nová dílna na tanky (přání hráčů)
+- [x] 105. Výbušný vůz vybuchuje i u budov (přání hráčů)
+- [x] 106. Strop 100 jednotek, který je vidět (přání hráčů)
 
-Procenta: hotovo 82 z 93 úkolů (s novými přáními pro 0.14.0 přibylo 18 úkolů, procenta proto nejdřív klesla a po jejich dokončení jsou na 88 %). Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
+Procenta: hotovo 92 z 103 úkolů, tedy 89 % (s přáními pro 0.15.0 přibylo 10 úkolů). Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
 
 ## Rozhodnutí
 
+- **Opravy (0.15.0, rozhodl zadavatel):** vozidla se opravují do 10 m od zdi vlastní továrny, vojáci se léčí do 10 m od kasáren, 4 % životů za sekundu a jen když 3 s nebojují (`MEND` v `data.js`, výpočet v `traits.js`). Spojencova budova pomáhá také. Budovu opraví jen buldozer (tlačítko Opravit pošle nejbližší volný, nebo vybrat buldozer a kliknout). Schopnost Polní opravna léčí dál i budovy.
+- **Přejetí pěchoty:** jedoucí vozidlo (rychleji než 1,5 m/s) zabije cizího pěšáka, vlastního a spojencova ne. Stojící nikoho.
+- **Strop jednotek:** 100 na lidského hráče (dřív 45 a hra o něm neřekla), počítači zůstává 45. Je to ochrana plynulosti obrazu, výpočet a síť by unesly i 200 na hráče. Počet je vidět nahoře u jména. Starým uloženým hrám se strop zvedne.
+- **Limity a síla (0.15.0, určil zadavatel):** velká loď každé frakce nejvýš 3 (čluny a ponorky bez limitu), Overload 5, Karel 1, družice 6 000, smršť 4 104 na poloměru 29 m (dřív 24), lehký tank Duny 620.
+- **Hacker** je zamaskovaný po 2 s, vidět je na 5 m a při hackování.
+- **Budovy Duny** (`js/render/base-duna.js`): hranaté hliněné domy s cimbuřím, kopuli má jen velitelství.
 - **Poškození budov (0.14.0, rozhodl zadavatel):** děla tanků i obřího tanku Impéria mají proti budovám 70 % účinku (dřív 35, pak 50 %). Overload má 315 %, aby sám zničil velitelství asi za 25 s (změřeno 24 s, továrna 12 s); 75 % by dalo asi 106 s. Tanky mají proti věžím 60 %, proti tankům 100 %. Budovy mají navíc víc životů (1 150–4 150, tank 386–545, Overload 1 450). Bombardér má proti budovám 115 %, proti tankům 80 %.
 - **Hacker:** jen jeden, 1 200, hackuje na 10 m od zdi budovy (určil zadavatel), 10 s. Když mu v cestě stojí skála, obejde ji. Budova si nechá vzhled, ale vyrábí jednotky nového majitele.
 - **Stíhačky Dynastie:** 1 250, 340 životů, dostřel 32 m. Silné proti letadlům (130 %), slabé proti tankům (45 %) a budovám (15 %).
@@ -361,6 +377,11 @@ Procenta: hotovo 82 z 93 úkolů (s novými přáními pro 0.14.0 přibylo 18 ú
 - Volba Nejvyšší v plném rozlišení má na M1 ve velké bitvě méně než 60 snímků/s (změřeno kolem 40).
 - Úplně první načtení hry potřebuje internet, i pro jednoho hráče.
 
+- Verze 0.15.0: logika, síť, náhradní cesta, kvalita, vyvážení a skrytá karta v pořádku, všech 15 scénářů v oknech prošlo. Po třech souběžně jich 7 vypršelo na čas nebo selhalo při zátěži počítače přes 80, po jednom nebo po dvou prošly (`sberac` čekal starý text tlačítka, opraveno ve zkoušce). Víc než dva scénáře najednou nepouštět.
+- Plynulost 29. 12. večer: 0.14.0 i 0.15.0 shodně 33 až 39 snímků/s se 198 jednotkami (dřív téhož dne 60), příčina je mimo hru nebo neznámá, nová verze nezpomalila. Zkouška `posun.mjs` teď neprojde na obou verzích stejně: při prvním posunu mapy se obraz jednou krátce zadrhne (50 až 67 ms), druhý posun je plynulý.
+- Verze 0.15.0, bitvy počítačů: všech 9 skončilo (8 až 35 minut), Dynastie : Duna 2:1, Unie : Dynastie 1:2, Unie : Duna 0:3. Unie v rukou počítače zůstává nejslabší. Mezi lidmi vyvážení změřené není.
+- Smršť raket (4 104) nechá nepoškozené velitelství (4 150) těsně stát.
+
 ## Testy
 
 Ve složce `tests/` (jednou předem `npm install`):
@@ -370,6 +391,7 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node logika.mjs` | pohyb, boj, protitahy, mlha, ukládání, příkazy, všechna složení bitev |
 | `node vyvazeni.mjs` | vyrovnanost tanků |
 | `node okna.mjs velitel` | klávesa H, nabídky, zvuk, schopnosti, tunel, ničivá zbraň ve 2 oknech |
+| `node okna.mjs opravy` | opravy, přejíždění, maskovaný hacker, výbušný vůz a strop jednotek ve 2 oknech |
 | `node sit.mjs` | místnost, výpadky, shodu stavu |
 | `node okna.mjs` | 1, 2 a 3 okna prohlížeče |
 | `node okna.mjs mlha` a `ulozeni` | mlha, výroba, vzdání se; ukládání a návrat do hry |

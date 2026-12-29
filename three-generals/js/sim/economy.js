@@ -29,12 +29,14 @@ export function build(world, owner, kind, x, z, ids) {
 // ---- Stavění: místo stavby roste, jen když u něj pracuje buldozer ----
 const dozers = (world, owner) => world.list.filter((u) => u.owner === owner && u.def.dozer && !u.empty);
 export const builders = (world, b) => world.list.filter((u) => u.order.k === 'build' && u.order.t === b.id);
-export function work(units, b) { b.hold = false; for (const u of units) { u.order = { k: 'build', t: b.id }; u.path = null; u.mt = 0; u.target = 0; } }
-// Nejstarší stavba, na které nikdo nepracuje (kromě těch, od kterých hráč buldozer sám odvolal)
-const waiting = (world, owner) => world.blds.find((b) => b.owner === owner && b.prog < 1 && !b.hold && !builders(world, b).length);
+export function work(units, b) { b.hold = false; if (b.prog >= 1) b.fix = true; for (const u of units) { u.order = { k: 'build', t: b.id }; u.path = null; u.mt = 0; u.target = 0; } }
+// Je na budově co dělat? Buď se staví, nebo si hráč objednal opravu.
+const job = (b) => b.prog < 1 || (b.fix && b.hp < b.def.hp);
+// Nejstarší stavba, na které nikdo nepracuje (kromě těch, od kterých hráč buldozer sám odvolal); objednané opravy až po stavbách
+const waiting = (world, owner) => { const l = world.blds.filter((b) => b.owner === owner && job(b) && !b.hold && !builders(world, b).length); return l.find((b) => b.prog < 1) || l[0]; };
 // Hráč poslal buldozer jinam: nedokončená stavba počká, až k ní zase někoho pošle.
 export function leaveSite(world, units) {
-  for (const u of units) { if (u.order.k !== 'build') continue; const b = world.units.get(u.order.t); u.order = { k: 'idle' }; if (b && !builders(world, b).length) b.hold = true; }
+  for (const u of units) { if (u.order.k !== 'build') continue; const b = world.units.get(u.order.t); u.order = { k: 'idle' }; if (b && !builders(world, b).length) { if (b.prog < 1) b.hold = true; else b.fix = false; } }
 }
 
 export function train(world, b, type) {
@@ -66,10 +68,13 @@ export function upgrade(world, b) {
 function lift(world, b, dt) {
   b.lift.t += dt; if (b.lift.t < upgradeOf(b.kind).time) return; const k = b.hp / b.def.hp, sh = b.def.dome && b.sh / b.def.dome.hp; b.lift = null; b.lv = 2; b.def = defOf(b.f || world.player(b.owner).faction, b.kind, 2); b.hp = b.def.hp * k; if (b.def.dome) b.sh = b.def.dome.hp * sh;
 }
-// Oprava budovy se zapíná a vypíná; peníze se strhávají průběžně.
-export function repair(world, b) {
-  if (!b.fix && (b.prog < 1 || b.hp >= b.def.hp)) return false;
-  b.fix = !b.fix; return true;
+// Oprava budovy: přijede buldozer (z vybraných, jinak nejbližší volný). Dokud nepracuje, budova se neopravuje. Druhé stisknutí opravu zruší.
+export function repair(world, b, ids) {
+  if (b.fix) { b.fix = false; return true; }
+  const all = dozers(world, b.owner); if (b.prog < 1 || b.hp >= b.def.hp || !all.length) return false;
+  const free = all.filter((u) => u.order.k !== 'build'), picked = ids?.length ? all.filter((u) => ids.includes(u.id)) : []; b.fix = true; b.hold = false;
+  if (picked.length) work(picked, b); else { const u = free.reduce((a, q) => (!a || dist(q, b) < dist(a, b) ? q : a), null); if (u) work([u], b); }
+  return true;
 }
 
 export function stepEconomy(world, dt) {
@@ -92,8 +97,10 @@ export function stepEconomy(world, dt) {
       if (b.prog >= 1) { b.prog = 1; if (b.kind === 'zpracovna') produce(world, b, typeOf(p.faction, 'sberac')); }
       continue;
     }
-    if (b.fix) {
-      const k = Math.min(ECONOMY.repair * dt, 1 - b.hp / b.def.hp), price = b.def.cost * ECONOMY.repairCost * k;
+    const men = b.crew || 0; b.crew = 0;
+    if (b.fix && b.hp >= b.def.hp) b.fix = false;
+    if (b.fix && men) {
+      const k = Math.min(ECONOMY.repair * Math.min(2.5, 1 + (men - 1) * 0.5) * dt, 1 - b.hp / b.def.hp), price = b.def.cost * ECONOMY.repairCost * k;
       if (p.money >= price) { p.money -= price; b.hp += k * b.def.hp; }
       if (b.hp >= b.def.hp - 0.01) { b.hp = b.def.hp; b.fix = false; }
     }
@@ -124,11 +131,11 @@ function produce(world, b, type) {
 // ---- Buldozery ----
 export function thinkDozer(world, u, dt) {
   const o = u.order; u.mt = (u.mt || 0) - dt; u.work = 0; u.th = u.h;
-  // Volný buldozer se sám pustí do stavby, na které nikdo nepracuje.
+  // Volný buldozer se sám pustí do stavby nebo objednané opravy, na které nikdo nepracuje.
   if (o.k === 'idle' && !o.hold && (o.wait = (o.wait || 0) + dt) > 1) { o.wait = 0; const n = waiting(world, u.owner); if (n) work([u], n); return; }
   if (o.k !== 'build') return; const b = world.units.get(o.t);
-  if (!b || b.prog >= 1) { const n = waiting(world, u.owner); if (n) work([u], n); else { u.order = { k: 'idle' }; u.anchor = { x: u.x, z: u.z }; } u.path = null; u.mt = 0; return; }
-  if (edge(b, u.x, u.z) < 4.8 && !world.map.isBlocked(u.x, u.z)) { u.path = null; u.work = 1; b.crew = (b.crew || 0) + 1; u.h = turnTo(u.h, Math.atan2(b.x - u.x, b.z - u.z), u.def.turn * dt); } else drive(world, u, b.x, b.z, b.def.radius + 3);
+  if (!b || !job(b)) { const n = waiting(world, u.owner); if (n) work([u], n); else { u.order = { k: 'idle' }; u.anchor = { x: u.x, z: u.z }; } u.path = null; u.mt = 0; return; }
+  if (edge(b, u.x, u.z) < 4.8 && !world.map.isBlocked(u.x, u.z)) { u.path = null; u.work = 1; o.far = 0; b.crew = (b.crew || 0) + 1; u.h = turnTo(u.h, Math.atan2(b.x - u.x, b.z - u.z), u.def.turn * dt); } else if (b.prog >= 1 && (o.far = (o.far || 0) + dt) > 90) { b.fix = false; } /* k budově se nedostane */ else drive(world, u, b.x, b.z, b.def.radius + 3);
 }
 // Dojede k místu na vzdálenost keep; trasu hledá nejvýš jednou za chvíli.
 function drive(world, u, x, z, keep) {

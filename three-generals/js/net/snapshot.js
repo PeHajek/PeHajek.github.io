@@ -45,7 +45,7 @@ export class DeltaEncoder {
     for (const u of world.list) {
       if (!world.visible(this.team, u)) continue;
       seen.add(u.id);
-      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp)), u.lvl | (u.hid << 2) | (u.horde << 3) | (u.slow << 4) | ((u.work || 0) << 5) | (u.stun > world.time ? 64 : 0) | (u.pull > world.time ? 128 : 0) | (u.rage > world.time ? 256 : 0) | (u.mi ? 512 : 0) | (u.cast ? 1024 : 0) | (cargo(u) << 11) | (u.land >= 0.5 ? 8192 : 0) | (u.empty ? 16384 : 0) | (u.mg ? 32768 : 0)];
+      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp)), u.lvl | (u.hid << 2) | (u.horde << 3) | (u.slow << 4) | ((u.work || 0) << 5) | (u.stun > world.time ? 64 : 0) | (u.pull > world.time ? 128 : 0) | (u.rage > world.time ? 256 : 0) | (u.mi ? 512 : 0) | (u.cast ? 1024 : 0) | (cargo(u) << 11) | (u.land >= 0.5 ? 8192 : 0) | (u.empty ? 16384 : 0) | (u.mg ? 32768 : 0) | (u.mend ? 65536 : 0)];
       const p = this.last.get(u.id); s.o = u.owner; if (p && p.o !== u.owner) own.push([u.id, u.owner]); // vozidlo změnilo majitele
       if (!p) add.push([...s, u.owner, UNIT_KEYS.indexOf(u.type)]);
       else if (p[1] !== s[1] || p[2] !== s[2] || p[3] !== s[3] || p[4] !== s[4] || p[5] !== s[5] || p[6] !== s[6] || p.o !== s.o) upd.push(s);
@@ -101,13 +101,13 @@ export class DeltaEncoder {
       const p = world.player(o); if (!p) continue; const blds = {};
       for (const b of world.blds) {
         if (b.owner !== o || !(b.queue.length || b.rally || b.tech || b.fix || b.lift || b.prog < 1)) continue;
-        const i = (blds[b.id] = {}); if (b.fix) i.f = 1; if (b.lift) i.u = Math.floor(b.lift.t * 10); if (b.prog < 1) i.w = builders(world, b).length; // kolik buldozerů na stavbě je nebo k ní jede
+        const i = (blds[b.id] = {}); if (b.fix) i.f = 1; if (b.lift) i.u = Math.floor(b.lift.t * 10); if (b.prog < 1 || b.fix) i.w = builders(world, b).length; // kolik buldozerů na stavbě nebo opravě je nebo k ní jede
         if (b.queue.length) { i.q = b.queue.map((x) => UNIT_KEYS.indexOf(x.type)); i.p = Math.floor(b.queue[0].t * 10); }
         if (b.rally) i.r = [q(b.rally.x, 1), q(b.rally.z, 1)]; if (b.tech) { i.t = b.tech.key; i.tp = Math.floor(b.tech.t); }
       }
       const sk = {}; for (const u of world.list) if (u.owner === o) { if (u.def.skill) sk[u.id] = [Math.max(0, Math.ceil(u.ready - world.time))]; else if (u.mi) sk[u.id] = [Math.ceil(u.mi)]; else if (u.work && u.def.hack) sk[u.id] = [Math.max(0, Math.ceil(HACK.time - (u.order.g || 0)))]; }
       const tn = world.nest.filter((u) => u.owner === o).map((u) => UNIT_KEYS.indexOf(u.type)); // kdo je schovaný v tunelech
-      me[o] = { sk, tn, m: Math.floor(p.money), s: p.supply, d: p.demand, t: p.tech, c: p.cap, b: blds, pt: p.points, xp: Math.floor(p.xp), nx: RANKS[p.rank] || 0, pw: Object.fromEntries(Object.entries(p.powers).map(([k, t]) => [k, Math.max(0, Math.ceil(t - world.time))])) };
+      me[o] = { sk, tn, m: Math.floor(p.money), s: p.supply, d: p.demand, t: p.tech, c: p.cap, n: world.count(o), b: blds, pt: p.points, xp: Math.floor(p.xp), nx: RANKS[p.rank] || 0, pw: Object.fromEntries(Object.entries(p.powers).map(([k, t]) => [k, Math.max(0, Math.ceil(t - world.time))])) };
     }
     const j = JSON.stringify(me); if (j !== this.me) { this.me = j; out.me = me; }
   }

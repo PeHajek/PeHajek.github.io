@@ -105,7 +105,7 @@ function stepForge(w, u) {
   w.events.push({ e: 'forge', owner: u.owner, team: u.team, x: t.x, z: t.z, ids: [...S] });
 }
 // Kolik kusů jednotky hráč má, i s těmi ve výrobě
-export const owned = (w, owner, type) => w.list.filter((u) => u.owner === owner && u.type === type && !u.empty).length + w.blds.reduce((n, b) => n + (b.owner === owner ? b.queue.filter((q) => q.type === type).length : 0), 0);
-export const FRESH = { stun: 0, pull: 0, rage: 0, ready: 0, under: 0, dig: null, cast: null, load: [], in: null, run: null, drop: null, empty: 0, pad: null, land: 0, mg: 0, mi: 0, mt: 0, mr: 0, mhold: 0 }; // výchozí hodnoty jednotky
+export const owned = (w, owner, type) => [...w.list, ...w.nest].filter((u) => u.owner === owner && u.type === type && !u.empty).length + w.blds.reduce((n, b) => n + (b.owner === owner ? b.queue.filter((q) => q.type === type).length : 0), 0);
+export const FRESH = { stun: 0, pull: 0, rage: 0, ready: 0, under: 0, dig: null, cast: null, load: [], in: null, run: null, drop: null, empty: 0, pad: null, land: 0, mg: 0, mi: 0, mt: 0, mr: 0, mhold: 0, mend: 0 }; // výchozí hodnoty jednotky
 export const freshBuilding = (def) => ({ stun: 0, quiet: 0, sh: def.dome ? def.dome.hp : 0, down: 0, up: 0, amb: 0, hid: 0, found: null });
 export const loadDefs = (u) => { u.load = (u.load || []).map((q) => ({ ...q, def: UNITS[q.type] })); return u; };

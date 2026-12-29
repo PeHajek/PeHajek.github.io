@@ -51,7 +51,7 @@ input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0
 .top{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;pointer-events:none!important}.top>*{pointer-events:auto}
 .armies{display:flex;gap:6px;flex-wrap:wrap}
 .army{--c:#888;display:flex;align-items:center;gap:9px;background:var(--panel);border-left:4px solid var(--c);border-radius:3px;padding:5px 12px 5px 8px;font-size:14px;line-height:1.2}
-.army svg{width:28px;height:28px;color:var(--c)}.army b{font:700 23px/1 "Avenir Next Condensed",system-ui;min-width:22px;text-align:right;font-variant-numeric:tabular-nums}.army small{display:block;color:var(--dim)}.army.out{opacity:.5}
+.army svg{width:28px;height:28px;color:var(--c)}.army b{font:700 23px/1 "Avenir Next Condensed",system-ui;min-width:22px;text-align:right;font-variant-numeric:tabular-nums}.army b{white-space:nowrap}.army b.plno{color:#ef6a52}.army small{display:block;color:var(--dim)}.army.out{opacity:.5}
 .tools{display:flex;gap:6px}.tools .btn{font-size:15px;padding:8px 12px;background:var(--panel)}
 .clock{background:var(--panel);padding:8px 12px;border-radius:4px;font-variant-numeric:tabular-nums;font-size:15px}
 .bottom{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;background:var(--panel);border-radius:5px;border-bottom:4px solid var(--me);max-width:calc(100vw - 24px)}
@@ -114,3 +114,4 @@ input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0
 @media(max-width:1180px){#chat{bottom:208px;width:290px}}
 .stavby{display:grid;grid-template-columns:repeat(4,minmax(112px,1fr));gap:3px;max-width:560px}.stavby button{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;padding:6px 8px;border-radius:3px;background:rgba(241,237,226,.1);min-height:34px}.stavby b{font-size:13px;line-height:1.15;font-weight:600}.stavby small{color:var(--gold);font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}.stavby button:hover:not(:disabled),.stavby button.on{background:var(--me);color:#15130c}.stavby button:hover:not(:disabled) small,.stavby button.on small{color:inherit}.stavby button:disabled{cursor:default;opacity:.42}
 @media(max-width:1400px){.stavby{grid-template-columns:repeat(3,minmax(108px,1fr))}}
+.cmds button.on:not(:disabled),.budova .cmds button.on:not(:disabled){background:var(--me);color:#15130c}

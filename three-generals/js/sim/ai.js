@@ -1,6 +1,6 @@
 // Jednoduchý počítačový velitel: staví základnu, těží, míchá jednotky podle soupeře a útočí ve vlnách.
 // Vidí jen to, co jeho tým. Impérium místo vln postupuje pomalu v široké řadě.
-import { BUILDINGS, UNITS, TECH_KEYS, rolesOf, POWERS, powersOf, makes, typeOf, defenseOf, upgradeOf, SKILLS, allowed, antiAir } from './data.js';
+import { BUILDINGS, UNITS, TECH_KEYS, rolesOf, POWERS, powersOf, makes, typeOf, defenseOf, upgradeOf, SKILLS, MEND, allowed, antiAir } from './data.js';
 import { useSkill, owned, buyMg } from './special.js';
 import { learn, usePower, strike, tunnels } from './traits.js';
 import { build, train, research, repair, sell, placeCheck, upgrade } from './economy.js';
@@ -111,8 +111,9 @@ export class Bot {
     const broke = this.expand(world, me, army, ref, hq) || !ref.length; // bez příjmu nejdřív šetří na rafinerii
     for (const b of blds) {
       if (b.kind === 'vyzkum' && !b.tech) { const k = TECH_KEYS.find((q) => !me.tech.includes(q)); if (k) research(world, b, k); }
-      if (!b.fix && b.prog >= 1 && b.hp < b.def.hp * 0.65 && me.money > 500) repair(world, b);
     }
+    // Oprava: jede na ni buldozer, proto jen když se nestaví a u budovy není nepřítel; vždy jen jedna.
+    if (crew && !sites.length && me.money > 500 && !blds.some((b) => b.fix)) { const b = blds.filter((q) => q.prog >= 1 && q.hp < q.def.hp * 0.65 && !world.list.some((e) => e.team !== me.team && e.def.damage && !e.empty && D(e, q) < 40 && world.visible(me.team, e))).sort((p, q) => p.hp / p.def.hp - q.hp / q.def.hp)[0]; if (b) repair(world, b); }
     // Druhá úroveň obrany, když zbývají peníze; vždy jen jedna najednou
     if (!broke && !saving && this.cfg.adapt && t > 360 && has(own) && me.money > (this.cfg.adapt > 1 ? 2300 : 3200) && !blds.some((b) => b.lift)) { const l = blds.filter((b) => upgradeOf(b.kind) && b.lv === 1 && b.prog >= 1); if (l.length) upgrade(world, l[Math.floor(world.random() * l.length)]); }
     // Jednotka se schopností, jakmile stojí výzkum a je s kým bojovat
@@ -123,8 +124,8 @@ export class Bot {
     const lab = T && !broke && this.cfg.adapt && blds.some((b) => b.kind === T.needs && b.prog >= 1) && blds.find((q) => q.kind === T.from && q.prog >= 1 && q.queue.length < 2), n = lab ? owned(world, this.slot, top) : 0;
     const hoard = lab && !n && has(own) && army.length >= 9 && t % 240 < T.cost / 15; // na první si čas od času chvíli šetří a jiné jednotky nekupuje
     if (lab && n < (this.cfg.adapt > 1 ? 2 : 1) && army.length >= (T.seize ? 8 : 9) && me.money > T.cost + (hoard ? 0 : 500) && (hoard || !saving)) train(world, lab, top);
-    // Karel: jeden, u těžkého počítače dva
-    const K = me.faction === 'duna' && UNITS.karel_duna; if (K && !broke && !saving && !hoard && has(own) && this.cfg.adapt && army.length >= 8 && me.money > K.cost + 400 && blds.some((b) => b.kind === K.needs && b.prog >= 1) && owned(world, this.slot, 'karel_duna') < (this.cfg.adapt > 1 ? 2 : 1)) { const b = blds.find((q) => q.kind === K.from && q.prog >= 1 && q.queue.length < 2); if (b) train(world, b, 'karel_duna'); }
+    // Karel: jeden
+    const K = me.faction === 'duna' && UNITS.karel_duna; if (K && !broke && !saving && !hoard && has(own) && this.cfg.adapt && army.length >= 8 && me.money > K.cost + 400 && blds.some((b) => b.kind === K.needs && b.prog >= 1) && owned(world, this.slot, 'karel_duna') < 1) { const b = blds.find((q) => q.kind === K.from && q.prog >= 1 && q.queue.length < 2); if (b) train(world, b, 'karel_duna'); }
     // Hacker: jeden, když je s kým ho poslat
     const H = me.faction === 'dynastie' && UNITS.hacker_dynastie; if (H && !broke && !saving && !hoard && has(own) && this.cfg.adapt && army.length >= 10 && me.money > H.cost + 700 && !owned(world, this.slot, 'hacker_dynastie')) { const b = blds.find((q) => q.kind === H.from && q.prog >= 1 && q.queue.length < 2); if (b) train(world, b, 'hacker_dynastie'); }
     // Overloadu přikoupí kulomet, jakmile na něj má
@@ -298,10 +299,23 @@ export class Bot {
     return world.random() < 0.3 ? nearest(all, from) : world.deposits[Math.floor(world.random() * world.deposits.length)];
   }
 
+  // Těžce poškozené jednotky bez práce jedou domů: vozidla k továrně, vojáci ke kasárnám. Vrací ty, které se opravují.
+  mend(world, me, army, blds) {
+    const sick = []; if (!this.cfg.adapt || me.faction === 'imperium') return sick;
+    for (const u of army) {
+      if (u.def.air || u.target || (u.order.k !== 'idle' && u.order.k !== 'move') || u.hp > u.def.hp * 0.95) continue;
+      const b = nearest(blds.filter((q) => q.kind === (u.def.walk ? 'kasarna' : 'tovarna') && q.prog >= 1), u); if (!b) continue; const at = D(u, b) < b.def.radius + MEND.r - 1;
+      if (at || (u.order.k === 'move' && D(u.order, b) < b.def.radius + MEND.r)) { sick.push(u.id); continue; }
+      if (u.order.k !== 'idle' || u.hp > u.def.hp * 0.5 || D(u, b) > 260) continue;
+      const a = world.random() * 6.283, r = b.def.radius + 4 + world.random() * 3; this.strike.delete(u.id); world.order([u], { k: 'move', x: b.x + Math.sin(a) * r, z: b.z + Math.cos(a) * r }); sick.push(u.id);
+    }
+    return sick;
+  }
+
   fight(world, me, army, blds, foes, units) {
     if (!army.length) return;
     const forts = world.forts(me.team), taken = new Set(this.squad); for (const f of this.fronts) for (const id of f.ids) taken.add(id);
-    for (const id of this.guards) taken.add(id); const idle = army.filter((u) => u.order.k === 'idle' && !u.target && !u.def.glide && !taken.has(u.id));
+    for (const id of this.guards) taken.add(id); for (const id of this.mend(world, me, army, blds)) taken.add(id); const idle = army.filter((u) => u.order.k === 'idle' && !u.target && !u.def.glide && !taken.has(u.id));
     // Obrana základny a sběračů má přednost
     const work = this.cfg.adapt ? units.filter((u) => u.def.cargo || u.def.dozer) : [], raid = blds.length && foes.find((e) => e.def.damage && !e.def.sea && (blds.some((b) => D(b, e) < 38) || work.some((h) => D(h, e) < 26)));
     // Lodě ostřelující základnu: ze souše na ně dosáhnou jen vrtulníky, tanky by zbytečně stály na pláži.
@@ -338,7 +352,7 @@ export class Bot {
   shipyard(world, me, army, fleet, blds) {
     const n = { clun: 0, ponorka: 0, lod: 0 }, docks = blds.filter((b) => b.kind === 'pristav' && b.prog >= 1); if (!docks.length || world.time < this.nextShip) return false; for (const u of fleet) n[u.def.role]++; for (const b of docks) for (const q of b.queue) n[UNITS[q.type].role]++;
     const total = n.clun + n.ponorka + n.lod, threat = this.saw.lod + this.saw.ponorka; if (total >= this.cfg.fleet || army.length < (threat >= 1 ? 5 : 9)) return false;
-    const w = { clun: 1 + this.saw.ponorka * 1.5 + this.saw.lod * 0.3, ponorka: 0.4 + this.saw.lod * 0.6, lod: 2 }, r = Object.keys(w).reduce((p, q) => (w[q] / (n[q] + 0.6) > w[p] / (n[p] + 0.6) ? q : p)), type = typeOf(me.faction, r);
+    const w = { clun: 1 + this.saw.ponorka * 1.5 + this.saw.lod * 0.3, ponorka: 0.4 + this.saw.lod * 0.6, lod: n.lod >= UNITS[typeOf(me.faction, 'lod')].max ? 0 : 2 }, r = Object.keys(w).reduce((p, q) => (w[q] / (n[q] + 0.6) > w[p] / (n[p] + 0.6) ? q : p)), type = typeOf(me.faction, r);
     const b = docks.find((q) => !q.queue.length); if (!b) return false;
     if (me.money < UNITS[type].cost) return true; if (train(world, b, type)) this.nextShip = world.time + (threat >= 1 ? 15 : 45); return false;
   }

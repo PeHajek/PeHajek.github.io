@@ -58,6 +58,7 @@ export function createBattle(room, { tanks = 2, seed = 1, base = true, fog = bas
   for (const p of list) {
     p.money = base ? room.money || ECONOMY.start : 0; p.income = p.type === 'ai' ? aiIncome(p.difficulty) : 1;
     if (base && !room.empire.on && list.length === 3 && new Set(list.map((q) => q.team)).size === 3 && at[p.slot] === 1) p.money += MIDDLE; // vyrovnání nevýhody uprostřed
+    if (p.type === 'ai') p.cap = ECONOMY.capAi;
     // Impérium sílí s počtem protivníků
     if (p.slot === EMPIRE) { p.income *= [split ? 1.1 : 0.95, 1.3, 2][united - 1]; if (p.difficulty !== 'beta') p.money += [0, 2450, 5600][united - 1]; p.cap = 25 + 20 * united; }
   }

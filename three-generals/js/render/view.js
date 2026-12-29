@@ -130,6 +130,10 @@ export class View {
     if (cw && !cw.paused) for (const u of units) if (u.def.sea && u.view.vis && u.speed > 1 && (u.view.dust -= dt * u.speed) < 0) { u.view.dust = 0.9; this.trail(u); const R = u.def.radius, s = Math.sin(u.h), c = Math.cos(u.h); if (u.def.sub) { const p = this.units.model(u.type).at[2]; for (const q of [-1, 1]) this.fx.spray(u.x + s * p, u.z + c * p, (c * q - s * 0.5) * 0.9, (-s * q - c * 0.5) * 0.9, 0.24); } /* pěna za periskopem */ else for (const q of [-1, 1]) this.fx.spray(u.x + s * R * 1.25 + c * q * R * 0.3, u.z + c * R * 1.25 - s * q * R * 0.3, (c * q + s * 0.3) * u.speed * 0.16, (-s * q + c * 0.3) * u.speed * 0.16, 0.5 + R * 0.16); }
     // Buldozer při stavění svařuje: jiskry před radlicí
     if (cw && !cw.paused) for (const u of units) if (u.fl & 32 && u.def.dozer && u.view.vis && Math.random() < dt * 9) { const x = u.x + Math.sin(u.h) * 3.6 + Math.random() - 0.5, z = u.z + Math.cos(u.h) * 3.6 + Math.random() - 0.5; this.fx.ping(x, this.map.topAt(u.x, u.z) + 1 + Math.random() * 1.6, z); }
+    // Oprava u továrny a léčení u kasáren: zelené jiskřičky
+    if (cw && !cw.paused) for (const u of units) if (u.fl & 65536 && u.view?.vis && Math.random() < dt * 1.6) this.fx.sparkle(u.x, (u.view.y ?? 0) + (u.def.walk ? 0.6 : 1.2), u.z, [0.45, 1, 0.5], 4);
+    // Zamaskovaný hacker se sotva znatelně třpytí (vidí to jen jeho strana nebo nepřítel těsně u něj)
+    if (cw && !cw.paused) for (const u of units) if (u.def.cloak && u.fl & 4 && u.view?.vis && Math.random() < dt * 2.5) this.fx.sparkle(u.x, (u.view.y ?? 0) + 0.8, u.z, [0.3, 0.95, 0.7], 2);
     // Místa dopadu a písečné bouře
     const g = cw?.g, now = cw?.renderT || 0; this.drops.forEach((m, i) => { const s = g?.st[i]; m.visible = !!s && s[3] > now; if (m.visible) { const k = (s[5] || 20) + Math.sin(now / 90) * 1.5; m.position.set(s[1], this.map.topAt(s[1], s[2]) + 0.8, s[2]); m.scale.set(k, 1, k); } });
     if (g && !cw.paused) for (const [x, z, r, until] of g.zn) if (until > now && (!this.fx.lit || this.fx.lit(x, z))) this.fx.storm(x, z, r, dt);

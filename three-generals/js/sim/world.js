@@ -373,14 +373,19 @@ export class World {
     else if (!m.isBlocked(u.x, u.z + dz, s)) u.z += dz;
   }
 
+  // Jedoucí vozidlo přejede cizího pěšáka (piráta, který už na něj leze, ne).
+  crushes(a, b) { return a.v > 1.5 && b.def.walk && a.team !== b.team && !a.empty && vehicle(a) && !(b.order.k === 'seize' && b.order.t === a.id && b.order.g > 0); }
+  under(a, b) { const s = Math.sin(a.h), c = Math.cos(a.h), dx = b.x - a.x, dz = b.z - a.z, r = a.def.radius; return Math.abs(dx * s + dz * c) < r * 1.25 + 0.3 && Math.abs(dx * c - dz * s) < r * 0.75 + 0.35; }
   separate() {
+    const flat = [];
     for (const a of this.list) {
       if (a.under || a.land > 0.3) continue;
       this.near(a.x, a.z, a.def.radius * (a.def.sea ? 1.4 : 1) + 5, (b) => {
         if (b.id <= a.id || !a.def.air !== !b.def.air || b.land > 0.3) return;
         let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
         const min = (a.def.radius + b.def.radius) * (a.def.sea && b.def.sea ? 1.4 : 1); // lodě jsou dlouhé
-        if (d >= min) return;
+        const run = this.crushes(a, b) ? [a, b] : this.crushes(b, a) ? [b, a] : null; if (run && this.under(...run)) { flat.push(run); return; }
+        if (d >= min || run) return;
         if (d < 0.01) { dx = 0.01 * (this.random() - 0.5); dz = 0.01; d = 0.011; }
         const push = (min - d) * 0.35; dx /= d; dz /= d;
         // Jedoucí tank odtlačí stojící; mírný úkrok stranou rozplete zácpy.
@@ -390,6 +395,7 @@ export class World {
         this.shift(b, (dx + dz * side) * push * (1 - wa) * 2, (dz - dx * side) * push * (1 - wa) * 2);
       });
     }
+    for (const [a, b] of flat) if (this.units.has(b.id) && this.units.has(a.id)) this.damage(b, 1e9, { owner: a.owner, team: a.team, from: a.id });
   }
 
   updateShells() {

@@ -19,7 +19,7 @@ const BASE = {
   cancel: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Number.isInteger(c.i) && cancel(w, b, c.i); },
   tech: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Object.hasOwn(TECHS, c.t) && research(w, b, c.t); },
   sell: (w, o, c) => { const b = mine(w, o, c.id); return !!b && sell(w, b); },
-  fix: (w, o, c) => { const b = mine(w, o, c.id); return !!b && repair(w, b); },
+  fix: (w, o, c) => { const b = mine(w, o, c.id); return !!b && repair(w, b, Array.isArray(c.ids) && c.ids.length <= 400 ? c.ids : undefined); },
   up: (w, o, c) => { const b = mine(w, o, c.id); return !!b && upgrade(w, b); },
   learn: (w, o, c) => { const p = o.has(c.o) && w.player(c.o); return !!p && learn(w, p, String(c.p)); },
   power: (w, o, c) => { const p = o.has(c.o) && w.player(c.o); return !!p && Object.hasOwn(POWERS, c.p) && inMap(c) && usePower(w, p, c.p, c.x, c.z); },
@@ -86,9 +86,9 @@ export function applyCommand(world, owners, cmd) {
     const l = units.filter((u) => u.def.air), b = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null; if (!l.length || (cmd.t !== undefined && (!b?.b || !isField(b) || b.team !== l[0].team))) return false;
     world.order(l, { k: 'land', t: b?.id }); return l.some((u) => u.pad);
   }
-  if (cmd.k === 'work') { // buldozery na rozestavěnou budovu
+  if (cmd.k === 'work') { // buldozery na rozestavěnou nebo poškozenou budovu
     const b = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null, h = units.filter((u) => u.def.dozer && u.owner === b?.owner);
-    if (!b?.b || b.prog >= 1 || !h.length) return false; work(h, b); return true;
+    if (!b?.b || (b.prog >= 1 && b.hp >= b.def.hp) || !h.length) return false; work(h, b); return true;
   }
   if (cmd.k === 'mine') {
     const d = world.deposits.find((q) => q.id === cmd.d && q.left > 0), h = units.filter((u) => u.def.cargo);

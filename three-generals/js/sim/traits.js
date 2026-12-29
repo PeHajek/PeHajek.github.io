@@ -1,7 +1,7 @@
 // Vlastnosti frakcí, zkušenosti jednotek, schopnosti velitele a ničivé zbraně. Funkce pracují nad světem (World).
-import { EFFECT, LEVELS, RANKS, POWERS, SUPER, STRIKE, TUNNEL, UNITS, GHOST, powersOf, typeOf, hasTunnel, armorOf } from './data.js';
+import { EFFECT, LEVELS, RANKS, POWERS, SUPER, STRIKE, TUNNEL, MEND, UNITS, GHOST, powersOf, typeOf, hasTunnel, armorOf } from './data.js';
 import { edge } from './place.js';
-import { blockedBlast } from './special.js';
+import { blockedBlast, vehicle } from './special.js';
 
 const TICK = 10; // kroků mezi přepočty vlastností (0,5 s)
 const DIVE = 4; // za jak dlouho po výstřelu nebo zásahu se ponorka znovu ponoří
@@ -22,7 +22,7 @@ export function gain(w, by, worth) {
 // ---- Vlastnosti frakcí ----
 export function stepTraits(w, dt) {
   w.zones = w.zones.filter((z) => z.until > w.time); w.eyes = w.eyes.filter((z) => z.until > w.time);
-  for (const u of w.list) { u.calm = u.v > 0.4 ? 0 : u.calm + dt; u.rest += dt; if (u.def.sub) u.hid = u.rest >= DIVE ? 1 : 0; else if (u.def.ghost) u.hid = u.rest >= GHOST ? 1 : 0; else if (u.calm < HIDE) u.hid = 0; }
+  for (const u of w.list) { u.calm = u.v > 0.4 ? 0 : u.calm + dt; u.rest += dt; if (u.def.sub) u.hid = u.rest >= DIVE ? 1 : 0; else if (u.def.ghost || u.def.cloak) u.hid = u.rest >= (u.def.cloak || GHOST) ? 1 : 0; else if (u.calm < HIDE) u.hid = 0; }
   if (w.tick++ % TICK) return;
   const t = dt * TICK, sand = [];
   // Písečná bouře: obrušuje a zpomaluje nepřátele, věže uvnitř nevidí na cíl.
@@ -39,9 +39,11 @@ export function stepTraits(w, dt) {
     }
     // Přístav opravuje lodě, které u něj kotví a nebojují.
     if (u.def.sea && u.rest > 3 && u.hp < u.def.hp && w.blds.some((b) => b.kind === 'pristav' && b.team === u.team && b.prog >= 1 && edge(b, u.x, u.z) < 16)) heal += 0.03;
+    // Vozidla se opraví u továrny, vojáci se vyléčí u kasáren. Jen když zrovna nebojují.
+    const shop = u.def.walk ? 'kasarna' : vehicle(u) ? 'tovarna' : ''; u.mend = shop && u.hp < u.def.hp && u.rest > 3 && w.blds.some((b) => b.kind === shop && b.team === u.team && b.prog >= 1 && D(b, u) < b.def.radius + MEND.r) ? 1 : 0; if (u.mend) heal += MEND.k;
     if (heal && u.hp < u.def.hp) u.hp = Math.min(u.def.hp, u.hp + u.def.hp * heal * t);
     // Zamaskovanou jednotku odhalí jen nepřítel, který přijde blízko, ponorku jen sonar (člun, ponorka, přístav).
-    if (u.def.sub) { const S = new Set(); w.near(u.x, u.z, 34, (q) => { if (q.team !== u.team && q.def.sonar && D(q, u) < q.def.sonar) S.add(q.team); }); for (const b of w.blds) if (b.team !== u.team && b.def.sonar && b.prog >= 1 && edge(b, u.x, u.z) < b.def.sonar) S.add(b.team); u.found = u.hid ? [...S].sort() : null; } else u.found = u.hid ? [...new Set(w.players.filter((p) => p.team !== u.team).map((p) => p.team))].filter((team) => { let s = false; w.near(u.x, u.z, SPOT, (q) => { if (q.team === team && D(q, u) < SPOT) s = true; }); return s || w.blds.some((b) => b.team === team && edge(b, u.x, u.z) < SPOT); }) : null;
+    if (u.def.sub) { const S = new Set(); w.near(u.x, u.z, 34, (q) => { if (q.team !== u.team && q.def.sonar && D(q, u) < q.def.sonar) S.add(q.team); }); for (const b of w.blds) if (b.team !== u.team && b.def.sonar && b.prog >= 1 && edge(b, u.x, u.z) < b.def.sonar) S.add(b.team); u.found = u.hid ? [...S].sort() : null; } else u.found = u.hid ? [...new Set(w.players.filter((p) => p.team !== u.team).map((p) => p.team))].filter((team) => { const R = u.def.spot || SPOT; let s = false; w.near(u.x, u.z, R, (q) => { if (q.team === team && !q.empty && D(q, u) < R) s = true; }); return s || w.blds.some((b) => b.team === team && edge(b, u.x, u.z) < R); }) : null;
   }
   for (const [u, z] of sand) if (w.units.has(u.id)) w.damage(u, POWERS.boure.hurt * t, { owner: z.owner ?? -1, team: z.team, from: 0, w: 'pisek' });
 }
