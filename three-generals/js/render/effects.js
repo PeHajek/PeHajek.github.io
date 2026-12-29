@@ -5,6 +5,7 @@ import { fogged, shared } from './warfog.js';
 import { noise, WATER_Y } from '../sim/map.js';
 
 const MAX = 2600;
+const WHITE = new THREE.Color(1, 1, 1), BLUE = new THREE.Color(0.2, 1.1, 6);
 export class Effects {
   // heightAt = výška povrchu (nad mořem hladina), wet = je tu voda?
   constructor(scene, heightAt, wet = () => false) {
@@ -78,7 +79,10 @@ export class Effects {
   }
   burst(n, fn) { for (let i = 0; i < n; i++) fn(Math.random() * 6.283, Math.random(), Math.random()); }
 
-  muzzle(p, dx, dz, big) {
+  // Zásah plazmou: modrobílý záblesk, výtrysk jisker a krátce rozžhavená zem
+  plasma(x, y, z) { this.light(x, y + 1.5, z, 420, 0.45, '#6fc8ff'); this.add(x, y, z, 0, 0, 0, 0.16, 3, 6, 0.55, 0.85, 1, 0.9, 1); this.burst(16, (a, q, w) => this.add(x, y, z, Math.cos(a) * (4 + q * 9), 2 + w * 7, Math.sin(a) * (4 + q * 9), 0.3 + q * 0.4, 0.55, 0.08, 0.4, 0.78, 1, 1, 1, 1, 8)); this.burst(4, (a, q) => this.add(x, y, z, Math.cos(a) * 2, 1.5 + q * 2, Math.sin(a) * 2, 0.9, 1.1, 3.2, 0.3, 0.33, 0.4, 0.4)); }
+  muzzle(p, dx, dz, big, plasma) {
+    if (plasma) { this.light(p.x, p.y + 0.5, p.z, 260, 0.2, '#6fc8ff'); this.add(p.x, p.y, p.z, dx * 2, 0, dz * 2, 0.12, 1.6, 3, 0.5, 0.82, 1, 0.95, 1); this.burst(6, (a, q) => this.add(p.x, p.y, p.z, dx * 9 + Math.cos(a) * 3, q * 3, dz * 9 + Math.sin(a) * 3, 0.22, 0.4, 0.06, 0.5, 0.82, 1, 1, 1)); return; }
     const k = big > 0 ? 1.4 : big < 0 ? 0.45 : 1; // -1 = ruční zbraň a kulomet
     this.add(p.x, p.y, p.z, dx * 3, 0.2, dz * 3, 0.08, 1.5 * k, 2.3 * k, 1, 0.75, 0.35, 0.9, 1); if (big >= 0) { this.add(p.x + dx * 0.6, p.y, p.z + dz * 0.6, dx * 7, 0.2, dz * 7, 0.13, 1.2 * k, 2.6 * k, 1, 0.6, 0.2, 1, 0.8, 4); if (Math.random() < 0.5) this.light(p.x + dx, p.y + 0.8, p.z + dz, 45 * k, 0.12); }
     this.burst(big < 0 ? 1 : 4, (a, r) => this.add(p.x, p.y, p.z, dx * (4 + r * 9) + Math.cos(a), 0.5 + r, dz * (4 + r * 9) + Math.sin(a), 0.5 + r * 0.4, 0.5 * k, 2 * k, 0.66, 0.63, 0.58, 0.22, 0, 3.5));
@@ -86,7 +90,7 @@ export class Effects {
   // o.y = výška cíle ve vzduchu, o.kind = druh zbraně, o.to = jednotka, za kterou střela letí
   shell(from, x, z, sec, o = {}) {
     const kind = o.kind || 'granat', gun = kind === 'kulky' || kind === 'kulomet' || kind === 'protiletadlo' || kind === 'obranaletadel' || kind === 'clunove', torp = kind === 'torpedo', far = Math.hypot(x - from.x, z - from.z), n = !gun ? 1 : kind === 'kulky' ? 2 : 3;
-    for (let i = 0; i < n; i++) this.shells.push({ x0: from.x, y0: torp ? WATER_Y - 0.2 : from.y, z0: from.z, x: x + (gun ? Math.random() - 0.5 : 0), y: torp ? WATER_Y - 0.2 : o.y ?? this.h(x, z) + 0.9, z: z + (gun ? Math.random() - 0.5 : 0), t: -i * 0.07, T: Math.max(0.05, sec), s: torp ? 0.01 : gun ? 0.6 : kind === 'pumy' ? 1.7 : 1, torp, trail: kind === 'raketa' || kind === 'strela' || kind === 'lodniraketa' || torp ? 0.01 : 0, to: o.to, team: o.team, drop: kind === 'pumy' ? 1 : 0, arc: gun || kind === 'pumy' ? 0 : torp ? 0 : kind === 'houfnice' ? 16 : kind === 'minomet' ? 13 + far * 0.18 : kind === 'lodnidelo' ? 3 + far * 0.2 : kind === 'lodniraketa' ? 2 + far * 0.14 : 0.7 });
+    for (let i = 0; i < n; i++) this.shells.push({ x0: from.x, y0: torp ? WATER_Y - 0.2 : from.y, z0: from.z, x: x + (gun ? Math.random() - 0.5 : 0), y: torp ? WATER_Y - 0.2 : o.y ?? this.h(x, z) + 0.9, z: z + (gun ? Math.random() - 0.5 : 0), t: -i * 0.07, T: Math.max(0.05, sec), glow: kind === 'plazma', s: torp ? 0.01 : kind === 'plazma' ? 2 : kind === 'odstrelovac' ? 0.9 : gun ? 0.6 : kind === 'pumy' ? 1.7 : 1, torp, trail: kind === 'raketa' || kind === 'salva' || kind === 'strela' || kind === 'lodniraketa' || torp ? 0.01 : 0, to: o.to, team: o.team, drop: kind === 'pumy' ? 1 : 0, arc: gun || kind === 'pumy' || kind === 'plazma' || kind === 'odstrelovac' ? 0 : torp ? 0 : kind === 'houfnice' ? 16 : kind === 'minomet' ? 13 + far * 0.18 : kind === 'lodnidelo' ? 3 + far * 0.2 : kind === 'lodniraketa' ? 2 + far * 0.14 : 0.7 });
   }
   // Drobný zásah: jiskry od kulek, obláčky protiletadlové palby
   ping(x, y, z, flak) {
@@ -178,12 +182,12 @@ export class Effects {
     live.forEach((s, i) => {
       // Cizí kopule střelu zastaví na svém okraji (oblouk jen když míří dovnitř).
       if (this.domes?.length && s.team !== undefined && !s.torp) { const k = s.t / s.T, x = s.x0 + (s.x - s.x0) * k, z = s.z0 + (s.z - s.z0) * k, I = (d, a, b) => Math.hypot(a - d.x, b - d.z) < d.r; if (this.domes.some((d) => d.team !== s.team && I(d, x, z) && (s.drop || !I(d, s.x0, s.z0)) && (s.arc < 3 || I(d, s.x, s.z)))) s.t = s.T; }
-      if (s.to && !s.to.gone) { s.x = s.to.x; s.z = s.to.z; if (s.to.def.air) s.y = s.to.view?.fy ?? s.y; }
+      if (s.to && !s.to.gone) { s.x = s.to.x; s.z = s.to.z; if (s.to.def.air) s.y = (s.to.view?.fly < 0.6 ? s.to.view.y : s.to.view?.fy) ?? s.y; }
       const k = s.t / s.T; this.v.set(s.x0 + (s.x - s.x0) * k, s.y0 + (s.y - s.y0) * (s.drop ? k * k : k) + Math.sin(k * Math.PI) * s.arc, s.z0 + (s.z - s.z0) * k);
-      this.q.setFromUnitVectors(this.fwd, this.w.set(s.x - s.x0, s.y - s.y0, s.z - s.z0).normalize()); this.tracer.setMatrixAt(i, this.m.compose(this.v, this.q, this.one.set(s.s, s.s, s.s)));
+      this.q.setFromUnitVectors(this.fwd, this.w.set(s.x - s.x0, s.y - s.y0, s.z - s.z0).normalize()); this.tracer.setMatrixAt(i, this.m.compose(this.v, this.q, this.one.set(s.s, s.s, s.s))); this.tracer.setColorAt(i, s.glow ? BLUE : WHITE); if (s.glow) this.add(this.v.x, this.v.y, this.v.z, 0, 0, 0, 0.14, 1.1, 0.2, 0.4, 0.76, 1, 0.8, 1);
       if (s.trail && (s.trail -= dt) <= 0) { if (s.torp) { s.trail = 0.05; this.add(this.v.x, WATER_Y + 0.12, this.v.z, 0, 0.1, 0, 1.5, 0.5, 1.3, 0.88, 0.95, 0.95, 0.42, 0, 1); return; } s.trail = 0.03; this.add(this.v.x, this.v.y, this.v.z, 0, 0.5, 0, 0.7, 0.45, 1.5, 0.75, 0.72, 0.68, 0.45, 0, 0.5); this.add(this.v.x, this.v.y, this.v.z, 0, 0, 0, 0.08, 1, 0.5, 1, 0.7, 0.3, 0.9, 1); }
     });
-    this.tracer.instanceMatrix.needsUpdate = true;
+    this.tracer.instanceMatrix.needsUpdate = true; if (this.tracer.instanceColor) this.tracer.instanceColor.needsUpdate = true;
     this.debris = this.debris.filter((o) => (o.t += dt) < 6); if (this.debris.length > 220) this.debris.splice(0, this.debris.length - 220);
     this.bits.count = this.debris.length;
     this.debris.forEach((o, i) => {

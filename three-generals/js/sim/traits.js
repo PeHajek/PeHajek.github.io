@@ -1,5 +1,5 @@
 // Vlastnosti frakcí, zkušenosti jednotek, schopnosti velitele a ničivé zbraně. Funkce pracují nad světem (World).
-import { EFFECT, LEVELS, RANKS, POWERS, SUPER, TUNNEL, UNITS, powersOf, typeOf, hasTunnel } from './data.js';
+import { EFFECT, LEVELS, RANKS, POWERS, SUPER, TUNNEL, UNITS, GHOST, powersOf, typeOf, hasTunnel, armorOf } from './data.js';
 import { edge } from './place.js';
 import { blockedBlast } from './special.js';
 
@@ -22,17 +22,17 @@ export function gain(w, by, worth) {
 // ---- Vlastnosti frakcí ----
 export function stepTraits(w, dt) {
   w.zones = w.zones.filter((z) => z.until > w.time); w.eyes = w.eyes.filter((z) => z.until > w.time);
-  for (const u of w.list) { u.calm = u.v > 0.4 ? 0 : u.calm + dt; u.rest += dt; if (u.def.sub) u.hid = u.rest >= DIVE ? 1 : 0; else if (u.calm < HIDE) u.hid = 0; }
+  for (const u of w.list) { u.calm = u.v > 0.4 ? 0 : u.calm + dt; u.rest += dt; if (u.def.sub) u.hid = u.rest >= DIVE ? 1 : 0; else if (u.def.ghost) u.hid = u.rest >= GHOST ? 1 : 0; else if (u.calm < HIDE) u.hid = 0; }
   if (w.tick++ % TICK) return;
   const t = dt * TICK;
   for (const u of w.list) {
-    const f = facOf(w, u); let heal = LEVELS[u.lvl].heal; u.horde = u.home = u.slow = 0;
+    if (u.empty) { u.horde = u.home = u.slow = 0; continue; } const f = facOf(w, u); let heal = LEVELS[u.lvl].heal; u.horde = u.home = u.slow = 0;
     for (const z of w.zones) if (z.team !== u.team && D(z, u) < z.r) u.slow = 1;
-    if (f === 'unie' && u.def.air && u.hp < u.def.hp && w.blds.some((b) => b.kind === 'letiste' && b.team === u.team && b.prog >= 1 && D(b, u) < 26)) heal += 0.04;
+    if (u.land >= 1) heal += f === 'unie' ? 0.06 : 0.03; else if (f === 'unie' && u.def.air && u.hp < u.def.hp && w.blds.some((b) => b.kind === 'letiste' && b.team === u.team && b.prog >= 1 && D(b, u) < 26)) heal += 0.04;
     else if (f === 'imperium' && u.rest > 8) heal += 0.008;
     else if (f === 'dynastie' && u.def.damage) { let n = 0; w.near(u.x, u.z, 14, (q) => { if (q.owner === u.owner && q.def.damage && D(q, u) < 14) n++; }); u.horde = n >= HORDE ? 1 : 0; } else if (f === 'duna') {
       u.home = w.blds.some((b) => b.owner === u.owner && edge(b, u.x, u.z) < 26) ? 1 : 0;
-      if ((u.def.damage || u.def.seize) && !u.def.sea && u.calm >= HIDE && u.rest >= HIDE) u.hid = 1;
+      if ((u.def.damage || u.def.seize) && !u.def.sea && !u.def.air && !u.def.ghost && u.calm >= HIDE && u.rest >= HIDE) u.hid = 1;
       if (!u.def.air && !u.under) scrap(w, u);
     }
     // Přístav opravuje lodě, které u něj kotví a nebojují.
@@ -139,7 +139,7 @@ export function stepBlasts(w) {
 }
 // Výbuch zasáhne všechny nepřátele v okruhu, na kraji slaběji. soft = násobek proti jednotkám
 export function splash(w, by, x, z, r, dmg, weapon, soft = 1) {
-  const hit = []; w.near(x, z, r + 3.6, (u) => { if (u.team !== by.team && EFFECT[weapon][u.def.armor]) { const d = Math.max(0, Math.hypot(u.x - x, u.z - z) - u.def.radius); if (d < r) hit.push([u, (1 - (d / r) * 0.6) * soft]); } });
+  const hit = []; w.near(x, z, r + 3.6, (u) => { if (u.team !== by.team && EFFECT[weapon][armorOf(u)]) { const d = Math.max(0, Math.hypot(u.x - x, u.z - z) - u.def.radius); if (d < r) hit.push([u, (1 - (d / r) * 0.6) * soft]); } });
   for (const b of w.blds) if (b.team !== by.team) { const d = edge(b, x, z); if (d < r) hit.push([b, 1 - (d / r) * 0.6]); }
   for (const [u, k] of hit) if (w.units.has(u.id)) w.damage(u, dmg * k, { ...by, w: weapon });
   return hit.length;

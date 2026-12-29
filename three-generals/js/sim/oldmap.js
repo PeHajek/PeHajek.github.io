@@ -23,7 +23,7 @@ export function enlarge(d, map) {
   walk([d.players, d.list, d.units, d.nest, d.blds, d.bots, d.rubble, d.shells, d.wrecks, d.zones, d.eyes, d.strikes, d.blasts, fog.map((f) => f.known)]);
   d.deposits = map.deposits.map((q) => ({ ...q, max: q.left, ...old.find((e) => e.id === q.id), x: q.x, z: q.z }));
   for (const f of fog) { f.now = grid(f.now || ''); f.seen = grid(f.seen || ''); }
-  for (const b of d.blds) { const s = BUILDINGS[b.kind]?.size; if (!s) continue; b.i = Math.round((b.x + HALF) / CELL - s / 2); b.j = Math.round((b.z + HALF) / CELL - s / 2); b.x = (b.i + s / 2) * CELL - HALF; b.z = (b.j + s / 2) * CELL - HALF; }
+  for (const b of d.blds) { const s = b.small ? 5 : BUILDINGS[b.kind]?.size; if (!s) continue; b.i = Math.round((b.x + HALF) / CELL - s / 2); b.j = Math.round((b.z + HALF) / CELL - s / 2); b.x = (b.i + s / 2) * CELL - HALF; b.z = (b.j + s / 2) * CELL - HALF; }
   for (const u of d.units) { if (Array.isArray(u.path) && u.path.length) going.set(u.id, u.path.at(-1)); u.path = null; }
   // Po načtení: nikdo nesmí stát ve skále ani v budově.
   const settle = (w) => { for (const u of w.list) { if (!UNITS[u.type].air && w.map.isBlocked(u.x, u.z, u.def.sea)) { const p = w.spot(u, u.x, u.z); u.x = u.lx = p.x; u.z = u.lz = p.z; } const g = going.get(u.id); if (g) w.route(u, g.x, g.z); } };

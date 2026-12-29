@@ -1,13 +1,14 @@
 // Budovy Dynastie: kamenné terasy, prohnuté střechy s rohy, sloupy a lucerny.
 import { Builder, F, level, grille, antenna, hatch } from './models.js';
 import { TEAM, pad, round, loft, tube, gun, drum, lampy, BLACK, IRON } from './shape.js';
+import { apron } from './base-unie.js';
 import { both, near, mid, rect, ngon, hoop, fine, mat, prism, turn, slab, fan, crate, barrel } from './parts.js';
 
 const W = '#77806a', S = '#8f8b7c', S2 = '#7b7769', D = '#1d211f', G = '#d9a934', L = '#ffcf5a', R = '#7a3a2a', P = '#e6e0cc';
 // Kamenná terasa ve schodech
 const base = (b, w, d = w, n = 2) => { prism(b, rect(w, d), [[-1.4, 0], [0.18, 0.04]], S2); for (let i = 1; i < n; i++) prism(b, rect(w - i * 0.9, d - i * 0.9), near() ? [[0.1, 0], [0.18 + i * 0.26, 0.05], [0.24 + i * 0.26, -0.03], [0.3 + i * 0.26, -0.03]] : [[0.1, 0], [0.3 + i * 0.26, 0.02]], S); if (near()) for (const x of [-1, 1]) for (const z of [-1, 1]) { pad(b, 0.42, 0.5, 0.42, x * (w / 2 - 0.26), 0.4, z * (d / 2 - 0.26), S, { r: 0.05 }); turn(b, [[0.12, 0], [0.2, 0.1], [0.2, 0.34, L], [0.26, 0.38], [0.04, 0.56]], x * (w / 2 - 0.26), 0.65, z * (d / 2 - 0.26), D, { seg: 8, crease: 10 }); } };
 // Prohnutá střecha se zvednutými rohy; ridge = jak ostrý je hřeben
-const roof = (b, w, d, h, x, y, z, { c = TEAM, lift = 0.6, ridge = 0.94, ry = 0 } = {}) => {
+export const roof = (b, w, d, h, x, y, z, { c = TEAM, lift = 0.6, ridge = 0.94, ry = 0 } = {}) => {
   const m = Math.min(w, d) / 2, q = (yy, i, k) => [yy, 0, 0, k, 1 - (2 * i) / w, 1 - (2 * i) / d], M = mat(x, y, z, 0, ry), up = lift * Math.min(1, m / 2);
   prism(b, fine(rect(w, d)), near() ? [q(-0.1, 0.5, D), q(0, 0.02, D), q(0.12, 0, G), q(h * 0.17, m * 0.24), q(h * 0.36, m * 0.46), q(h * 0.62, m * 0.69), q(h, m * ridge)] : mid() ? [q(-0.05, 0.4, D), q(0.08, 0, G), q(h * 0.3, m * 0.4), q(h, m * ridge)] : [q(0, 0, D), q(h * 0.3, m * 0.4), q(h, m * ridge)], c, { M, crease: 26, warp: (v) => { v.y += up * (Math.min(1, Math.abs(v.x) / (w / 2)) * Math.min(1, Math.abs(v.z) / (d / 2))) ** 4; } });
   if (mid()) for (const sx of [-1, 1]) for (const sz of [-1, 1]) tube(b, [[sx * (w / 2 - m * 0.45), h * 0.38, sz * (d / 2 - m * 0.45)], [sx * (w / 2 - m * 0.16), h * 0.14 + up * 0.42, sz * (d / 2 - m * 0.16)], [sx * (w / 2 + 0.05), 0.1 + up, sz * (d / 2 + 0.05)], [sx * (w / 2 + 0.2), 0.42 + up, sz * (d / 2 + 0.2)]], [0.1, 0.09, 0.08, 0.02], G, { M, seg: near() ? 6 : 4 });
@@ -20,7 +21,7 @@ const hall = (b, w, d, h, x, y, z, { c = W, posts = 0, glow = L } = {}) => {
   if (posts) for (let i = 0; i < posts; i++) { const t = (i / (posts - 1) - 0.5) * (w + 0.5); both((s) => turn(b, near() ? [[0.24, 0], [0.24, 0.12], [0.16, 0.2], [0.16, h - 0.2], [0.26, h - 0.08], [0.26, h]] : [[0.17, 0], [0.17, h]], x + t, y, z + s * (d / 2 + 0.34), R, { seg: 12 })); }
 };
 const gate = (b, w, h, z, x = 0, y = 0.1) => { pad(b, w + 0.6, h + 0.3, 0.3, x, y + h / 2 + 0.15, z, R, { r: 0.05 }); both((s) => pad(b, w / 2 - 0.04, h, 0.16, x + (s * w) / 4, y + h / 2, z + 0.14, D, { r: 0.03 })); if (near()) { both((s) => { for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) turn(b, [[0.07, 0], [0.05, 0.05], [0, 0.07]], x + s * (w * (0.12 + i * 0.13)), y + h * (0.25 + j * 0.25), z + 0.22, G, { axis: 'z', seg: 8 }); }); pad(b, w + 0.8, 0.16, 0.4, x, y + h + 0.3, z, G, { r: 0.04 }); } };
-const lantern = (b, x, y, z, h) => { turn(b, [[0.2, 0], [0.13, 0.16], [0.1, h]], x, y, z, R, { seg: 10 }); turn(b, [[0.1, 0], [0.3, 0.06], [0.34, 0.3, L], [0.28, 0.5, L], [0.42, 0.56], [0.04, 0.84]], x, y + h, z, D, { seg: 6, crease: 12 }); };
+export const lantern = (b, x, y, z, h) => { turn(b, [[0.2, 0], [0.13, 0.16], [0.1, h]], x, y, z, R, { seg: 10 }); turn(b, [[0.1, 0], [0.3, 0.06], [0.34, 0.3, L], [0.28, 0.5, L], [0.42, 0.56], [0.04, 0.84]], x, y + h, z, D, { seg: 6, crease: 12 }); };
 const stairs = (b, w, z, n, y0 = 0.1) => { for (let i = 0; i < n; i++) pad(b, w, 0.17 * (n - i), 0.32, 0, y0 + 0.085 * (n - i), z + i * 0.3, S, { r: 0.02, e: 0.02 }); if (near()) both((s) => pad(b, 0.26, 0.17 * n + 0.22, n * 0.3 + 0.2, s * (w / 2 + 0.14), y0 + 0.085 * n + 0.1, z + n * 0.14, S2, { r: 0.05, tz: 0.7 })); };
 
 export const DYNASTIE = {
@@ -51,10 +52,10 @@ export const DYNASTIE = {
   },
   // Čtvercová kamenná plošina a kulatá strážní pagoda
   letiste(b) {
-    base(b, 9.6, 9.6, 2); prism(b, rect(6.0, 6.0), [[0.3, 0], [1.1, 0.3], [1.2, 0.2], [1.3, 0.2]], S, { M: mat(1.3, 0, 1.4), cap: '#4a4f45' }); prism(b, rect(5.0, 5.0), [[1.28, 0], [1.34, 0]], TEAM, { M: mat(1.3, 0, 1.4) }); prism(b, rect(4.4, 4.4), [[1.3, 0], [1.36, 0]], '#4a4f45', { M: mat(1.3, 0, 1.4) }); hoop(b, 1.7, 0.22, 0.03, 1.3, 1.36, 1.4, G); both((s) => b.box(0.3, 0.05, 1.5, 1.3 + s * 0.5, 1.4, 1.4, P, F)); b.box(1.0, 0.05, 0.3, 1.3, 1.4, 1.4, P, F);
-    if (mid()) for (const x of [-1, 1]) for (const z of [-1, 1]) lantern(b, 1.3 + x * 2.72, 1.28, 1.4 + z * 2.72, 0.35);
-    turn(b, [[1.15, 0.2], [0.85, 0.7], [0.75, 3.0]], -3.4, 0, 0.2, S, { seg: 8, crease: 10 }); const pag = (r, y, h) => turn(b, [[r * 0.55, -0.08, D], [r, 0.12], [r * 1.02, 0.2, G], [r * 0.7, h * 0.4], [r * 0.4, h * 0.65], [0.1, h]], -3.4, y, 0.2, TEAM, { seg: 8, crease: 12 }); pag(1.8, 2.7, 0.9); turn(b, [[0.85, 0], [0.95, 0.1], [0.95, 0.8, BLACK], [0.8, 0.95]], -3.4, 3.3, 0.2, W, { seg: 8, crease: 12 }); pag(1.7, 4.2, 1.5); if (mid()) turn(b, [[0.1, 0], [0.18, 0.2], [0.04, 0.4], [0, 1.4]], -3.4, 5.6, 0.2, G, { seg: 10 });
-    hall(b, 7.4, 2.4, 1.3, 0.2, 0.4, -3.3, { posts: 5 }); roof(b, 9.0, 3.9, 1.4, 0.2, 1.75, -3.3, { lift: 0.6 }); if (near()) { stairs(b, 0.01, 9, 0); crate(b, -4.0, 3.2, 0.7); for (let i = 0; i < 3; i++) barrel(b, -4.3 + i * 0.6, 4.1, i % 2 ? '#8c2f22' : '#7a5426'); }
+    base(b, 15.8, 15.8, 1); apron(b, '#5d6052', { line: P, lit: L }); hall(b, 8.6, 2.3, 1.5, 1.9, 0.18, -5.9, { posts: 6 }); roof(b, 10.2, 3.7, 1.5, 1.9, 1.78, -5.9, { lift: 0.7 });
+    // pagoda řídí provoz
+    const X = -5.5, Z = -5.6; turn(b, [[1.45, 0.1], [1.05, 0.7], [0.92, 3.4]], X, 0, Z, S, { seg: 8, crease: 10 }); const pag = (r, y, h) => turn(b, [[r * 0.55, -0.08, D], [r, 0.12], [r * 1.02, 0.2, G], [r * 0.7, h * 0.4], [r * 0.4, h * 0.65], [0.1, h]], X, y, Z, TEAM, { seg: 8, crease: 12 }); pag(2.0, 3.1, 1.0); turn(b, [[0.98, 0], [1.1, 0.1], [1.1, 0.9, BLACK], [0.95, 1.05]], X, 3.75, Z, W, { seg: 8, crease: 12 }); pag(1.95, 4.75, 1.7); if (mid()) turn(b, [[0.1, 0], [0.18, 0.2], [0.04, 0.4], [0, 1.4]], X, 6.35, Z, G, { seg: 10 });
+    if (mid()) for (const [x, z] of [[-7.4, -3.6], [7.4, -3.6], [-7.4, 7.3], [7.4, 7.3]]) lantern(b, x, 0.18, z, 0.5); if (near()) { crate(b, 7.0, -5.2, 0.7); for (let i = 0; i < 3; i++) barrel(b, 7.1, -6.0 - i * 0.55, i % 2 ? '#8c2f22' : '#7a5426'); }
   },
   // Osmiboká hvězdárna se zlatými kruhy
   vyzkum(b) {

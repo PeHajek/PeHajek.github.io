@@ -25,6 +25,7 @@ export class DeltaEncoder {
       else if (e.e === 'skill') { if (e.team === this.team || world.sees(this.team, e.x, e.z)) this.events.push(['a', SKILL_KEYS.indexOf(e.key), q(e.x, 10), q(e.z, 10), e.id]); }
       else if (e.e === 'forge') { if (e.team === this.team || world.sees(this.team, e.x, e.z)) this.events.push(['f', q(e.x, 10), q(e.z, 10), e.ids]); }
       else if (e.e === 'seize') { if (e.team === this.team || world.sees(this.team, e.x, e.z)) this.events.push(['z', e.id, e.owner, e.from, q(e.x, 10), q(e.z, 10)]); }
+      else if (e.e === 'unman') { if (e.team === this.team || world.player(e.owner).team === this.team || world.sees(this.team, e.x, e.z)) this.events.push(['x', e.id, e.owner, e.by, q(e.x, 10), q(e.z, 10)]); }
       else if (e.e === 'well') { const at = (s) => s >= 0 && world.player(s).team === this.team; if (at(e.owner) || at(e.from) || world.sees(this.team, e.x, e.z)) this.events.push(['w', e.id, e.owner, e.from]); }
       else if (e.e === 'pay') { if (world.player(e.owner).team === this.team) this.events.push(['c', q(e.x, 10), q(e.z, 10), e.n]); }
       else if (e.e === 'power') { if (e.team === this.team || (e.key !== 'pruzkum' && world.sees(this.team, e.x, e.z))) this.events.push(['p', e.owner, POWER_KEYS.indexOf(e.key), q(e.x, 10), q(e.z, 10)]); }
@@ -43,7 +44,7 @@ export class DeltaEncoder {
     for (const u of world.list) {
       if (!world.visible(this.team, u)) continue;
       seen.add(u.id);
-      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp)), u.lvl | (u.hid << 2) | (u.horde << 3) | (u.slow << 4) | ((u.work || 0) << 5) | (u.stun > world.time ? 64 : 0) | (u.pull > world.time ? 128 : 0) | (u.rage > world.time ? 256 : 0) | (u.under << 9) | (u.cast ? 1024 : 0) | (cargo(u) << 11)];
+      const s = [u.id, q(u.x, 50), q(u.z, 50), q(u.h, 500), q(u.th, 500), Math.max(1, Math.round(u.hp)), u.lvl | (u.hid << 2) | (u.horde << 3) | (u.slow << 4) | ((u.work || 0) << 5) | (u.stun > world.time ? 64 : 0) | (u.pull > world.time ? 128 : 0) | (u.rage > world.time ? 256 : 0) | (u.under << 9) | (u.cast ? 1024 : 0) | (cargo(u) << 11) | (u.land >= 0.5 ? 8192 : 0) | (u.empty ? 16384 : 0)];
       const p = this.last.get(u.id); s.o = u.owner; if (p && p.o !== u.owner) own.push([u.id, u.owner]); // vozidlo změnilo majitele
       if (!p) add.push([...s, u.owner, UNIT_KEYS.indexOf(u.type)]);
       else if (p[1] !== s[1] || p[2] !== s[2] || p[3] !== s[3] || p[4] !== s[4] || p[5] !== s[5] || p[6] !== s[6] || p.o !== s.o) upd.push(s);
@@ -97,8 +98,8 @@ export class DeltaEncoder {
     for (const o of owners) {
       const p = world.player(o); if (!p) continue; const blds = {};
       for (const b of world.blds) {
-        if (b.owner !== o || !(b.queue.length || b.rally || b.tech || b.fix || b.prog < 1)) continue;
-        const i = (blds[b.id] = {}); if (b.fix) i.f = 1; if (b.prog < 1) i.w = builders(world, b).length; // kolik buldozerů na stavbě je nebo k ní jede
+        if (b.owner !== o || !(b.queue.length || b.rally || b.tech || b.fix || b.lift || b.prog < 1)) continue;
+        const i = (blds[b.id] = {}); if (b.fix) i.f = 1; if (b.lift) i.u = Math.floor(b.lift.t * 10); if (b.prog < 1) i.w = builders(world, b).length; // kolik buldozerů na stavbě je nebo k ní jede
         if (b.queue.length) { i.q = b.queue.map((x) => UNIT_KEYS.indexOf(x.type)); i.p = Math.floor(b.queue[0].t * 10); }
         if (b.rally) i.r = [q(b.rally.x, 1), q(b.rally.z, 1)]; if (b.tech) { i.t = b.tech.key; i.tp = Math.floor(b.tech.t); }
       }
@@ -110,10 +111,10 @@ export class DeltaEncoder {
   }
 }
 
-// Stav zvláštní budovy: síla štítu 0 až 100, vysunutí věže 0 až 10, magnet 1; 128 = vyřazená výpadkem
+// Stav zvláštní budovy: síla štítu 0 až 100, vysunutí věže 0 až 10, magnet 1; 128 = vyřazená výpadkem, 256 = druhá úroveň, 512 = malé letiště
 function state(w, b) {
   const d = b.def; let s = 0; if (d.dome) s = b.prog < 1 ? 0 : w.domes.includes(b) ? Math.max(1, Math.round((b.sh / d.dome.hp) * 20) * 5) : 0; else if (d.popup) s = b.prog < 1 ? 10 : Math.round(b.up * 10); else if (d.pull) s = b.prog >= 1 && w.player(b.owner).ratio >= 1 ? 1 : 0;
-  return s + (b.stun > w.time ? 128 : 0);
+  return s + (b.stun > w.time ? 128 : 0) + (b.lv > 1 ? 256 : 0) + (b.small ? 512 : 0);
 }
 export const SKILL_KEYS = Object.keys(SKILLS), WEAPONS = Object.keys(EFFECT), POWER_KEYS = Object.keys(POWERS), BLASTS = ['bomba', 'granat', 'raketa', 'paprsek', 'otres', 'delo'];
 function packWreck(w) {

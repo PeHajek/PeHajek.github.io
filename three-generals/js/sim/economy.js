@@ -1,9 +1,10 @@
 // Hospodářství: energie, stavba, výroba, výzkum, buldozery a sběrače. Funkce pracují nad světem (World).
-import { BUILDINGS, UNITS, TECHS, ECONOMY, typeOf, makes } from './data.js';
+import { BUILDINGS, UNITS, TECHS, ECONOMY, typeOf, makes, upgradeOf, defOf } from './data.js';
 import { checkPlace, edge } from './place.js';
 import { seaDir } from './map.js';
 import { turnTo } from './world.js';
 import { owned } from './special.js';
+import { isField, freePad, padSpot } from './airfield.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -26,7 +27,7 @@ export function build(world, owner, kind, x, z, ids) {
 }
 
 // ---- Stavění: místo stavby roste, jen když u něj pracuje buldozer ----
-const dozers = (world, owner) => world.list.filter((u) => u.owner === owner && u.def.dozer);
+const dozers = (world, owner) => world.list.filter((u) => u.owner === owner && u.def.dozer && !u.empty);
 export const builders = (world, b) => world.list.filter((u) => u.order.k === 'build' && u.order.t === b.id);
 export function work(units, b) { b.hold = false; for (const u of units) { u.order = { k: 'build', t: b.id }; u.path = null; u.mt = 0; u.target = 0; } }
 // Nejstarší stavba, na které nikdo nepracuje (kromě těch, od kterých hráč buldozer sám odvolal)
@@ -53,9 +54,17 @@ export function research(world, b, key) {
   p.money -= t.cost; b.tech = { key, t: 0 }; return true;
 }
 export function sell(world, b) {
-  const p = world.player(b.owner); p.money += Math.round(b.prog < 1 ? b.def.cost * (1 - b.prog * ECONOMY.sell) : b.def.cost * ECONOMY.sell * (b.hp / b.def.hp));
+  const p = world.player(b.owner); p.money += Math.round(b.prog < 1 ? b.def.cost * (1 - b.prog * ECONOMY.sell) : b.def.cost * ECONOMY.sell * (b.hp / b.def.hp) + (b.lift ? upgradeOf(b.kind).cost : 0));
   while (b.queue.length) cancel(world, b, 0);
   world.removeBuilding(b, true); return true;
+}
+// Vylepšení obrany na druhou úroveň. Než se dodělá, budova dál pracuje po staru.
+export function upgrade(world, b) {
+  const p = world.player(b.owner), U = upgradeOf(b.kind); if (!U || b.prog < 1 || b.lv > 1 || b.lift || p.out || p.money < U.cost) return false;
+  p.money -= U.cost; b.lift = { t: 0 }; return true;
+}
+function lift(world, b, dt) {
+  b.lift.t += dt; if (b.lift.t < upgradeOf(b.kind).time) return; const k = b.hp / b.def.hp, sh = b.def.dome && b.sh / b.def.dome.hp; b.lift = null; b.lv = 2; b.def = defOf(world.player(b.owner).faction, b.kind, 2); b.hp = b.def.hp * k; if (b.def.dome) b.sh = b.def.dome.hp * sh;
 }
 // Oprava budovy se zapíná a vypíná; peníze se strhávají průběžně.
 export function repair(world, b) {
@@ -90,6 +99,7 @@ export function stepEconomy(world, dt) {
       if (p.money >= price) { p.money -= price; b.hp += k * b.def.hp; }
       if (b.hp >= b.def.hp - 0.01) { b.hp = b.def.hp; b.fix = false; }
     }
+    if (b.lift) lift(world, b, dt * p.ratio);
     if (b.kind === 'zbran' && b.charge > 0 && p.ratio >= 1) b.charge = Math.max(0, b.charge - dt); // bez energie se nenabíjí
     const q = b.queue[0];
     if (q) {
@@ -105,6 +115,8 @@ function produce(world, b, type) {
     const h = seaDir(b.x, b.z), out = (r) => ({ x: b.x + Math.sin(h) * (b.def.radius + r), z: b.z + Math.cos(h) * (b.def.radius + r) }), p = out(4), g = b.rally || out(12 + world.random() * 5), u = world.spawn(type, b.owner, p.x, p.z, h);
     world.player(b.owner).made++; world.order([u], { k: 'amove', x: g.x + (b.rally ? 0 : (world.random() - 0.5) * 12), z: g.z + (b.rally ? 0 : (world.random() - 0.5) * 12) }); return;
   }
+  const pad = UNITS[type].air && isField(b) && freePad(world, b, { x: b.x, z: b.z, def: UNITS[type] }); // nové letadlo stojí na letišti, dokud nedostane rozkaz
+  if (pad) { const s = padSpot(world, pad), u = world.spawn(type, b.owner, s.x, s.z, 0); Object.assign(u, { pad, land: 1 }); world.player(b.owner).made++; if (b.rally) world.order([u], { k: 'amove', x: b.rally.x, z: b.rally.z }); return; }
   const u = world.spawn(type, b.owner, b.x + (world.random() - 0.5) * 2, b.z + (UNITS[type].air ? 0 : b.def.radius + 3), 0); world.player(b.owner).made++;
   if (UNITS[type].cargo) u.order = { k: 'mine', p: 'go', d: 0 };
   else if (b.rally) world.order([u], { k: 'amove', x: b.rally.x, z: b.rally.z });

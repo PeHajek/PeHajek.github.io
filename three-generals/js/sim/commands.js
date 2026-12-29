@@ -4,7 +4,9 @@ import { BUILDINGS, TECHS, UNITS, SKILLS } from './data.js';
 import { useSkill } from './special.js';
 import { learn, usePower, strike, leaveTunnel } from './traits.js';
 import { POWERS, hasTunnel } from './data.js';
-import { build, work, train, cancel, research, sell, repair } from './economy.js';
+import { build, work, train, cancel, research, sell, repair, upgrade } from './economy.js';
+import { boardable } from './elite.js';
+import { isField } from './airfield.js';
 
 const POINT = new Set(['move', 'amove', 'patrol']);
 
@@ -18,6 +20,7 @@ const BASE = {
   tech: (w, o, c) => { const b = mine(w, o, c.id); return !!b && Object.hasOwn(TECHS, c.t) && research(w, b, c.t); },
   sell: (w, o, c) => { const b = mine(w, o, c.id); return !!b && sell(w, b); },
   fix: (w, o, c) => { const b = mine(w, o, c.id); return !!b && repair(w, b); },
+  up: (w, o, c) => { const b = mine(w, o, c.id); return !!b && upgrade(w, b); },
   learn: (w, o, c) => { const p = o.has(c.o) && w.player(c.o); return !!p && learn(w, p, String(c.p)); },
   power: (w, o, c) => { const p = o.has(c.o) && w.player(c.o); return !!p && Object.hasOwn(POWERS, c.p) && inMap(c) && usePower(w, p, c.p, c.x, c.z); },
   strike: (w, o, c) => { const b = mine(w, o, c.id); return !!b && inMap(c) && strike(w, b, c.x, c.z); },
@@ -42,7 +45,7 @@ export function applyCommand(world, owners, cmd) {
   const units = [];
   for (const id of new Set(cmd.ids)) {
     const u = Number.isInteger(id) ? world.units.get(id) : null;
-    if (u && !u.b && !u.under && owners.has(u.owner)) units.push(u);
+    if (u && !u.b && !u.under && !u.empty && owners.has(u.owner)) units.push(u);
   }
   if (!units.length) return false;
   if (POINT.has(cmd.k)) {
@@ -69,6 +72,14 @@ export function applyCommand(world, owners, cmd) {
     const b = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null;
     if (!b?.b || b.team !== units[0].team || b.prog < 1 || !hasTunnel(world.player(b.owner).faction, b.kind)) return false;
     world.order(units, { k: 'tunnel', t: b.id }); return true;
+  }
+  if (cmd.k === 'board') { // pěšák do prázdného vozidla, je jedno čí bylo
+    const t = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null, l = units.filter((u) => boardable(u, t)); if (!l.length || !world.visible(l[0].team, t)) return false;
+    world.order(l, { k: 'board', t: t.id }); return true;
+  }
+  if (cmd.k === 'land') { // letadla na letiště; bez čísla na nejbližší volné
+    const l = units.filter((u) => u.def.air), b = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null; if (!l.length || (cmd.t !== undefined && (!b?.b || !isField(b) || b.team !== l[0].team))) return false;
+    world.order(l, { k: 'land', t: b?.id }); return l.some((u) => u.pad);
   }
   if (cmd.k === 'work') { // buldozery na rozestavěnou budovu
     const b = Number.isInteger(cmd.t) ? world.units.get(cmd.t) : null, h = units.filter((u) => u.def.dozer && u.owner === b?.owner);

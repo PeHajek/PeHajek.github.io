@@ -25,8 +25,6 @@ export class Sound {
     const e = [0, 1].map((k) => echo(k, c.sampleRate)), ir = c.createBuffer(2, e[0].length, c.sampleRate); e.forEach((d, k) => ir.copyToChannel(d, k)); this.room = c.createConvolver(); this.room.normalize = false; this.room.buffer = ir; this.room.connect(this.out); this.prepare();
     const b = (this.buf = c.createBuffer(1, c.sampleRate * 3, c.sampleRate)), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  // Když mluví hlasatel, ostatní zvuky se na chvíli ztiší.
-  duck(on) { if (this.out) this.out.gain.setTargetAtTime(this.volume * (on ? 0.4 : 0.7), this.ctx.currentTime, 0.08); }
   setVolume(v) { this.volume = v; if (!this.ctx) this.start(); if (this.out) { this.out.gain.cancelScheduledValues(0); this.out.gain.value = v * 0.7; } }
   // Zvuky počítá samostatné vlákno; když ho prohlížeč nemá, počítají se postupně po jednom tady.
   prepare() {

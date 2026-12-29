@@ -1,5 +1,7 @@
 // Budovy Duny: hliněné kopule, plachty na kůlech, větrné válce a dřevo.
-import { Builder, F, level, antenna } from './models.js';
+import * as THREE from 'three';
+import { Builder, MODELS, detail, setDetail, F, level, antenna } from './models.js';
+import { apron } from './base-unie.js';
 import { TEAM, pad, round, tube, gun, drum, lampy, wheel, BLACK, IRON } from './shape.js';
 import { both, near, mid, rect, ngon, dome, vault, hoop, mat, prism, turn, crate, barrel } from './parts.js';
 
@@ -12,12 +14,12 @@ const hole = (b, x, y, z, w, h, ry = 0) => { if (!mid()) return; const M = mat(x
 // Oblouk vchodu: tmavá díra v hliněném lemu
 const arch = (b, w, h, z, x = 0, ry = 0) => { vault(b, w + 0.7, w * 0.42 + 0.35, 0.5, x, 0.1, z, T, { wall: h * 0.62, ry }); vault(b, w, w * 0.42, 0.56, x, 0.1, z, BLACK, { wall: h * 0.62, ry }); };
 // Plachta: špičatý stan s prohnutými stěnami a pruhy
-const tent = (b, r, h, x, y, z, { c = TEAM, n = 10, rim = 0.35 } = {}) => { turn(b, near() ? [[r * 0.97, -rim, C], [r, 0, C], [r * 0.72, h * 0.16], [r * 0.46, h * 0.38], [r * 0.24, h * 0.66], [0.05, h]] : [[r * 0.97, -rim, C], [r, 0, C], [r * 0.5, h * 0.34], [0.05, h]], x, y, z, c, { seg: near() ? n : 13, crease: 12 }); if (near()) for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, s = Math.sin(a), k = Math.cos(a), P = (q, yy) => [x + s * r * q, y + yy + 0.02, z + k * r * q]; tube(b, [P(1, 0), P(0.72, h * 0.16), P(0.46, h * 0.38), P(0.05, h)], 0.035, C, { seg: 4 }); tube(b, [P(1, 0), P(1.22, -y + 0.1)], 0.025, B, { seg: 4 }); } if (mid()) tube(b, [[x, y + h - 0.2, z], [x, y + h + 0.6, z]], [0.07, 0.03], B); };
+export const tent = (b, r, h, x, y, z, { c = TEAM, n = 10, rim = 0.35 } = {}) => { turn(b, near() ? [[r * 0.97, -rim, C], [r, 0, C], [r * 0.72, h * 0.16], [r * 0.46, h * 0.38], [r * 0.24, h * 0.66], [0.05, h]] : [[r * 0.97, -rim, C], [r, 0, C], [r * 0.5, h * 0.34], [0.05, h]], x, y, z, c, { seg: near() ? n : 13, crease: 12 }); if (near()) for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, s = Math.sin(a), k = Math.cos(a), P = (q, yy) => [x + s * r * q, y + yy + 0.02, z + k * r * q]; tube(b, [P(1, 0), P(0.72, h * 0.16), P(0.46, h * 0.38), P(0.05, h)], 0.035, C, { seg: 4 }); tube(b, [P(1, 0), P(1.22, -y + 0.1)], 0.025, B, { seg: 4 }); } if (mid()) tube(b, [[x, y + h - 0.2, z], [x, y + h + 0.6, z]], [0.07, 0.03], B); };
 // Plachta mezi čtyřmi kůly
 const awning = (b, w, d, h, x, z, ry = 0, c = TEAM) => { const M = mat(x, 0, z, 0, ry); prism(b, rect(w, d), [[h - 0.05, 0], [h + 0.02, 0]], c, { M, bottom: true, warp: (v) => { v.y += (Math.abs(v.x / w) * Math.abs(v.z / d)) * 1.2 - 0.12; } }); if (mid()) for (const s of [-1, 1]) for (const q of [-1, 1]) tube(b, [[(s * w) / 2, 0.05, (q * d) / 2], [(s * w) / 2, h + 0.3, (q * d) / 2]], 0.07, B, { M, seg: 5 }); };
 // Větrný válec: dvě vypuklé lopatky kolem svislého sloupu
 const mill = (b, x, y, z, r, h, sp) => { tube(b, [[x, 0.1, z], [x, y + h + 0.5, z]], [0.2, 0.09], B); if (mid()) for (let i = 0; i < 3; i++) { const a = i * 2.094; tube(b, [[x, y * 0.75, z], [x + Math.sin(a) * 0.9, 0.12, z + Math.cos(a) * 0.9]], 0.08, B); } b.moving([3, x, z, sp], () => { both((s) => { turn(b, [[r, 0], [r, h]], x + s * r * 0.8, y, z, s > 0 ? TEAM : C, { seg: 24, half: 3.1416, ry: s > 0 ? 0 : Math.PI, crease: 60 }); turn(b, [[r * 0.93, h], [r * 0.93, 0]], x + s * r * 0.8, y, z, s > 0 ? TEAM : C, { seg: 24, half: 3.1416, ry: s > 0 ? 0 : Math.PI, crease: 60 }); }); for (const q of [0, h]) pad(b, r * 3.6, 0.12, 0.4, x, y + q, z, B, { r: 0.05 }); }); };
-const bags = (b, r, n, y, x = 0, z = 0, skip = 0) => { if (!near()) { hoop(b, r + 0.2, 0.4, 0.5, x, y - 0.1, z, '#a08a66'); return; } for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) { const a = ((i + j * 0.5) / n) * 6.2832; if (Math.cos(a) > 1 - skip) continue; pad(b, (6.2 * r) / n, 0.26, 0.36, x + Math.sin(a) * r, y + j * 0.24, z + Math.cos(a) * r, (i + j) % 3 ? '#a08a66' : '#8a7350', { r: 0.12, e: 0.1, M: mat(0, 0, 0, 0, a) }); } };
+export const bags = (b, r, n, y, x = 0, z = 0, skip = 0) => { if (!near()) { hoop(b, r + 0.2, 0.4, 0.5, x, y - 0.1, z, '#a08a66'); return; } for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) { const a = ((i + j * 0.5) / n) * 6.2832; if (Math.cos(a) > 1 - skip) continue; pad(b, (6.2 * r) / n, 0.26, 0.36, x + Math.sin(a) * r, y + j * 0.24, z + Math.cos(a) * r, (i + j) % 3 ? '#a08a66' : '#8a7350', { r: 0.12, e: 0.1, M: mat(0, 0, 0, 0, a) }); } };
 
 export const DUNA = {
   // Velká kopule v kruhové zdi, menší kopule a dvě větrné věže
@@ -45,11 +47,11 @@ export const DUNA = {
   },
   // Kruh z písku a kamenů, plátěný hangár a hlídka na kůlech
   letiste(b) {
-    base(b, 9.6, 9.6, 4); turn(b, [[3.3, 0.05], [3.1, 0.35], [2.7, 0.4], [2.7, 0.34, M2], [0, 0.36, M2]], 1.2, 0, 1.3, M1, { seg: 32 }); hoop(b, 2.5, 0.35, 0.05, 1.2, 0.35, 1.3, TEAM); both((s) => b.box(0.34, 0.05, 1.7, 1.2 + s * 0.55, 0.4, 1.3, '#f1ede2', F)); b.box(1.1, 0.05, 0.34, 1.2, 0.4, 1.3, '#f1ede2', F); if (near()) for (let i = 0; i < 16; i++) { const a = i * 0.3927; pad(b, 0.4, 0.3, 0.34, 1.2 + Math.sin(a) * 3.1, 0.42, 1.3 + Math.cos(a) * 3.1, i % 2 ? '#a08a66' : '#8a7350', { r: 0.12, e: 0.1, M: mat(0, 0, 0, 0, a) }); }
-    vault(b, 3.4, 1.9, 7.4, 0.4, 0.05, -3.1, TEAM, { ry: Math.PI / 2, wall: 0.5, e: 0.15 }); for (const x of near() ? [-3.2, -1.4, 0.4, 2.2, 4.0] : mid() ? [-3.2, 0.4, 4.0] : []) vault(b, 3.6, 2.0, 0.24, x, 0.05, -3.1, B, { ry: Math.PI / 2, wall: 0.5 });
+    base(b, 16.4, 16.4, 4); apron(b, '#8a7452', { line: '#f1ede2', lit: L }); if (near()) for (let i = 0; i < 26; i++) { const s = i % 2 ? 1 : -1, z = -3.4 + (i >> 1) * 0.86; if (z < 7.4) pad(b, 0.34, 0.26, 0.6, s * 7.75, 0.28, z, i % 3 ? '#a08a66' : '#8a7350', { r: 0.12, e: 0.1 }); }
+    vault(b, 3.9, 2.2, 9.0, 1.8, 0.05, -5.9, TEAM, { ry: Math.PI / 2, wall: 0.6, e: 0.15 }); for (const x of near() ? [-2.6, -0.4, 1.8, 4.0, 6.2] : mid() ? [-2.6, 1.8, 6.2] : []) vault(b, 4.1, 2.3, 0.26, x, 0.05, -5.9, B, { ry: Math.PI / 2, wall: 0.6 }); for (const x of [0.7, 2.9]) if (mid()) { pad(b, 1.9, 1.3, 0.3, x, 0.72, -3.98, BLACK, { r: 0.1 }); }
     // hlídka na kůlech pod stanovou střechou
-    for (const x of [-1, 1]) for (const z of [-1, 1]) tube(b, [[-3.5 + x * 0.95, 0.05, 1.2 + z * 0.95], [-3.5 + x * 0.6, 3.6, 1.2 + z * 0.6], [-3.5 + x * 0.6, 4.7, 1.2 + z * 0.6]], 0.11, B); pad(b, 1.9, 0.2, 1.9, -3.5, 3.5, 1.2, B, { r: 0.05 }); if (mid()) pad(b, 1.6, 0.6, 1.6, -3.5, 3.9, 1.2, M2, { r: 0.1 }); tent(b, 1.5, 1.3, -3.5, 4.7, 1.2, { n: 8, rim: 0.2 }); if (near()) for (const y of [1.0, 2.0, 3.0]) { b.box(1.7 - y * 0.2, 0.08, 0.08, -3.5, y, 2.1 - y * 0.1, B, F); }
-    if (mid()) { tube(b, [[4.4, 0.1, -0.6], [4.4, 3.0, -0.6]], 0.07, B); turn(b, [[0.32, 0], [0.24, 0.6, C], [0.16, 1.2]], 4.4, 2.9, -0.6, TEAM, { axis: 'z', seg: 12, rx: 0.2 }); } if (near()) { barrel(b, -4.2, 3.8); barrel(b, -3.6, 4.0, T); crate(b, -2.8, 3.9, 0.6, B); }
+    const X = -5.5, Z = -5.6; for (const x of [-1, 1]) for (const z of [-1, 1]) tube(b, [[X + x * 1.1, 0.05, Z + z * 1.1], [X + x * 0.7, 4.0, Z + z * 0.7], [X + x * 0.7, 5.3, Z + z * 0.7]], 0.13, B); pad(b, 2.2, 0.22, 2.2, X, 4.0, Z, B, { r: 0.05 }); if (mid()) pad(b, 1.9, 0.66, 1.9, X, 4.4, Z, M2, { r: 0.1 }); tent(b, 1.8, 1.5, X, 5.3, Z, { n: 8, rim: 0.2 }); if (near()) for (const y of [1.0, 2.0, 3.0]) b.box(2.0 - y * 0.2, 0.08, 0.08, X, y, Z + 1.05 - y * 0.1, B, F);
+    if (mid()) { tube(b, [[7.2, 0.1, -3.9], [7.2, 3.4, -3.9]], 0.07, B); turn(b, [[0.36, 0], [0.26, 0.7, C], [0.18, 1.4]], 7.2, 3.3, -3.9, TEAM, { axis: 'z', seg: 12, rx: 0.2 }); } if (near()) { barrel(b, -7.0, -3.6); barrel(b, -6.4, -3.5, T); crate(b, -3.6, -4.6, 0.7, B); }
   },
   // Trs kopulí s dalekohledem
   vyzkum(b) {
@@ -62,16 +64,14 @@ export const DUNA = {
     hut(b, 2.4, 1.5, 1.2, -2.2, 2.7, { r: 0.35 }); hole(b, -2.2, 0.7, 3.5, 0.5, 0.9); tube(b, [[-0.4, 0.1, 3.2], [-0.4, 4.4, 3.2]], 0.08, B); b.box(1.3, 0.8, 0.06, 0.3, 3.9, 3.2, TEAM); if (near()) { turn(b, [[0.5, 0], [0.42, 0.18], [0.26, 0.1, K]], -0.1, 0.12, 1.1, '#8a7350', { seg: 9, crease: 10 }); turn(b, [[0.24, 0], [0.12, 0.35], [0, 0.6]], -0.1, 0.16, 1.1, '#ff5a3c', { seg: 7 }); for (let i = 0; i < 3; i++) tube(b, [[0.6 + i * 0.25, 0.1, 3.3], [0.66 + i * 0.25, 1.3, 3.1]], 0.035, K, { seg: 5 }); bags(b, 0.9, 9, 0.2, -3.0, 0.9, 0.9); crate(b, 1.7, 3.5, 0.5, B); }
   },
   // Dřevěná plošina na nohách, dole pytle s pískem, nahoře čtyřče
+  // Raketová střílna: zákop za pytli s pískem, v něm tři raketometčíci
   protiletadlova(b) {
-    base(b, 4.0, 4.0, 7); bags(b, 1.6, 14, 0.25); for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785, s = Math.sin(a), c = Math.cos(a); tube(b, [[s * 1.7, -0.6, c * 1.7], [s * 0.95, 3.1, c * 0.95]], 0.16, B); if (mid()) { const q = a + 1.5708; tube(b, [[s * 1.4, 0.8, c * 1.4], [Math.sin(q) * 1.05, 2.5, Math.cos(q) * 1.05]], 0.07, B, { seg: 5 }); } } turn(b, [[0.7, 0], [0.6, 1.2], [0.5, 3.0]], 0, 0, 0, M1, { seg: 16 }); turn(b, [[1.5, 3.0], [1.55, 3.2], [1.35, 3.38], [0, 3.39]], 0, 0, 0, B, { seg: 14, crease: 20 }); hoop(b, 1.62, 0.16, 0.2, 0, 3.1, 0, TEAM);
-    const h = new Builder(1 / 6); turn(h, [[0.6, 0], [0.5, 0.3], [0.3, 0.5]], 0, 0, 0, K, { seg: 14 }); pad(h, 1.0, 0.6, 0.9, 0, 0.75, -0.1, B, { r: 0.1 }); both((s) => { pad(h, 0.8, 1.0, 0.09, s * 0.72, 0.95, 0.55, TEAM, { r: 0.12, M: mat(0, 0, 0, -0.3, -s * 0.2) }); for (const x of [0.22, 0.48]) turn(h, [[0.08, 0], [0.08, 0.7], [0.05, 0.72], [0.05, 1.9], [0.09, 1.95], [0.09, 2.15], [0, 2.1, BLACK]], s * x, 0.8, 0.2, K, { axis: 'z', rx: -0.5, seg: 10 }); if (mid()) turn(h, [[0.34, -0.12], [0.34, 0.12], [0, 0.12]], s * 0.62, 0.7, -0.2, T, { axis: 'x', seg: 16 }); }); if (near()) { pad(h, 0.5, 0.1, 0.5, 0, 0.7, -0.9, B, { r: 0.05 }); pad(h, 0.5, 0.5, 0.08, 0, 0.95, -1.15, B, { r: 0.05 }); hoop(h, 0.2, 0.03, 0.03, 0, 1.2, 0.3, L, { rx: 1.2 }); } return h;
+    pit(b, 1); return crew([[0, 0.62], [-0.72, -0.42], [0.72, -0.42]]);
   },
   // Hliněná věž s trámy a vchodem do tunelu
+  // Vstup do tunelu: navážka s dřevěným portálem, nahoře nízká kopule s dělem
   vez(b) {
-    base(b, 4.2, 4.2, 8); turn(b, near() ? [[1.75, -1.2], [1.65, 0.4], [1.3, 1.6], [1.12, 2.5], [1.3, 2.7], [1.45, 2.8], [1.45, 3.2], [1.25, 3.25], [1.2, 3.0, M2], [0, 3.0, M2]] : [[1.75, -1.2], [1.12, 2.5], [1.45, 2.8], [1.45, 3.2], [0, 3.0, M2]], 0, 0, 0, M1, { seg: 24, crease: 45 }); hoop(b, 1.5, 0.2, 0.22, 0, 2.86, 0, TEAM); turn(b, [[0.8, 2.9], [0.75, 3.38], [0, 3.4]], 0, 0, 0, B, { seg: 14 }); if (near()) for (let j = 0; j < 2; j++) for (let i = 0; i < 8; i++) { const a = i * 0.7854 + j * 0.39, r = j ? 1.18 : 1.36; tube(b, [[Math.sin(a) * r * 0.8, 1.4 + j * 0.75, Math.cos(a) * r * 0.8], [Math.sin(a) * (r + 0.22), 1.4 + j * 0.75, Math.cos(a) * (r + 0.22)]], 0.06, B, { seg: 5 }); }
-    // tunel: hliněný oblouk, trámy a černá díra
-    vault(b, 2.3, 1.15, 1.9, 0, -0.1, 2.0, M2, { wall: 0.55, e: 0.2 }); vault(b, 1.65, 0.8, 0.4, 0, -0.1, 2.85, BLACK, { wall: 0.5 }); vault(b, 2.45, 1.22, 0.2, 0, -0.08, 2.75, TEAM, { wall: 0.56 }); if (mid()) { both((s) => tube(b, [[s * 0.95, -0.2, 3.02], [s * 0.86, 1.05, 3.02]], 0.12, B)); tube(b, [[-1.15, 1.1, 3.02], [1.15, 1.1, 3.02]], 0.13, B); } if (near()) { both((s) => { lampy(b, s * 0.55, 0.92, 3.1, 0.08); pad(b, 0.5, 0.26, 0.36, s * 1.45, 0.2, 3.0, '#a08a66', { r: 0.12, e: 0.1 }); pad(b, 0.5, 0.26, 0.36, s * 1.4, 0.42, 2.7, '#8a7350', { r: 0.12, e: 0.1 }); }); }
-    const h = new Builder(1 / 6); turn(h, [[0.95, 0], [1.0, 0.2], [0.85, 0.6], [0.5, 0.95], [0, 1.05]], 0, 0, -0.1, M1, { seg: 18, crease: 50, sz: 1.1 }); hoop(h, 1.02, 0.14, 0.14, 0, 0.18, -0.1, T); pad(h, 1.7, 0.85, 0.1, 0, 0.55, 0.85, TEAM, { r: 0.2, M: mat(0, 0, 0, -0.25) }); gun(h, 0, 0.45, 0.7, 2.2, 0.17, K, { sleeve: B, brake: 'muzzle', tip: T, evac: 0.4 }); if (near()) { both((s) => { tube(h, [[s * 0.5, 0.7, 0.3], [s * 0.35, 0.65, 1.2]], 0.05, B); drum(h, s * 0.8, 0.45, -0.6, 0.18, 0.5, B, 'z'); }); antenna(h, 0.3, 0.9, -0.6, 1.4); } return h;
+    mound(b, 1); const h = new Builder(1 / 6); cap(h, 1); gun(h, 0, 0.34, 0.75, 1.9, 0.15, K, { sleeve: B, brake: 'muzzle', tip: T, evac: 0.4 }); if (near()) { both((s) => drum(h, s * 0.72, 0.42, -0.55, 0.16, 0.45, B, 'z')); antenna(h, 0.3, 0.55, -0.5, 1.4); } return Object.assign(h, { y: 1.78, muz: [0, 0.34, 2.7] });
   },
   // Dřevěná loděnice s plachtou, jeřáb z klád a ohnivá věž
   pristav(b, st, quay) {
@@ -81,3 +81,31 @@ export const DUNA = {
   },
 };
 void ngon; void wheel; void F;
+// Navážka nad tunelem: big = druhá úroveň
+export function mound(b, k = 1, big) {
+  const R = big ? 2.5 : 2.25, H = big ? 2.1 : 1.6; base(b, 4.6 * k, 4.6 * k, 8); turn(b, near() ? [[R, -1.2], [R * 0.97, 0.1], [R * 0.88, H * 0.45], [R * 0.7, H * 0.78], [R * 0.5, H * 0.96], [0, H]] : [[R, -1.2], [R * 0.95, 0.1], [R * 0.66, H * 0.8], [0, H]], 0, 0, -0.15, M2, { seg: 26, crease: 60 });
+  vault(b, 2.6, 1.2, 1.7, 0, -0.1, 1.6, M1, { wall: 0.75, e: 0.15 }); vault(b, 1.85, 0.86, 0.5, 0, -0.1, 2.28, BLACK, { wall: 0.72 }); vault(b, 2.8, 1.3, 0.22, 0, -0.08, 2.32, TEAM, { wall: 0.76 }); vault(b, 1.86, 0.87, 0.24, 0, -0.1, 2.36, BLACK, { wall: 0.72 });
+  if (mid()) { both((s) => tube(b, [[s * 1.06, -0.2, 2.56], [s * 0.98, 1.22, 2.56]], 0.13, B)); tube(b, [[-1.35, 1.26, 2.56], [1.35, 1.26, 2.56]], 0.15, B); for (let i = 0; i < 4; i++) pad(b, 1.7, 0.07, 0.2, 0, 0.17, 2.62 + i * 0.3, i % 2 ? B : '#8b5a36', { r: 0.03 }); hole(b, -R * 0.86, 0.75, 0.2, 0.7, 0.22, -1.5708); hole(b, R * 0.86, 0.75, 0.2, 0.7, 0.22, 1.5708); }
+  bags(b, big ? 1.5 : 1.25, big ? 13 : 11, H - 0.04, 0, -0.15); if (!near()) return; both((s) => { lampy(b, s * 0.62, 1.08, 2.62, 0.09); for (let i = 0; i < 3; i++) { pad(b, 0.54, 0.26, 0.38, s * 1.62, 0.2 + (i % 2) * 0.24, 2.1 + i * 0.32, i % 2 ? '#8a7350' : '#a08a66', { r: 0.12, e: 0.1, M: mat(0, 0, 0, 0, s * 0.2) }); } }); barrel(b, -1.9, -1.6, T); crate(b, 1.85, -1.5, 0.55, B);
+  for (let i = 0; i < 9; i++) { const a = 1.3 + i * 0.47; pad(b, 0.4 + (i % 3) * 0.12, 0.3, 0.36, Math.sin(a) * R * 0.98, 0.16, Math.cos(a) * R * 0.98 - 0.15, i % 2 ? '#9a8260' : '#a89272', { r: 0.14, e: 0.1, M: mat(0, 0, 0, 0.2, a) }); }
+}
+// Nízká pancéřová kopule otočného děla
+export function cap(h, k = 1) { turn(h, near() ? [[1.0, -0.1], [1.04, 0.1], [0.92, 0.36], [0.6, 0.56], [0.3, 0.62], [0, 0.63]] : [[1.02, -0.1], [0.92, 0.34], [0.4, 0.6], [0, 0.63]], 0, 0, -0.05, '#93794f', { seg: 20, crease: 50, sz: 1.08, sx: k }); hoop(h, 1.05 * k, 0.12, 0.12, 0, 0.06, -0.05, TEAM); pad(h, 0.9 * k, 0.44, 0.5, 0, 0.34, 0.72, B, { r: 0.12, tz: 0.8 }); if (near()) { turn(h, [[0.24, 0], [0.24, 0.08], [0, 0.1]], -0.35, 0.54, -0.35, K, { seg: 12 }); for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.39; turn(h, [[0.045, 0], [0, 0.04]], Math.sin(a) * 0.95 * k, 0.28, Math.cos(a) * 0.98 - 0.05, IRON, { seg: 6 }); } } }
+// Zákop: násep, pytle ve třech řadách, prkna a bedny s raketami
+export function pit(b, k = 1, big) {
+  const R = 1.95; base(b, 4.5, 4.5, 7); turn(b, near() ? [[2.35, -0.6], [2.3, 0.1], [2.12, 0.52], [1.92, 0.66], [1.62, 0.62], [1.56, 0.12, K], [0, 0.1, K]] : [[2.35, -0.6], [2.1, 0.55], [1.62, 0.62], [1.56, 0.12, K], [0, 0.1, K]], 0, 0, 0, M2, { seg: 26, crease: 45 }); bags(b, 1.82, 14, 0.74); hoop(b, 2.3, 0.1, 0.12, 0, 0.22, 0, TEAM);
+  if (mid()) { for (let i = 0; i < 5; i++) pad(b, 0.42, 0.06, 2.9 - Math.abs(i - 2) * 0.35, (i - 2) * 0.5, 0.17, 0, i % 2 ? B : '#8b5a36', { r: 0.03 }); for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785, s = Math.sin(a), c = Math.cos(a); tube(b, [[s * 1.98, -0.1, c * 1.98], [s * 1.94, big ? 3.1 : 1.5, c * 1.94]], 0.09, B); if (!big) turn(b, [[0.1, 0], [0.12, 0.05], [0, 0.24]], s * 1.94, 1.48, c * 1.94, T, { seg: 9 }); } tube(b, [[1.38, 1.3, -1.38], [1.38, 3.0, -1.38]], 0.05, B); b.moving([8, 1.38, -1.38, 0.16], () => pad(b, 0.03, 0.7, 1.1, 1.38, 2.6, -1.93, TEAM, { r: 0, e: 0.005 })); }
+  if (near()) { for (const [x, z] of [[-2.05, 1.75], [2.05, 1.7]]) { pad(b, 0.95, 0.36, 0.5, x, 0.3, z, '#6b5a3a', { r: 0.04, M: mat(0, 0, 0, 0, x * 0.2) }); for (const q of [-0.13, 0.05, 0.2]) turn(b, [[0.07, 0], [0.07, 0.6], [0, 0.8, T]], x - 0.35, 0.53, z + q, '#5b6148', { axis: 'x', seg: 9 }); } void R; }
+}
+// Voják pro osádku; pro každou úroveň detailů se skládá jen jednou
+const MEN = {};
+function man() { const l = level(), d = detail(); if (MEN[l]) return MEN[l]; const t = MODELS.raketak_duna().turret; setDetail(0.5, 1); const h = l ? null : MODELS.raketak_duna().hull; setDetail(d, l); return (MEN[l] = [t, h]); }
+// Osádka raketometčíků; skládá se z horních půlek modelu vojáka a otáčí se za cílem
+export function crew(P, k = 1.12, tilt = -0.16) {
+  const h = new Builder(1 / 6), [body, legs] = man(); for (const [x, z] of P) { const M = mat(x, 0, z, tilt).multiply(new THREE.Matrix4().makeScale(k, k, k)); join(h, body, M); if (near()) { join(h, legs, mat(x, -1.0 * k, z).multiply(new THREE.Matrix4().makeScale(k, k, k))); } } return Object.assign(h, { y: 0.82 + 0.35, muz: [P[0][0] + 0.45, 1.35, P[0][1] + 1.3] });
+}
+// Přidá do stavby hotový díl posunutý maticí
+function join(b, o, M) {
+  const p = new THREE.Vector3(), N = new THREE.Matrix3().getNormalMatrix(M), n = o.pos.length / 3; for (let i = 0; i < n; i++) { p.fromArray(o.pos, i * 3).applyMatrix4(M); b.pos.push(p.x, p.y, p.z); p.fromArray(o.nor, i * 3).applyMatrix3(N).normalize(); b.nor.push(p.x, p.y, p.z); b.rg.push(0, 0, 0, 0); }
+  const add = (to, from) => { for (let i = 0; i < from.length; i++) to.push(from[i]); }; add(b.col, o.col); add(b.team, o.team); add(b.mat3, o.mat3); add(b.uv, o.uv);
+}

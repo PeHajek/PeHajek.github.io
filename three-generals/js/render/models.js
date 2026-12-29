@@ -94,7 +94,7 @@ export function tracks(b, lod, { x, w, h, len, y = 0, color = '#23262a', wheel =
 export const MODELS = {};
 // Barvy frakcí
 export const LOOK = {
-  unie: { body: '#b7c0c8', dark: '#39434f', metal: '#9fb0c2', glow: '#7fdcff', skin: '#aab6c4' },
+  unie: { body: '#99a2a2', dark: '#39434f', metal: '#8d9196', glow: '#7fdcff', skin: '#c9a07c' },
   dynastie: { body: '#55643f', dark: '#1d211f', metal: '#d9a934', glow: '#ffcf5a', skin: '#d9b48a' },
   duna: { body: '#b8915c', dark: '#2a2521', metal: '#7a5426', glow: '#58e0d6', skin: '#b98a5c' },
   imperium: { body: '#4b4e54', dark: '#1b1c1f', metal: '#7b7f86', glow: '#ff3b30', skin: '#303237' },

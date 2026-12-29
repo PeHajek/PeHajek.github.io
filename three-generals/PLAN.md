@@ -4,10 +4,10 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.11.0 (budovy frakcí, buldozer, tunel, nejsilnější jednotky, ropné vrty, větší mapa; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.12.0 (druhá úroveň obrany, větší letiště, nový vzhled Unie, nové tanky, Karel; na webu zatím není, tam je 0.11.0), větev `three-generals`.
 
 ```
-Etapa 5  [################----]  79 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
+Etapa 5  [#################---]  83 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
 Celá hra [###################-]  97 %
 ```
 
@@ -17,7 +17,7 @@ Celá hra [###################-]  97 %
 | 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | hotovo, na webu |
 | 3. Plný boj, mlha války, Impérium, ukládání | 25 % | hotovo, na webu, čeká na test hráčů |
 | 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | hotovo, na webu, čeká na test hráčů |
-| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | grafika, moře, hlášky a zvuky hotové a na webu, čeká na test hráčů; další mapy nezačaté |
+| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | grafika, moře a zvuky hotové, čeká na test hráčů; mluvené hlášky vypnuté; další mapy nezačaté |
 
 ## Etapa 1: úkoly
 
@@ -192,11 +192,29 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 54. Ropné vrty s nekonečným příjmem (přání hráčů)
 - [x] 55. Větší mapa a převod starých uložených her (přání hráčů)
 - [x] 56. Počítačový velitel používá vrty a nové jednotky (přání hráčů)
+- [x] 57. Nabídka staveb přímo u buldozeru (přání hráčů)
+- [x] 58. Druhá úroveň všech obranných staveb s novým vzhledem (přání hráčů)
+- [x] 59. Plazmová věž Unie (přání hráčů)
+- [x] 60. Pevnější štítová věž (přání hráčů)
+- [x] 61. Větší letiště se šesti stáními, letadla na nich stojí (přání hráčů)
+- [x] 62. Modernější vzhled Unie (budovy, vojáci, vozidla) (přání hráčů)
+- [x] 63. Silnější bombardér a druhý tank Unie (přání hráčů)
+- [x] 64. Slabší Dvouhlavňový tank a osobité tanky Dynastie (přání hráčů)
+- [x] 65. Nové tanky Duny, starší lehký a nový silnější (přání hráčů)
+- [x] 66. Vstup do tunelu a raketová střílna Duny (přání hráčů)
+- [x] 67. Odstřelovač Karel a vozidla bez řidiče (přání hráčů)
+- [x] 68. Vypnutí mluvených hlášek (přání hráčů)
 
-Procenta: hotovo 42 z 53 úkolů. Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
+Procenta: hotovo 54 z 65 úkolů. Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
 
 ## Rozhodnutí
 
+- **Druhá úroveň obrany (0.12.0):** vybraná věž má tlačítko Vylepšit (klávesa K), běží 9 až 14 s a bez energie se zpomalí. Zvlášť se kreslí v `js/render/towers2.js`, hodnoty jsou v `HIGHER` a `LOCAL2` v `data.js`. Unie má plazmovou věž, Duna větší vstup do tunelu a zákop se čtyřmi raketometčíky.
+- **Letiště** má 16 × 16 m a šest stání (`js/sim/airfield.js`). Letadlo bez rozkazu tam stojí a opravuje se, na rozkaz vzlétne. Klik na letiště nebo klávesa J ho pošle zpátky. Letiště z dříve uložených bitev zůstanou malá a mají dvě stání.
+- **Štítová věž:** kopule 19 m vydrží 3 200 bodů, po vylepšení 25 m a 6 000 bodů.
+- **Tanky:** Unie i Duna mají druhý, o něco lepší tank (klávesy T a M). Dvouhlavňový tank Dynastie je slabší než v 0.11, ale zůstává nejsilnější.
+- **Karel** (Duna, klávesy T a N): maskovaný odstřelovač, pěšáka zabije jednou ranou a po výstřelu je 5 s vidět. Když se jím klikne na vozidlo, sestřelí řidiče. Prázdné vozidlo obsadí kterýkoli pěšák, který v něm pak zůstane.
+- **Hlášky vypnuté (0.12.0):** zadavatel nechtěl robotický hlas ani stahovat jiný. Hra nemluví, zůstala psaná hlášení a zvuky. Kód hlášek je odstraněný.
 - **Větší mapa (0.11.0):** ostrov sahá do 160 m od středu místo 120 m, celá mapa má 400 × 400 m. Uložené bitvy z menší mapy se při načtení samy převedou (`js/sim/oldmap.js`).
 - **Ropné vrty** (`js/sim/wells.js`): 8 na mapě, dva u každého rohu, z toho jeden blízko základny. Obsadí je jen pěchota do 9 m, osm sekund, cizí vrt se nejdřív uvolní. Vrt dává 25 každých 5 s a nikdy nedojde. Zničit nejde.
 - **Buldozer** je jediný, kdo staví. Víc buldozerů staví rychleji. Vyrábí ho velitelství i továrna.
@@ -261,8 +279,6 @@ Procenta: hotovo 42 z 53 úkolů. Dva úkoly s hudbou se škrtly, z přání hr�
 - **Počítač a zvláštní věci:** střední a těžký je staví a používá, lehký ne. Výzkum staví podle času, s více než 7 000 hned po druhé továrně.
 - **Příprava na začátku bitvy:** modely se skládají po malých krocích a zvuky počítá samostatné vlákno (`js/ui/boomWorker.js`), aby se obraz v prvních vteřinách nezadrhával.
 - **Hudba nebude** (29. 12. 2026): zadavatel ji nechce, úkoly 17 a 18 jsou zrušené.
-- **Hlášky** (`js/ui/voice.js`) říká český hlas, který je součástí počítače (na Macu Zuzana). Nic se nestahuje a hlasy z internetu se nepoužijí. Bez českého hlasu hra mlčí a zůstávají psaná hlášení. Hlasatel má přednost před jednotkami a zprávy se neopakují příliš často. Automatické testy mají hlášky vypnuté, aby nemluvily nahlas.
-- **Hlasy frakcí:** český hlas je jen jeden, frakce se proto liší výškou, rychlostí a hlavně vlastními větami.
 - **Zvuky zbraní** (`js/ui/boom.js`) se spočítají po spuštění a mají víc podob, aby se neopakovaly. Každý má prásknutí, tělo a doznění, vzdálená střelba je tišší a tlumená.
 - **Peníze na začátku:** hostitel volí 3 500 (běžně), 5 000, 10 000 nebo 20 000, stejně pro všechny. Impérium proti dvěma a třem spojeným hráčům dostane navíc pevnou částku 2 450 nebo 5 600 jako dřív, aby s vyšší volbou jeho náskok nerostl.
 
@@ -287,7 +303,8 @@ Procenta: hotovo 42 z 53 úkolů. Dva úkoly s hudbou se škrtly, z přání hr�
 - Počítač Dynastie si Dvouhlavňový tank kupuje jen občas, protože je drahý.
 - Zprávy chatu procházejí počítačem hostitele, technicky zdatný hostitel by se k soukromým zprávám ostatních dostal. Hra mu je neukáže.
 - Výuka a další mapy chybí (zbytek etapy 5).
-- Zvuky zbraní a hlášky jsou ověřené měřením a záznamem řečených vět, ne poslechem.
+- Verze 0.12.0: plynulost v bitvě se 190 jednotkami i posun mapy vyšly stejně jako u 0.11.0 měřené ve stejnou chvíli (kolem 36 snímků/s, počítač byl zároveň vytížený jinými programy). První posun v rozjeté bitvě má u obou verzí asi 20 pomalejších snímků, než si hra ubere rozlišení.
+- Verze 0.12.0: vyvážení nových tanků, Karla a vylepšené obrany je změřené jen v bitvách počítačů, ne mezi lidmi.
 - Vyvážení a délka bitev jsou změřené s běžnou částkou 3 500. S 10 000 a 20 000 proběhly jen 3 bitvy počítačů, trvaly 5, 8 a 12 minut.
 - Nová grafika je náročnější než stará. Na M1 má v bitvě se 187 jednotkami 60 snímků/s, na slabším Macu ani v Safari měřená není.
 - Volba Nejvyšší v plném rozlišení má na M1 ve velké bitvě méně než 60 snímků/s (změřeno kolem 40).
@@ -310,7 +327,7 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node okna.mjs zakladna` | stavění, těžba a výroba ve 3 oknech |
 | `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
 | `node vykon.mjs` | plynulost s 200 jednotkami |
-| `node okna.mjs hlasky` | mluvené hlášky, jejich hlasitost a zvuky všech zbraní (mluví velmi potichu nahlas) |
+| `node okna.mjs novinky` | nabídka u buldozeru, vylepšení věže, letiště, Karel, prázdný tank a zvuky všech zbraní |
 | `node okna.mjs chat` | chat v místnosti i v bitvě ve 3 oknech |
 | `node okna.mjs oklikou` | hra tří hráčů bez přímého spojení, i při ztrátách a výpadku předávací služby |
 | `node oklika.mjs` a `verejna 60` | samotná náhradní cesta, místně a přes skutečné veřejné služby |

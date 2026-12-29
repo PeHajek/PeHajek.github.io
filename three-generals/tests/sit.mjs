@@ -11,7 +11,7 @@ function setup(people, opts = { tanks: 5, base: false }) {
     const c = { got: [], bytes: 0, world: null, room: null, slot: -1 };
     const link = { local, buffered: () => 0, close() { c.closed = true; }, send(m) {
       const s = JSON.stringify(m); c.bytes += s.length; m = JSON.parse(s); c.got.push(m);
-      if (m.k === 'battle') c.world = new ClientWorld(100); if (m.k === 'snap') { c.world.apply(m, now); c.snaps = (c.snaps || 0) + 1; }
+      if (m.k === 'battle') c.world = new ClientWorld(100, Object.fromEntries(m.players.map((p) => [p.slot, p.faction]))); if (m.k === 'snap') { c.world.apply(m, now); c.snaps = (c.snaps || 0) + 1; }
       if (m.k === 'room') c.room = m; if (m.k === 'welcome') c.slot = m.slot; if (m.k === 'status') { c.status = m; if (c.world) c.world.paused = m.paused; } if (m.k === 'reject') c.reject = m.why;
     } };
     host.addLink(link); c.send = (m) => link.onmessage(m); c.drop = () => link.onclose();

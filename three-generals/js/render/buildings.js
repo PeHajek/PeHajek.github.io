@@ -1,6 +1,6 @@
 // Modely a vykreslení budov, naleziští a trosek. Každá frakce staví vlastním slohem.
 import * as THREE from 'three';
-import { BUILDINGS, BUILDING_KEYS, FACTIONS } from '../sim/data.js';
+import { BUILDINGS, BUILDING_KEYS, FACTIONS, defOf } from '../sim/data.js';
 import { Builder, teamMaterial, setDetail, F } from './models.js';
 import { SPECIAL } from './specials.js';
 import { both, plate, door, pipe, fan, HAZ, CON } from './parts.js';
@@ -8,6 +8,7 @@ import { UNIE } from './base-unie.js';
 import { DYNASTIE } from './base-dynastie.js';
 import { DUNA } from './base-duna.js';
 import { IMPERIUM } from './base-imperium.js';
+import { LEVEL2 } from './towers2.js';
 import { setWorn, stoneGeo } from './terrain.js';
 import { tex } from './textures.js';
 import { fogged } from './warfog.js';
@@ -16,7 +17,7 @@ import { WATER_Y, seaDir } from '../sim/map.js';
 const T = 'team';
 // Barvy frakce pro společné díly
 const STYLE = {
-  unie: { wall: '#c9d0d6', dark: '#39434f', trim: '#a9b7c6', glow: '#7fdcff' },
+  unie: { wall: '#b3b9b7', dark: '#394045', trim: '#8d9196', glow: '#7fdcff' },
   dynastie: { wall: '#77806a', dark: '#1d211f', trim: '#d9a934', glow: '#ffcf5a' },
   duna: { wall: '#c2a27a', dark: '#6d4a24', trim: '#2f9c93', glow: '#58e0d6' },
   imperium: { wall: '#4b4e54', dark: '#26282c', trim: '#7b7f86', glow: '#ff3b30' },
@@ -48,26 +49,29 @@ const HEAD = { minomet: 1.1, vysuvna: 3.3 }, MUZ = { minomet: [0, 2.1, 0.9], vys
 const CAP = 48;
 export class BuildingsView {
   constructor(scene, map, units) {
-    this.scene = scene; this.map = map; this.units = units; this.sets = {}; this.mat = fogged(teamMaterial('zed')); this.M = new THREE.Matrix4(); this.T = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.q2 = new THREE.Quaternion(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
+    this.scene = scene; this.map = map; this.units = units; this.sets = {}; this.parts = {}; this.mat = fogged(teamMaterial('zed')); this.M = new THREE.Matrix4(); this.T = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.q2 = new THREE.Quaternion(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
     this.fr = new THREE.Frustum(); this.pm = new THREE.Matrix4(); this.sph = new THREE.Sphere(new THREE.Vector3(), 9); this.time = 0; this.falling = []; this.rubbleN = -1;
     this.ground = {}; // výška základů
     this.buildOre(); this.buildRubble(); this.buildGhost();
   }
   inst(geo, mat, n, shadow = true) { const i = new THREE.InstancedMesh(geo, mat, n); i.count = 0; i.frustumCulled = false; i.castShadow = i.receiveShadow = shadow; this.scene.add(i); return i; }
   // Modely se skládají, až když jsou poprvé potřeba.
-  set(faction, kind) {
-    const key = faction + kind; if (this.sets[key]) return this.sets[key];
-    const lods = [0, 1, 2].map((lod) => {
-      setDetail(lod, lod); const b = new Builder(1 / 6), head = OWN[faction][kind] ? OWN[faction][kind](b, STYLE[faction], quay) : KIND[kind](b, STYLE[faction], lod), o = { body: this.inst(b.build(0), this.mat, CAP), n: 0 };
-      o.body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3);
-      if (head) { o.head = this.inst(head.build(3.4), this.mat, CAP); o.head.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); }
-      return o;
-    });
-    return (this.sets[key] = lods);
+  // lv = úroveň obrany
+  set(faction, kind, lv = 1) { const key = faction + kind + (lv > 1 ? lv : ''); while (!this.sets[key]) this.prepare(faction, kind, lv); return this.sets[key]; }
+  // Jeden krok přípravy = jedna úroveň detailů; vrací true, dokud něco zbývá.
+  prepare(faction, kind, lv = 1) {
+    const key = faction + kind + (lv > 1 ? lv : ''); if (this.sets[key]) return false; const lods = (this.parts[key] ||= []), lod = lods.length;
+    setDetail(lod, lod); const b = new Builder(1 / 6), make = lv > 1 && (LEVEL2[faction][kind] || LEVEL2[kind]), head = make ? make(b, STYLE[faction]) : OWN[faction][kind] ? OWN[faction][kind](b, STYLE[faction], quay) : KIND[kind](b, STYLE[faction], lod), o = { body: this.inst(b.build(0), this.mat, CAP), n: 0 };
+    o.body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3);
+    if (head) { o.y = head.y ?? HEAD[kind] ?? 3.4; o.muz = head.muz || MUZ[kind] || [0, 0.45, 2.8]; o.head = this.inst(head.build(3.4), this.mat, CAP); o.head.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); }
+    lods.push(o); if (lods.length < 3) return true; this.sets[key] = lods; delete this.parts[key]; return false;
   }
-  setPlayers(players) { this.faction = {}; for (const p of players) this.faction[p.slot] = p.faction; this.falling = []; this.rubbleN = -1; }
+  // Výška plochy letiště pod stojícím letadlem
+  deck(x, z) { let y = null; for (const b of this.fields || []) if (Math.abs(b.x - x) <= b.def.radius + 1 && Math.abs(b.z - z) <= b.def.radius + 1) y = this.baseY(b) + 0.24; return y; }
+  setPlayers(players) { this.fields = []; this.faction = {}; for (const p of players) this.faction[p.slot] = p.faction; this.falling = []; this.rubbleN = -1; }
   baseY(b) {
     if (b.y !== undefined) return b.y; if (b.def.coast) return (b.y = WATER_Y + 1.15); const r = b.def.radius * 0.7, H = this.map.heightAt;
+    if (b.kind === 'letiste') { let m = -9, k = b.def.radius / 3; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) m = Math.max(m, H(b.x + i * k, b.z + j * k)); return (b.y = m); } // plocha letiště nesmí nikde zmizet pod kopcem
     return (b.y = Math.max(H(b.x, b.z), (H(b.x - r, b.z - r) + H(b.x + r, b.z - r) + H(b.x - r, b.z + r) + H(b.x + r, b.z + r)) / 4));
   }
 
@@ -75,18 +79,19 @@ export class BuildingsView {
   collapse(b, sold) { this.falling.push({ ...b, t: 0, sold }); }
 
   update(list, camera, dt, { selB, hoverB }, fx, paused) {
-    this.time += dt; this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    this.fields = list.filter((b) => b.kind === 'letiste' && !b.gone); this.time += dt; this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const k in this.sets) for (const l of this.sets[k]) l.n = 0;
     const draw = (b, rise, tilt, sink) => {
-      const y = this.baseY(b); this.sph.center.set(b.x, y + 2, b.z); b.vis = this.fr.intersectsSphere(this.sph); if (!b.vis) return;
-      const f = this.faction[b.owner]; if (!f) return; const d = camera.position.distanceTo(this.sph.center), l = this.set(f, b.kind)[d < 108 ? 0 : d < 165 ? 1 : 2]; if (l.n >= CAP) return;
-      this.q.setFromAxisAngle(this.p.set(1, 0, 0.6).normalize(), tilt); if (b.def.coast) this.q.multiply(this.q2.setFromAxisAngle(this.up, (b.yaw ??= seaDir(b.x, b.z)))); this.M.compose(this.p.set(b.x, y - sink, b.z), this.q, this.s.set(1, rise, 1)); l.body.setMatrixAt(l.n, this.M);
+      const y = this.baseY(b); this.sph.center.set(b.x, y + 2, b.z); this.sph.radius = b.def.radius > 7 ? 13 : 9; b.vis = this.fr.intersectsSphere(this.sph); if (!b.vis) return;
+      const f = this.faction[b.owner]; if (!f) return; const d = camera.position.distanceTo(this.sph.center), l = this.set(f, b.kind, b.lv)[d < 108 ? 0 : d < 165 ? 1 : 2]; if (l.n >= CAP) return;
+      this.q.setFromAxisAngle(this.p.set(1, 0, 0.6).normalize(), tilt); if (b.def.coast) this.q.multiply(this.q2.setFromAxisAngle(this.up, (b.yaw ??= seaDir(b.x, b.z)))); this.M.compose(this.p.set(b.x, y - sink, b.z), this.q, this.s.set(b.small ? 0.625 : 1, rise, b.small ? 0.625 : 1)); l.body.setMatrixAt(l.n, this.M);
       const col = this.units.colors[b.owner]; if (col) l.body.setColorAt(l.n, col);
-      if (l.head) { this.q.setFromAxisAngle(this.up, b.th || 0); this.M.compose(this.p.set(b.x, y - sink + (HEAD[b.kind] ?? 3.4) * rise - (b.def.popup ? (1 - (b.up ?? 1)) * 3.05 : 0), b.z), this.q, this.s.set(1, rise, 1)); l.head.setMatrixAt(l.n, this.M); if (col) l.head.setColorAt(l.n, col); b.view = b.view || { m: new THREE.Vector3(), kick: 0 }; b.view.m.set(...(MUZ[b.kind] || [0, 0.45, 2.8])).applyMatrix4(this.M); }
+      if (l.head) { this.q.setFromAxisAngle(this.up, b.th || 0); this.M.compose(this.p.set(b.x, y - sink + l.y * rise - (b.def.popup ? (1 - (b.up ?? 1)) * 3.05 : 0), b.z), this.q, this.s.set(1, rise, 1)); l.head.setMatrixAt(l.n, this.M); if (col) l.head.setColorAt(l.n, col); b.view = b.view || { m: new THREE.Vector3(), kick: 0 }; b.view.m.set(...l.muz).applyMatrix4(this.M); }
       l.n++;
     };
     const key = list.reduce((a, b) => a + b.id * 31 + Math.round(b.x), list.length); if (key !== this.wornKey) { this.wornKey = key; setWorn(list); }
     for (const b of list) {
+      if (b.rose && !b.cheer) { b.cheer = 1; if (b.vis) { fx.sparkle(b.x, this.baseY(b) + b.def.tall * 0.7, b.z, [1, 0.85, 0.35], 40); fx.noise?.('hodnost', b.x, b.z, 0.8); } } // dokončené vylepšení
       if (b.def.popup && b.prog >= 1) { if (b.st && b.wasUp === 0) { fx.noise?.('vysun', b.x, b.z); for (let i = 0; i < 12; i++) fx.dust(b.x + (Math.random() - 0.5) * 4, b.z + (Math.random() - 0.5) * 4); } b.wasUp = b.st; }
       if (b.def.popup) { const w = b.prog < 1 ? 1 : (b.st ?? 10) / 10; b.up = b.up === undefined ? w : b.up + Math.max(-dt * 1.4, Math.min(dt * 1.6, w - b.up)); }
       const p = b.prog < 1 ? 0.12 + 0.88 * b.prog : 1; draw(b, p, 0, 0); if (!b.vis) continue;
@@ -139,7 +144,7 @@ export class BuildingsView {
   setGhost(faction, kind, spot) {
     this.ghost.visible = this.pad.visible = !!spot; if (!spot) return;
     const key = faction + kind; if (this.ghostKey !== key) { this.ghostKey = key; this.ghost.geometry = this.set(faction, kind)[1].body.geometry; }
-    const coast = BUILDINGS[kind].coast, y = coast ? WATER_Y + 1.15 : this.map.heightAt(spot.x, spot.z), c = spot.ok ? '#7dff7a' : '#ff5a48', s = BUILDINGS[kind].size * 2; this.ghost.position.set(spot.x, y, spot.z); this.ghost.rotation.y = coast ? seaDir(spot.x, spot.z) : 0; this.ghostMat.color.set(c); this.pad.material.color.set(c); this.pad.position.set(spot.x, y + 0.25, spot.z); this.pad.scale.set(s, 1, s);
+    const coast = BUILDINGS[kind].coast, y = coast ? WATER_Y + 1.15 : this.map.heightAt(spot.x, spot.z), c = spot.ok ? '#7dff7a' : '#ff5a48', s = defOf(faction, kind).size * 2; this.ghost.position.set(spot.x, y, spot.z); this.ghost.rotation.y = coast ? seaDir(spot.x, spot.z) : 0; this.ghostMat.color.set(c); this.pad.material.color.set(c); this.pad.position.set(spot.x, y + 0.25, spot.z); this.pad.scale.set(s, 1, s);
   }
   setFlag(p) { this.flag.visible = !!p; if (p) this.flag.position.set(p.x, this.map.topAt(p.x, p.z), p.z); }
 }
