@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.15.0 (opravy u továrny a kasáren, budovy opravuje buldozer, přejíždění pěchoty, hranaté budovy Duny; na webu je zatím 0.14.0), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.15.0 (opravy u továrny a kasáren, budovy opravuje buldozer, přejíždění pěchoty, hranaté budovy Duny; nahrána na web 29. 12. 2026), větev `three-generals`.
 
 ```
 Etapa 5  [##################--]  89 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
@@ -380,6 +380,7 @@ Procenta: hotovo 92 z 103 úkolů, tedy 89 % (s přáními pro 0.15.0 přibylo 1
 - Verze 0.15.0: logika, síť, náhradní cesta, kvalita, vyvážení a skrytá karta v pořádku, všech 15 scénářů v oknech prošlo. Po třech souběžně jich 7 vypršelo na čas nebo selhalo při zátěži počítače přes 80, po jednom nebo po dvou prošly (`sberac` čekal starý text tlačítka, opraveno ve zkoušce). Víc než dva scénáře najednou nepouštět.
 - Plynulost 29. 12. večer: 0.14.0 i 0.15.0 shodně 33 až 39 snímků/s se 198 jednotkami (dřív téhož dne 60), příčina je mimo hru nebo neznámá, nová verze nezpomalila. Zkouška `posun.mjs` teď neprojde na obou verzích stejně: při prvním posunu mapy se obraz jednou krátce zadrhne (50 až 67 ms), druhý posun je plynulý.
 - Verze 0.15.0, bitvy počítačů: všech 9 skončilo (8 až 35 minut), Dynastie : Duna 2:1, Unie : Dynastie 1:2, Unie : Duna 0:3. Unie v rukou počítače zůstává nejslabší. Mezi lidmi vyvážení změřené není.
+- Verze 0.15.0 na webu: všech 91 souborů souhlasí, scénáře jeden, dva, tri, opravy a novinky prošly napoprvé přímo z webu.
 - Smršť raket (4 104) nechá nepoškozené velitelství (4 150) těsně stát.
 
 ## Testy
