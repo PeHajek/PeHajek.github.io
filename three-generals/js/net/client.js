@@ -61,7 +61,7 @@ export class GameClient {
       case 'room': this.room = m.room; this.state = m.state; this.problem = m.problem; if (m.state === 'lobby') this.world = null; this.on.room?.(m); break;
       case 'battle':
         this.players = m.players; this.state = 'play';
-        this.world = new ClientWorld(this.link.local ? 70 : 150); this.on.battle?.(m); break;
+        this.world = new ClientWorld(this.link.local ? 70 : this.link.relay ? 260 : 150); this.on.battle?.(m); break;
       case 'snap': this.world?.apply(m, performance.now()); break;
       case 'status': this.status = m; if (this.world) this.world.paused = m.paused; this.on.status?.(m); break;
       case 'pong': this.rtt = this.rtt ? this.rtt * 0.6 + (performance.now() - m.t) * 0.4 : performance.now() - m.t; this.on.pong?.(); break;

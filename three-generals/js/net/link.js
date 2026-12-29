@@ -1,5 +1,6 @@
 // Spojení. Hostitel i klient znají jen rozhraní: send(obj), onmessage, onclose, close().
-import { ROOM_PREFIX, CODE_CHARS, CODE_LEN, peerOptions } from './config.js';
+import { ROOM_PREFIX, CODE_CHARS, CODE_LEN, DIRECT_WAIT, peerOptions, relayUrls } from './config.js';
+import { relayPair, newSecret, validSecret } from './relay.js';
 
 // Místní spojení uvnitř jednoho okna (hra jednoho hráče a hostitel sám).
 export function localPair() {
@@ -54,7 +55,7 @@ export function openRoom(onLink, want = '') {
       const code = want && tries < 3 ? want : randomCode(); let ready = false;
       peer = new window.Peer(ROOM_PREFIX + code, peerOptions());
       peer.on('open', () => { if (!ready) { ready = true; resolve({ code, close: () => { closed = true; peer.destroy(); } }); } });
-      peer.on('connection', (c) => c.on('open', () => onLink(wrapPeer(c))));
+      peer.on('connection', (c) => { c.on('open', () => { c.met = true; onLink(wrapPeer(c)); }); offerRelay(c, onLink, () => closed); });
       // Seznamovací server může vypadnout; hotová spojení běží dál, jen se znovu přihlásíme.
       peer.on('disconnected', () => { if (!closed && ready) setTimeout(() => { if (!closed && !peer.destroyed) peer.reconnect(); }, 2000); });
       peer.on('error', (e) => {
@@ -68,20 +69,40 @@ export function openRoom(onLink, want = '') {
   });
 }
 
-// Připojení k místnosti podle kódu.
-export function joinRoom(code, timeout = 25000) {
+// Hostitel: když se hráč do chvíle nepřipojí přímo, počká na něj i na náhradní cestě.
+let waiting = 0;
+function offerRelay(c, onLink, closed) {
+  const s = c.metadata?.relay; if (!validSecret(s) || !relayUrls().length) return;
+  setTimeout(async () => {
+    if (c.met || closed() || waiting > 5) return; waiting++; let used = false;
+    try { const { link, ready } = await relayPair(s, true), t = setTimeout(() => { if (!used) link.close(); }, 30000); ready.then(() => { used = true; clearTimeout(t); if (!closed()) onLink(link); else link.close(); }); setTimeout(() => { waiting--; }, 30000); } catch { waiting--; }
+  }, c.metadata.now ? 0 : DIRECT_WAIT - 700);
+}
+
+// Připojení k místnosti podle kódu. Nejdřív přímo, po chvíli se přidá náhradní cesta a použije se ta, která se ozve první.
+let relayed = false; // minule přímé spojení nešlo, při návratu se na něj už nečeká
+export function joinRoom(code, timeout = 30000) {
   return new Promise((resolve, reject) => {
-    const peer = new window.Peer(peerOptions());
-    let done = false;
-    const fail = (w) => { if (!done) { done = true; clearTimeout(timer); peer.destroy(); reject(new Error(w)); } };
+    const peer = new window.Peer(peerOptions()), secret = newSecret(), can = relayUrls().length > 0;
+    let done = false, relay = null, started = false, timer2 = 0;
+    const settle = () => { done = true; clearTimeout(timer); clearTimeout(timer2); };
+    const fail = (w) => { if (done) return; settle(); relay?.close(); peer.destroy(); reject(new Error(w)); };
     const timer = setTimeout(() => fail('timeout'), timeout);
-    peer.on('error', (e) => fail(e.type === 'peer-unavailable' ? 'noroom' : NET_ERRORS.has(e.type) ? 'offline' : e.type));
+    const detour = async () => {
+      if (started || done) return; started = true;
+      try {
+        const { link, ready } = await relayPair(secret, false); if (done) return link.close(); relay = link; await ready;
+        if (done) return link.close(); settle(); relayed = true; resolve(link); setTimeout(() => peer.destroy(), 1000);
+      } catch { /* zbývá přímé spojení */ }
+    };
+    peer.on('error', (e) => { if (e.type === 'peer-unavailable') fail('noroom'); else if (!started) fail(NET_ERRORS.has(e.type) ? 'offline' : e.type); });
     peer.on('open', () => {
-      const c = peer.connect(ROOM_PREFIX + code, { reliable: true, serialization: 'raw' });
-      c.on('error', () => fail('timeout'));
+      const c = peer.connect(ROOM_PREFIX + code, { reliable: true, serialization: 'raw', metadata: can ? { relay: secret, now: relayed } : {} });
+      if (can) timer2 = setTimeout(detour, relayed ? 0 : DIRECT_WAIT);
+      c.on('error', () => { if (can) detour(); else fail('timeout'); });
       c.on('open', () => {
         if (done) return;
-        done = true; clearTimeout(timer);
+        settle(); relay?.close(); relayed = false;
         const link = wrapPeer(c), close = link.close;
         link.close = () => { close(); setTimeout(() => peer.destroy(), 120); };
         resolve(link);
@@ -92,7 +113,7 @@ export function joinRoom(code, timeout = 25000) {
 
 // Umělé zpoždění pro testování. lag = funkce vracející ms (celkem tam i zpět).
 export function withLag(link, lag) {
-  const out = { local: link.local, get open() { return link.open; }, buffered: link.buffered, onmessage: null, onclose: null };
+  const out = { local: link.local, relay: link.relay, get open() { return link.open; }, buffered: link.buffered, onmessage: null, onclose: null };
   const later = (fn) => {
     let free = 0; // zachovej pořadí zpráv, i když se zpoždění změní
     return (m) => {

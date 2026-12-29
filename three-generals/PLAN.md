@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.10.0 (zvláštní obranná stavba a jednotka se schopností pro každou frakci; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.10.1 (náhradní spojení pro hráče z různých sítí; na webu je zatím 0.10.0), větev `three-generals`.
 
 ```
 Etapa 5  [###############-----]  74 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
@@ -201,6 +201,7 @@ Procenta: hotovo 32 z 43 úkolů. Dva úkoly s hudbou se škrtly, čtyři z př�
 - **Posádka:** počítač nechává při útoku část jednotek doma. Bez ní bitvy končily po 6 minutách.
 - **Skryté okno:** čas hry odměřuje samostatné vlákno (`js/net/tick-worker.js`), které prohlížeč nezpomaluje.
 - **TURN server** pro hru přes přísné sítě se doplní do `TURN_SERVERS` v `js/net/config.js`.
+- **Náhradní cesta** (`js/net/relay.js`): když se hráč do 3,5 s nespojí přímo, jdou data přes veřejnou předávací službu. Jsou šifrovaná (AES-GCM) klíčem, který vznikne pro každé připojení a předá se přes seznamovací server, takže předávací služba obsah nepřečte. Ztracené balíčky se opakují. V bitvě je u odezvy napsáno „oklikou“. Pro zkoušky ji vynutí `?oklikou=1`.
 - **Seznámení hráčů** zajišťuje veřejný server PeerJS zdarma. Samotná hra pak běží přímo mezi počítači.
 - **Mapa** je čtyřnásobně souměrná, tedy férová. Impérium začíná v jednom rohu.
 - **Ovládání:** levé tlačítko vybírá i posílá jednotky a útočí, pravé jen ruší výběr. Na náhledové mapě levé posouvá pohled a pravé posílá jednotky. Mapa se posouvá i najetím myši na okraj okna, jde to vypnout. Na trackpadu posouvají dva prsty, pro myš je přepínač v Nastavení.
@@ -253,7 +254,9 @@ Procenta: hotovo 32 z 43 úkolů. Dva úkoly s hudbou se škrtly, čtyři z př�
 
 - Když hostitel zavře nebo obnoví stránku, musí hru znovu otevřít přes „Pokračovat v uložené bitvě“. Může chybět nejvýš posledních 30 sekund, pokud prohlížeč spadne.
 - Vyzkoušeno jen v Chromu na jednom Macu (M1), Safari a tři skutečné Macy zatím ne.
-- **Hráči z různých sítí se nespojí** (nahlášeno 29. 12. 2026). Nejspíš proto, že jejich sítě nepustí přímé spojení a hra nemá prostředníka (TURN server). Stejné chování jde navodit adresou `?prostrednik=1`. Bezplatní prostředníci bez registrace už neběží (vyzkoušeno). Čeká na bezplatný účet zadavatele, doporučený je ExpressTURN (podle jejich stránky 1000 GB měsíčně).
+- **Hráči z různých sítí se nespojili** (nahlášeno 29. 12. 2026, verze 0.10.0). Od 0.10.1 je náhradní cesta, vyzkoušená se zakázaným přímým spojením na jednom Macu přes skutečný internet. Na různých sítích to musí potvrdit hráči.
+- Náhradní cesta stojí na veřejných službách určených ke zkoušení (HiveMQ, v záloze EMQX). Nic nestojí a nechtějí účet, ale kdykoli mohou přestat fungovat. Trvalejší řešení je TURN server (bezplatný účet třeba u ExpressTURN) v `TURN_SERVERS`.
+- Scénář `more` jednou z 9 běhů nestihl dojet s lodí na místo (15 s), další 4 běhy prošly. Příčina není zjištěná.
 - Po nahrání nové verze na web může prohlížeč až 10 minut používat starou. Hra rozdílné verze pozná a odmítne je spojit.
 - Trhání při posunu mapy se na zkušebním počítači nepodařilo přímo zopakovat. Příčinou byla nejspíš malá rezerva grafické karty; jestli to pomohlo, musí potvrdit hráči.
 - Bitvy počítačů (verze 0.5.1, 26 bitev) trvají většinou 10–37 minut, cílem je 20–40. Nejkratší jsou u tří spojenců proti Impériu, 7–15 minut. Skutečné hraní lidí změřeno nebylo.
@@ -291,6 +294,8 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node vykon.mjs` | plynulost s 200 jednotkami |
 | `node okna.mjs hlasky` | mluvené hlášky, jejich hlasitost a zvuky všech zbraní (mluví velmi potichu nahlas) |
 | `node okna.mjs chat` | chat v místnosti i v bitvě ve 3 oknech |
+| `node okna.mjs oklikou` | hra tří hráčů bez přímého spojení, i při ztrátách a výpadku předávací služby |
+| `node oklika.mjs` a `verejna 60` | samotná náhradní cesta, místně a přes skutečné veřejné služby |
 | `node okna.mjs zvlastni` | zvláštní stavby a schopnosti (klávesy K a J) ve 2 oknech |
 | `node okna.mjs more` | přístav, lodě, ostřelování z moře a ponorky ve 2 oknech |
 | `node okna.mjs sberac` | ovládání levým tlačítkem, posun u okraje, stavění sběračem |

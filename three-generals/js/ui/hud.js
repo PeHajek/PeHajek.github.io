@@ -43,7 +43,7 @@ export class Hud {
       const n = count[slot] || 0, out = w.out.has(slot) || (!w.fog && !n && !base[slot]); a.n.textContent = a.p.team === this.me.team || !w.fog ? n : ''; a.e.classList.toggle('out', out); /* sílu soupeře mlha skrývá */ const ctl = c.status.control[slot], ping = app.pings?.[slot];
       a.sub.textContent = out ? 'poražen' : ctl === 'wait' ? 'výpadek' : a.p.type === 'human' && ctl === 'ai' ? 'velí počítač' : Number.isInteger(ctl) ? 'velí spojenec' : (a.p.slot === 3 ? 'počítač' : 'tým ' + a.p.team) + (ping ? ` · ${ping} ms` : '');
     }
-    const s = Math.max(0, Math.floor((w.renderT || 0) / 1000)); this.clock.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); this.ping.textContent = 'Odezva ' + Math.round(c.rtt) + ' ms'; this.pauseB.textContent = c.status.by ? 'Pokračovat (P)' : 'Pauza (P)';
+    const s = Math.max(0, Math.floor((w.renderT || 0) / 1000)); this.clock.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); this.ping.textContent = 'Odezva ' + Math.round(c.rtt) + ' ms' + (c.link?.relay ? ' (oklikou)' : ''); this.pauseB.textContent = c.status.by ? 'Pokračovat (P)' : 'Pauza (P)';
     this.watch(w); this.drawSupers(w); if (now - (this.hold || 0) > 500) { this.drawEco(w); this.drawSel(w); } // během stisku se tlačítka nepřekreslují, jinak by se klik ztratil
     const i = app.input; let t = '', big = false;
     if (c.status.by) { t = 'Pauza – ' + c.status.by + ' (P = pokračovat)'; big = true; } else if (i.placing) t = i.spot && !i.spot.ok ? i.spotWhy : `${this.bname(i.placing)}: klikni na místo stavby, přijede sběrač (Esc zruší)`;

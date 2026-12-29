@@ -1,18 +1,18 @@
 // Automatické testy v prohlížeči Chrome: 1, 2 a 3 okna.
 //   node okna.mjs            všechny scénáře souběžně, místní seznamovací server
-//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri | zakladna | ulozeni | mlha | velitel | sberac | more | hlasky | chat | zvlastni)
+//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri | zakladna | ulozeni | mlha | velitel | sberac | more | hlasky | chat | zvlastni | oklikou)
 //   node okna.mjs dva verejny   přes skutečný internetový server PeerJS
 import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { mkdirSync } from 'node:fs'; import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core'; import { PeerServer } from 'peer'; import { serve } from './server.mjs';
 
 const me = fileURLToPath(import.meta.url), OUT = fileURLToPath(new URL('./vystup/', import.meta.url)); mkdirSync(OUT, { recursive: true });
-const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103, zakladna: 9104, ulozeni: 9105, mlha: 9106, velitel: 9107, sberac: 9108, more: 9109, hlasky: 9110, chat: 9111, zvlastni: 9112 };
+const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103, zakladna: 9104, ulozeni: 9105, mlha: 9106, velitel: 9107, sberac: 9108, more: 9109, hlasky: 9110, chat: 9111, zvlastni: 9112, oklikou: 9113 };
 if (!which) { const codes = await Promise.all(Object.keys(PORTS).map((k) => new Promise((r) => fork(me, [k]).on('exit', r)))); process.exit(codes.some(Boolean) ? 1 : 0); }
 
 const pub = net === 'verejny', web = await serve(), base = `http://localhost:${web.address().port}/three-generals/`;
 if (!pub) await new Promise((r) => PeerServer({ port: PORTS[which], host: '127.0.0.1', path: '/' }, r));
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
-const errors = [], url = (q = {}) => { const p = new URLSearchParams(['zakladna', 'ulozeni', 'mlha', 'velitel', 'sberac', 'more', 'hlasky', 'chat', 'zvlastni'].includes(which) ? q : { tanky: 5, zaklad: 0, ...q }); // boj se zkouší bez základen
+const errors = [], url = (q = {}) => { const p = new URLSearchParams(['zakladna', 'ulozeni', 'mlha', 'velitel', 'sberac', 'more', 'hlasky', 'chat', 'zvlastni', 'oklikou'].includes(which) ? q : { tanky: 5, zaklad: 0, ...q }); // boj se zkouší bez základen
   if (!pub) p.set('signal', 'localhost:' + PORTS[which]); return base + '?' + p; };
 async function open(name, q, prep) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } }), p = await ctx.newPage(); await prep?.(p);
@@ -292,6 +292,19 @@ const S = {
       await W(`(w, x) => { const u = w.units.get(x[0]); u.x = x[1]; u.z = x[2]; }`, [s, B[0] + Math.sign(-B[0]) * 42, B[1] + Math.sign(-B[1]) * 42]); await a.waitForFunction((id) => tg.client.world.blds.get(id)?.st > 0, k, { timeout: 5000 }); await b.waitForTimeout(1200); await b.screenshot({ path: OUT + 'zvlastni-vysunuta.png' });
     });
     await step('po bitvě s novými věcmi je stav u obou stejný', async () => { await W(`(w) => { const u = w.spawn('specialista_unie', 0, ${A[0]} + ${sx} * 30, ${A[1]} + ${sz} * 30); u.order = { k: 'idle', hold: true }; }`); await a.waitForTimeout(600); await compare(a, b, 1); });
+  },
+  // Tři hráči, kterým sítě nepustí přímé spojení: data jdou přes předávací službu, která ztrácí 3 % zpráv
+  async oklikou() {
+    const q = { oklikou: 1 }; let relay = null; if (!pub) { const { serveRelay } = await import('./predavac.mjs'); relay = await serveRelay({ loss: 0.03, delay: 60 }); q.predavac = 'localhost:' + relay.port; }
+    let a, b, c, code; const join = async (p) => { await p.click('#pripojit'); await p.waitForSelector('.lobby', { timeout: 32000 }); };
+    await step('připojení oklikou, když přímo to nejde', async () => { a = await open('Petr', q); code = await createRoom(a, 3); b = await open('Filip', { ...q, room: code }); c = await open('Samuel', { ...q, room: code }); await join(b); await join(c); assert.deepEqual(await Promise.all([b, c].map((p) => p.evaluate(() => tg.client.link.relay))), [true, true]); });
+    await step('bitva tří hráčů, chat a shodný stav', async () => {
+      await a.click('[data-mode=ffa]'); await a.click('#start'); await Promise.all([a, b, c].map(playing)); await a.evaluate(() => tg.server.host.battle.bots.clear()); await b.keyboard.press('Enter'); await b.waitForSelector('#chat-text:focus'); await b.keyboard.type('Slyšíme se?'); await b.keyboard.press('Enter'); await c.waitForFunction(() => document.querySelector('#chat').textContent.includes('Slyšíme se?'), null, { timeout: 6000 });
+      await b.keyboard.press('q'); const n = await b.evaluate(() => tg.input.sel.size); assert.ok(n > 0); const before = await a.evaluate(() => tg.server.host.battle.world.list.filter((u) => u.owner === 1).map((u) => u.x)); const m = await centroid(b, 1), to = await at(b, m[0] * 0.9, m[1] * 0.9); await b.keyboard.press('m'); await b.mouse.click(...to); await a.waitForFunction((o) => tg.server.host.battle.world.list.filter((u) => u.owner === 1).some((u, i) => Math.abs(u.x - o[i]) > 2), before, { timeout: 12000 });
+      const s0 = await Promise.all([b, c].map((p) => p.evaluate(() => tg.client.world.snaps))); await a.waitForTimeout(8000); const s1 = await Promise.all([b, c].map((p) => p.evaluate(() => tg.client.world.snaps))); console.log('        snímků za sekundu ' + s1.map((v, i) => ((v - s0[i]) / 8).toFixed(1)).join(', ') + ', odezva ' + (await Promise.all([b, c].map((p) => p.evaluate(() => Math.round(tg.client.rtt))))).join(' a ') + ' ms'); assert.ok(s1.every((v, i) => v - s0[i] > 60)); assert.match(await b.textContent('#odezva'), /oklikou/); await a.evaluate(() => { tg.server.host.userPause = 'test'; tg.server.host.sendStatus(); }); await a.waitForTimeout(2500); await compare(a, b, 1); await compare(a, c, 2); await b.screenshot({ path: OUT + 'oklikou.png' });
+    });
+    if (relay) await step('výpadek předávací služby: hráči se vrátí do hry', async () => { relay.cut(); await b.waitForTimeout(3000); const s = await b.evaluate(() => tg.client.world.snaps); await b.waitForFunction((s) => tg.playing && !tg.locked && tg.client.world.snaps > s + 10, s, { timeout: 40000 }); assert.equal(await b.evaluate(() => tg.client.slot), 1); });
+    await step('hostitel zavře hru a ostatní se to dozví', async () => { await a.evaluate(() => tg.leave()); await Promise.all([b, c].map((p) => p.waitForFunction(() => !tg.playing && !tg.client, null, { timeout: 12000 }))); });
   },
 };
 await S[which](); await step('bez chyb v konzoli', async () => assert.deepEqual(errors.filter((e) => !/Failed to load resource|Could not connect to peer/.test(e)), []));
