@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.10.0 (zvláštní obranná stavba a jednotka se schopností pro každou frakci; na webu je zatím 0.9.0), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.10.0 (zvláštní obranná stavba a jednotka se schopností pro každou frakci; nahrána na web 29. 12. 2026), větev `three-generals`.
 
 ```
 Etapa 5  [###############-----]  74 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
