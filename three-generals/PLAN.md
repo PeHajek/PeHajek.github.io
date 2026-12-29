@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.8.0 (chat mezi hráči a nové ponorky pod hladinou; na webu je zatím 0.7.0), větev `three-generals`.
+Aktualizováno 29. 12. 2026, verze hry 0.8.0 (chat mezi hráči a nové ponorky pod hladinou; nahrána na web 29. 12. 2026), větev `three-generals`.
 
 ```
 Etapa 5  [##############------]  72 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
