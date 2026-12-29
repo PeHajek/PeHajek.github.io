@@ -23,7 +23,7 @@ const cleanCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z]/g, '').sl
 const ERRORS = {
   noroom: ['Místnost neexistuje', 'Zkontroluj kód. Místnost funguje, jen dokud ji má hostitel otevřenou.'],
   offline: ['Není spojení k internetu', 'Pro hru ve více lidech je potřeba internet, aby se počítače našly. Hra jednoho hráče funguje i bez něj.'],
-  timeout: ['Spojení se nepodařilo', 'Počítače se nenašly. Zkuste být všichni na stejné wifi a zkontrolujte, že wifi není síť pro hosty.'],
+  timeout: ['Spojení se nepodařilo', 'Vaše sítě nejspíš nepustily přímé spojení mezi počítači. Na stejné wifi (ne pro hosty) by to jít mělo. Jinak zkuste, ať místnost založí někdo jiný, nebo jinou síť.'],
   version: ['Rozdílná verze hry', 'Hostitel má jinou verzi hry. Obnovte stránku u všech (Cmd + R). Pokud to nepomůže, počkejte 10 minut a zkuste to znovu.'],
   full: ['Místnost je plná', 'Všechna místa jsou obsazená.'], running: ['Bitva už běží', 'V této bitvě není volné místo.'],
   format: ['Uloženou hru nejde načíst', 'Hra je ze starší verze s jinou mapou, nebo je soubor poškozený.'],

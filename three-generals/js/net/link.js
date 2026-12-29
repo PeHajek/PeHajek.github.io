@@ -69,7 +69,7 @@ export function openRoom(onLink, want = '') {
 }
 
 // Připojení k místnosti podle kódu.
-export function joinRoom(code, timeout = 15000) {
+export function joinRoom(code, timeout = 25000) {
   return new Promise((resolve, reject) => {
     const peer = new window.Peer(peerOptions());
     let done = false;

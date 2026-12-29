@@ -200,7 +200,7 @@ Procenta: hotovo 32 z 43 úkolů. Dva úkoly s hudbou se škrtly, čtyři z př�
 - **Impérium** má na střední obtížnost trochu slabší příjem než jeden hráč (0,95) a proti spojeným hráčům sílí (1,4 a 2,3). Řídí se velikostí největšího týmu, protože v Příměří soupeři nespolupracují (1,1). Koho napadne, si losuje. Proti dvěma a třem má od začátku i výrobu a víc věží, jinak ho společný první útok smetl za 6 minut.
 - **Posádka:** počítač nechává při útoku část jednotek doma. Bez ní bitvy končily po 6 minutách.
 - **Skryté okno:** čas hry odměřuje samostatné vlákno (`js/net/tick-worker.js`), které prohlížeč nezpomaluje.
-- **TURN server** pro hru přes přísné sítě se doplní do `ICE_SERVERS` v `js/net/config.js`.
+- **TURN server** pro hru přes přísné sítě se doplní do `TURN_SERVERS` v `js/net/config.js`.
 - **Seznámení hráčů** zajišťuje veřejný server PeerJS zdarma. Samotná hra pak běží přímo mezi počítači.
 - **Mapa** je čtyřnásobně souměrná, tedy férová. Impérium začíná v jednom rohu.
 - **Ovládání:** levé tlačítko vybírá i posílá jednotky a útočí, pravé jen ruší výběr. Na náhledové mapě levé posouvá pohled a pravé posílá jednotky. Mapa se posouvá i najetím myši na okraj okna, jde to vypnout. Na trackpadu posouvají dva prsty, pro myš je přepínač v Nastavení.
@@ -253,7 +253,7 @@ Procenta: hotovo 32 z 43 úkolů. Dva úkoly s hudbou se škrtly, čtyři z př�
 
 - Když hostitel zavře nebo obnoví stránku, musí hru znovu otevřít přes „Pokračovat v uložené bitvě“. Může chybět nejvýš posledních 30 sekund, pokud prohlížeč spadne.
 - Vyzkoušeno jen v Chromu na jednom Macu (M1), Safari a tři skutečné Macy zatím ne.
-- Bez TURN serveru se počítače v některých sítích (hotel, škola, wifi pro hosty) nemusí spojit.
+- **Hráči z různých sítí se nespojí** (nahlášeno 29. 12. 2026). Nejspíš proto, že jejich sítě nepustí přímé spojení a hra nemá prostředníka (TURN server). Stejné chování jde navodit adresou `?prostrednik=1`. Bezplatní prostředníci bez registrace už neběží (vyzkoušeno). Čeká na bezplatný účet zadavatele, doporučený je ExpressTURN (podle jejich stránky 1000 GB měsíčně).
 - Po nahrání nové verze na web může prohlížeč až 10 minut používat starou. Hra rozdílné verze pozná a odmítne je spojit.
 - Trhání při posunu mapy se na zkušebním počítači nepodařilo přímo zopakovat. Příčinou byla nejspíš malá rezerva grafické karty; jestli to pomohlo, musí potvrdit hráči.
 - Bitvy počítačů (verze 0.5.1, 26 bitev) trvají většinou 10–37 minut, cílem je 20–40. Nejkratší jsou u tří spojenců proti Impériu, 7–15 minut. Skutečné hraní lidí změřeno nebylo.
