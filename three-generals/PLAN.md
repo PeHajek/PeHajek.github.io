@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 30. 12. 2026, verze hry 0.16.0 (čtyři hráči, mapa OG, výběr startovních míst; na webu je zatím 0.15.1), větev `three-generals`.
+Aktualizováno 30. 12. 2026, verze hry 0.16.0 (čtyři hráči, mapa OG, výběr startovních míst; odeslaná na web 30. 12. 2026 se svolením), větev `three-generals`.
 
 ```
 Etapa 5  [###################-]  94 %   (zbývají slabší Mac a závěrečné zkoušky, výuka je odložená)
