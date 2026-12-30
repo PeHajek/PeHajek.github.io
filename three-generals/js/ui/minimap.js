@@ -1,13 +1,23 @@
 // Náhledová mapa: kliknutí posune pohled. Pravé tlačítko sem pošle vybrané jednotky, protože levé je tu na posun.
 import { el } from './dom.js';
 import { FOG_N } from '../sim/fog.js';
-import { HALF, WATER_Y, N, CELL } from '../sim/map.js';
+import { HALF, WATER_Y, CELL } from '../sim/map.js';
 
 const S = 212;
+// Obrázek mapy shora: jeden bod = jedno políčko. Používá ho i výběr mapy v místnosti.
+export function paintMap(map) {
+  const { N, HALF, EXT, VN, grass, deck } = map, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const x = (i + 0.5) * CELL - HALF, z = (j + 0.5) * CELL - HALF, h = map.heightAt(x, z), c0 = j * N + i, k = c0 * 4, wet = h < WATER_Y, light = (map.heightAt(x + 2, z + 2) - h) * 14, G = grass ? grass[Math.round((z + EXT) / CELL) * VN + Math.round((x + EXT) / CELL)] : 1;
+    const col = deck?.[c0] === 2 ? [176, 172, 162] : wet ? [30 + Math.max(0, 5 + h) * 4, 78 + Math.max(0, 5 + h) * 8, 98 + Math.max(0, 5 + h) * 8] : map.high[c0] ? [96, 91, 84] : [112 + (1 - G) * 44, 106 + (1 - G) * 24, 66 + (1 - G) * 26];
+    for (let q = 0; q < 3; q++) im.data[k + q] = Math.max(0, Math.min(255, col[q] + (wet || deck?.[c0] === 2 ? 0 : Math.min(24, h * 2) - light))); im.data[k + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); return c;
+}
 export class Minimap {
   constructor(app) {
     this.app = app; this.flashes = []; this.next = 0;
-    const c = (this.canvas = el('canvas', { width: S * 2, height: S * 2, id: 'minimapa' })); this.g = c.getContext('2d'); this.bg = this.paint(app.view.map);
+    const c = (this.canvas = el('canvas', { width: S * 2, height: S * 2, id: 'minimapa' })); this.g = c.getContext('2d'); this.bg = paintMap(app.view.map);
     this.root = el('div.mini', {}, c);
     this.dark = document.createElement('canvas'); this.dark.width = this.dark.height = FOG_N; this.darkV = -1;
     const at = (e) => { const r = c.getBoundingClientRect(), f = (v, a, w) => Math.max(-HALF + 1, Math.min(HALF - 1, ((v - a) / w) * HALF * 2 - HALF)); return { x: f(e.clientX, r.left, r.width), z: f(e.clientY, r.top, r.height) }; };
@@ -20,14 +30,6 @@ export class Minimap {
     });
     c.addEventListener('pointermove', (e) => { if (this.drag) { const p = at(e); app.view.look(p.x, p.z); } });
     for (const t of ['pointerup', 'pointercancel']) c.addEventListener(t, () => { this.drag = false; });
-  }
-  paint(map) {
-    const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), im = g.createImageData(N, N);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const x = (i + 0.5) * CELL - HALF, z = (j + 0.5) * CELL - HALF, h = map.heightAt(x, z), k = (j * N + i) * 4, light = (map.heightAt(x + 2, z + 2) - h) * 14;
-      const col = h < WATER_Y ? [30 + Math.max(0, 5 + h) * 4, 78 + Math.max(0, 5 + h) * 8, 98 + Math.max(0, 5 + h) * 8] : map.high[j * N + i] ? [96, 91, 84] : [112, 106, 66]; for (let q = 0; q < 3; q++) im.data[k + q] = Math.max(0, Math.min(255, col[q] - (h < WATER_Y ? 0 : light) + (h < WATER_Y ? 0 : Math.min(24, h * 2)))); im.data[k + 3] = 255;
-    }
-    g.putImageData(im, 0, 0); return c;
   }
   drawFog(f, K) {
     if (!f) return;

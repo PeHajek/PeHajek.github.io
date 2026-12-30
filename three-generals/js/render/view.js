@@ -7,6 +7,7 @@ import { UnitsView } from './units.js';
 import { Effects } from './effects.js';
 import { Fields } from './fields.js';
 import { BuildingsView } from './buildings.js';
+import { buildBridges } from './bridge.js';
 import { BUILDINGS, BUILDING_KEYS, UNITS, ALTITUDE, buildable, upgradeOf } from '../sim/data.js';
 import { WEAPONS, BLASTS, POWER_KEYS, unpackWreck } from '../net/snapshot.js';
 import { cellAt } from '../sim/fog.js';
@@ -46,9 +47,14 @@ export class View {
   }
   setMap(id) {
     if (this.mapId === id) return; this.mapId = id; this.map = createMap(id);
-    if (this.world) this.scene.remove(this.world);
-    this.world = new THREE.Group(); this.scene.add(this.world); this.land = buildTerrain(this.map); this.world.add(this.land);
-    this.units = new UnitsView(this.world, this.map, this.over); this.base = new BuildingsView(this.world, this.map, this.units); this.units.deck = (x, z) => this.base.deck(x, z); this.wells = new WellsView(this.world, this.map, this.units); this.fx = new Effects(this.world, this.map.topAt, (x, z) => this.map.heightAt(x, z) < WATER_Y - 0.1); this.fields = new Fields(this.world, this.fx, this.map.topAt); if (this.ray) this.applyStep();
+    // Krajina, naleziště, vrty a mosty se postaví znovu a staré se uvolní; jednotky, budovy a efekty zůstávají.
+    if (this.place) { this.scene.remove(this.place); this.place.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); o.dispose?.(); }); }
+    const map = this.map, g = (this.place = new THREE.Group()), wet = (x, z) => map.heightAt(x, z) < WATER_Y - 0.1; this.scene.add(g); this.land = buildTerrain(map); g.add(this.land); buildBridges(g, map);
+    if (!this.world) {
+      this.world = new THREE.Group(); this.scene.add(this.world); this.units = new UnitsView(this.world, map, this.over); this.base = new BuildingsView(this.world, map, this.units);
+      this.units.deck = (x, z) => this.base.deck(x, z); this.fx = new Effects(this.world, map.topAt, wet); this.fields = new Fields(this.world, this.fx, map.topAt);
+    }
+    this.units.map = this.base.map = map; this.fx.h = this.fields.h = map.topAt; this.fx.wet = wet; this.base.buildOre(g); this.wells = new WellsView(g, map, this.units); if (this.ray) this.applyStep();
   }
   resize() {
     const w = innerWidth, h = innerHeight; this.size = { w, h };
@@ -78,7 +84,7 @@ export class View {
 
   // ---- Převody mezi obrazovkou a mapou ----
   screen(x, y, z) { const v = this.tmp.set(x, y, z).project(this.camera); return { x: (v.x + 1) / 2 * this.size.w, y: (1 - v.y) / 2 * this.size.h, ok: v.z < 1 }; }
-  unitScreen(u) { return this.screen(u.x, u.def.air ? u.view?.y ?? this.units.flightY(u) : u.def.sub && u.view?.y ? u.view.y + 0.9 : this.map.topAt(u.x, u.z) + 1.1, u.z); }
+  unitScreen(u) { return this.screen(u.x, u.def.air ? u.view?.y ?? this.units.flightY(u) : u.def.sub && u.view?.y ? u.view.y + 0.9 : (u.def.sea ? WATER_Y : this.map.topAt(u.x, u.z)) + 1.1, u.z); }
   ground(mx, my) {
     this.ray.setFromCamera({ x: (mx / this.size.w) * 2 - 1, y: 1 - (my / this.size.h) * 2 }, this.camera); const { origin: o, direction: d } = this.ray.ray;
     if (d.y > -0.02) return null;

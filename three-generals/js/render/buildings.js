@@ -52,7 +52,7 @@ export class BuildingsView {
     this.scene = scene; this.map = map; this.units = units; this.sets = {}; this.parts = {}; this.mat = fogged(teamMaterial('zed')); this.M = new THREE.Matrix4(); this.T = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.q2 = new THREE.Quaternion(); this.p = new THREE.Vector3(); this.s = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
     this.fr = new THREE.Frustum(); this.pm = new THREE.Matrix4(); this.sph = new THREE.Sphere(new THREE.Vector3(), 9); this.time = 0; this.falling = []; this.rubbleN = -1;
     this.ground = {}; // výška základů
-    this.buildOre(); this.buildRubble(); this.buildGhost();
+    this.buildRubble(); this.buildGhost();
   }
   inst(geo, mat, n, shadow = true) { const i = new THREE.InstancedMesh(geo, mat, n); i.count = 0; i.frustumCulled = false; i.castShadow = i.receiveShadow = shadow; this.scene.add(i); return i; }
   // Modely se skládají, až když jsou poprvé potřeba.
@@ -108,13 +108,13 @@ export class BuildingsView {
   }
 
   // ---- Naleziště krystalů ----
-  buildOre() {
+  buildOre(scene) {
     // Krystaly: šestiboké hranoly se špičkou, uvnitř slabě svítí
     const cg = (() => { const p = [], n = [], V = (r, y, i) => { const a = (i / 6) * 6.283; return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); }, t = (a, b, c) => { const m = new THREE.Vector3().crossVectors(b.clone().sub(a), c.clone().sub(a)).normalize(); for (const q of [a, b, c]) { p.push(q.x, q.y, q.z); n.push(m.x, m.y, m.z); } }; for (let i = 0; i < 6; i++) { const a = V(0.26, -0.5, i), b = V(0.26, -0.5, i + 1), c = V(0.36, 0.55, i), d = V(0.36, 0.55, i + 1), e = new THREE.Vector3(0.06, 1.15, 0.03); t(a, c, b); t(b, c, d); t(c, e, d); } const g0 = new THREE.BufferGeometry(); g0.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g0.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); return g0; })();
     const cm = new THREE.MeshStandardMaterial({ color: '#2fb4d8', roughness: 0.12, metalness: 0.2, envMapIntensity: 1.6, emissive: '#1590b8' }); cm.onBeforeCompile = (q) => { q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY=position.y;'); q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= smoothstep(-.4,1.1,vY)*.95+.06; diffuseColor.rgb*=mix(.35,1.1,smoothstep(-.4,.8,vY));'); };
     const g = new THREE.InstancedMesh(cg, fogged(cm), this.map.deposits.length * 26);
     const rock = new THREE.InstancedMesh(stoneGeo(3), fogged(new THREE.MeshStandardMaterial({ map: tex.skala, normalMap: tex.nSkala, roughness: 0.95, color: '#a8a4a0' })), this.map.deposits.length * 6);
-    g.castShadow = rock.castShadow = rock.receiveShadow = true; g.frustumCulled = rock.frustumCulled = false; this.ore = g; this.oreLeft = new Map(); this.scene.add(g, rock);
+    g.castShadow = rock.castShadow = rock.receiveShadow = true; g.frustumCulled = rock.frustumCulled = false; this.ore = g; this.oreLeft = new Map(); scene.add(g, rock);
     this.map.deposits.forEach((d, n) => { for (let i = 0; i < 6; i++) { const a = i * 1.05 + n, r = i ? 2 + (i % 2) * 0.7 : 0, x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r, s = i ? 0.75 : 1.25; rock.setMatrixAt(n * 6 + i, this.M.compose(this.p.set(x, this.map.heightAt(x, z) + 0.15, z), this.q.setFromAxisAngle(this.up, a * 3), this.s.set(s, s * 0.7, s))); } });
     for (const d of this.map.deposits) this.setOre(d, 100);
   }

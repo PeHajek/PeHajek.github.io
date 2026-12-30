@@ -78,7 +78,7 @@ export class UnitsView {
   flightY(u, ground = this.map.heightAt(u.x, u.z)) { const v = u.view, want = Math.max(0, ground) * 0.75 + ALTITUDE + (u.def.high || 0); if (!v) return want; v.fy = v.fy === undefined ? want : v.fy + (want - v.fy) * 0.05; return v.fy + Math.sin(this.time * 1.7 + u.id) * 0.25; }
   setPlayers(players) { this.sinking = []; this.colors = {}; for (const p of players) this.colors[p.slot] = new THREE.Color(p.color); warmModels([...new Set(players.map((p) => p.faction))].filter(Boolean).flatMap((f) => rolesOf(f).map((r) => typeOf(f, r))).filter((t) => !this.models[t])); }
   // Jak hluboko pluje ponorka: skrytá celá pod hladinou (kouká jen periskop), po výstřelu se zvedne tak, že vyčnívá vršek věže. U břehu výš, ať nedře o dno.
-  dive(u, hid) { return Math.min(1.5 + hid * 1.4, Math.max(0.9, WATER_Y - this.map.heightAt(u.x, u.z) - 1.05)); }
+  dive(u, hid) { return Math.min(1.5 + hid * 1.4, Math.max(0.9, WATER_Y - this.map.groundAt(u.x, u.z) - 1.05)); }
   // Loď se houpe na vlnách a v zatáčce se naklání, ponorka se noří.
   float(u, dt) {
     const v = u.view, t = this.time, a = u.id * 1.7, big = u.def.radius > 3 ? 0.5 : 1, turn = dt > 0 && v.lh !== undefined ? Math.atan2(Math.sin(u.h - v.lh), Math.cos(u.h - v.lh)) / dt : 0; v.lh = u.h; v.lean = (v.lean || 0) + (Math.max(-1, Math.min(1, turn)) * 0.1 * big - (v.lean || 0)) * Math.min(1, dt * 2);
@@ -107,7 +107,7 @@ export class UnitsView {
     for (const t in this.models) for (const d of this.models[t].draw) d.n = d.k = 0;
     let rings = 0, bars = 0, subs = 0; const cp = camera.position;
     for (const u of units) {
-      const air = u.def.air, sea = u.def.sea, g = this.map.topAt(u.x, u.z), v = u.view || (u.view = { up: air || sea ? new THREE.Vector3(0, 1, 0) : this.normal(u.x, u.z, u.h, new THREE.Vector3()), kick: 0, m: new THREE.Vector3(), dust: 0, step: 0 });
+      const air = u.def.air, sea = u.def.sea, g = sea ? WATER_Y : this.map.topAt(u.x, u.z), v = u.view || (u.view = { up: air || sea ? new THREE.Vector3(0, 1, 0) : this.normal(u.x, u.z, u.h, new THREE.Vector3()), kick: 0, m: new THREE.Vector3(), dust: 0, step: 0 });
       // Vrtulník se vznáší a při letu se naklání, pěšák při chůzi poskakuje.
       let y = g; if (air) { y = this.flightY(u, g); const L = (v.land = Math.max(0, Math.min(1, (v.land ?? u.land) + (u.land ? dt : -dt) * 1.1))); if (L > 0) { const e = L * L * (3 - 2 * L), d = this.deck?.(u.x, u.z) ?? g; y += (d + this.model(u.type).belly * 0.8 - y) * e; v.fly = 1 - e; } else v.fly = 1; const k = u.def.glide ? -0.02 : Math.min(0.3, u.speed * 0.016); if (v.fly < 0.5) this.up.set(0, 1, 0); else if (u.def.glide) this.bank(u, v, k, dt); else this.up.set(Math.sin(u.h) * k, 1, Math.cos(u.h) * k).normalize(); } else if (sea) y = this.float(u, dt); else this.normal(u.x, u.z, u.h, this.up);
       if (u.def.walk) { v.step += dt * Math.min(12, u.speed * 2.4); if (u.speed > 0.6) { y += Math.abs(Math.sin(v.step)) * 0.22; const s = Math.sin(v.step) * 0.09; this.up.x = Math.cos(u.h) * s; this.up.z = -Math.sin(u.h) * s; this.up.y = 1; this.up.normalize(); } else this.up.set(0, 1, 0); }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { fogged, shared, SUBS } from './warfog.js';
 import { tex } from './textures.js';
-import { EXT, LAND, CELL, HALF, WATER_Y, noise, shore } from '../sim/map.js';
+import { EXT, LAND, CELL, HALF, WATER_Y, noise } from '../sim/map.js';
 
 const cut = (v) => Math.min(1, Math.max(0, v));
 // Udusaná zem kolem budov: malá mapa, kterou čte terén i tráva.
@@ -19,20 +19,24 @@ export function setWorn(list) {
 const dataTex = (data, n, format, type) => { const t = new THREE.DataTexture(data, n, n, format, type); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
 
 export function buildTerrain(map) {
-  const group = new THREE.Group(), { VN, heights } = map, NN = VN * VN;
-  const pos = new Float32Array(NN * 3), w = new Float32Array(NN * 4), idx = [], hTex = new Uint16Array(NN), wTex = new Uint8Array(NN * 4);
+  const group = new THREE.Group(), { VN, heights, grass, tops, shore } = map, NN = VN * VN;
+  const pos = new Float32Array(NN * 3), w = new Float32Array(NN * 4), hTex = new Uint16Array(NN), wTex = new Uint8Array(NN * 4), TL = 60, tiles = {};
   for (let j = 0; j < VN; j++) for (let i = 0; i < VN; i++) {
     const k = j * VN + i, x = i * CELL - EXT, z = j * CELL - EXT, h = heights[k]; pos.set([x, h, z], k * 3); hTex[k] = THREE.DataUtils.toHalfFloat(h);
     const hx = heights[k + (i < VN - 1 ? 1 : 0)] - heights[k - (i > 0 ? 1 : 0)], hz = heights[Math.min(VN - 1, j + 1) * VN + i] - heights[Math.max(0, j - 1) * VN + i];
     const slope = Math.hypot(hx, hz) / 4, a = noise(x * 0.05, z * 0.05, 31), b = noise(x * 0.17, z * 0.17, 32);
     let dirt = cut((a - 0.5) * 2.6) * 0.75 + cut((b - 0.66) * 2.2), beach = shore(x, z), sand = Math.max(cut((WATER_Y + 0.8 - h) / 0.5), cut((beach + 6.5 + b * 4) / 2.2)), rock = cut((slope - 0.3) * 3.4 + (h > 7 ? (h - 7) / 12 : 0));
     for (const s of map.starts) { const d = Math.hypot(x - s.x, z - s.z); if (d < 27) dirt = Math.max(dirt, 0.62 * cut((27 - d) / 8)); }
-    for (const s of [...map.deposits, ...map.wells]) { const d = Math.hypot(x - s.x, z - s.z); if (d < 11) dirt = Math.max(dirt, cut((11 - d) / 4)); }
+    for (const s of [...map.deposits, ...map.wells]) { const d = Math.hypot(x - s.x, z - s.z); if (d < 11) dirt = Math.max(dirt, cut(((grass ? 8 : 11) - d) / 4)); }
+    if (grass) { // mapa OG: základny a okraje jsou písek, tráva jen kolem řeky a na ostrůvku
+      const G = grass[k]; dirt *= 0.25 + 0.75 * G; sand = Math.max(sand, 1 - G); rock = Math.max(rock, cut((h - 1.5 - tops[k] * 4.5) / 1.1));
+      for (const m of map.decks) { const q = Math.max(Math.abs(x - m.x) - m.w / 2 - 1, Math.abs(z - m.z) - m.l / 2 - 2); if (q < 3.5) { const v = cut(1 - q / 3.5 + (b - 0.5) * 0.9); dirt = Math.max(dirt, v); sand *= 1 - v; } }
+    }
     dirt = cut(dirt) * (1 - rock) * (1 - sand); sand *= 1 - rock * 0.8; const v = [Math.max(0, 1 - dirt - rock - sand), dirt, rock, sand]; w.set(v, k * 4); wTex.set(v.map((q) => Math.min(255, q * 255)), k * 4);
-    if (i < VN - 1 && j < VN - 1) idx.push(k, k + VN, k + 1, k + 1, k + VN, k + VN + 1);
+    if (i < VN - 1 && j < VN - 1) (tiles[((j / TL) | 0) * 99 + ((i / TL) | 0)] ||= []).push(k, k + VN, k + 1, k + 1, k + VN, k + VN + 1);
   }
-  ground.uH.value = dataTex(hTex, VN, THREE.RedFormat, THREE.HalfFloatType); ground.uW.value = dataTex(wTex, VN, THREE.RGBAFormat, THREE.UnsignedByteType); ground.uWorn.value ||= dataTex(wornData, WN, THREE.RedFormat, THREE.UnsignedByteType);
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aW', new THREE.BufferAttribute(w, 4)); g.setIndex(idx); g.computeVertexNormals();
+  ground.uH.value?.dispose(); ground.uW.value?.dispose(); ground.uH.value = dataTex(hTex, VN, THREE.RedFormat, THREE.HalfFloatType); ground.uW.value = dataTex(wTex, VN, THREE.RGBAFormat, THREE.UnsignedByteType); ground.uWorn.value ||= dataTex(wornData, WN, THREE.RedFormat, THREE.UnsignedByteType);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aW', new THREE.BufferAttribute(w, 4)); g.setIndex(Object.values(tiles).flat()); g.computeVertexNormals();
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, ground, shared); for (const [u, t] of [['tG', 'trava'], ['tH', 'hlina'], ['tS', 'skala'], ['tP', 'pisek'], ['tN1', 'nTH'], ['tN2', 'nSP']]) s.uniforms[u] = { value: tex[t] };
@@ -40,7 +44,7 @@ export function buildTerrain(map) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
       varying vec4 vW; varying vec3 vP, vG; uniform sampler2D tG,tH,tS,tP,tN1,tN2,uWorn; vec3 gN;`)
       .replace('#include <map_fragment>', `
-        vec2 q=vP.xz; vec4 mac=texture2D(uCl,q*.011), mic=texture2D(uCl,q*.055+.37); vec4 w=vW; float worn=texture2D(uWorn,q/${(HALF * 2).toFixed(1)}+.5).r; worn=smoothstep(.25,.75,worn+(mic.b-.5)*.5+(mic.g-.5)*.4)*(1.-w.z);
+        vec2 q=vP.xz; vec4 mac=texture2D(uCl,q*.011), mic=texture2D(uCl,q*.055+.37); vec4 w=vW; float worn=texture2D(uWorn,q/uMap.x+.5).r; worn=smoothstep(.25,.75,worn+(mic.b-.5)*.5+(mic.g-.5)*.4)*(1.-w.z);
         w=mix(w,vec4(0.,1.,0.,0.),worn); w+=vec4(0.,(mac.g-.5)*1.1*w.x,0.,0.); w.xy=max(w.xy,0.);
         vec3 an=pow(abs(vG),vec3(3.)); an/=an.x+an.y+an.z;
         // Povrchy, které tu nejsou, se vůbec nečtou (šetří grafickou kartu).
@@ -57,11 +61,15 @@ export function buildTerrain(map) {
         gN=normalize(vG+vec3(nA.x,0.,nA.y)*.55*hh.x+vec3(nB.z,0.,nB.w)*.8*hh.y+rn*1.1*hh.z+vec3(nD.z,0.,nD.w)*.6*hh.w);`)
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);');
   };
-  const land = new THREE.Mesh(g, fogged(m)); land.receiveShadow = true; land.renderOrder = 0.5; group.add(land);
+  // Po dlaždicích: kreslí se jen to, co je v záběru
+  fogged(m); for (const ix of Object.values(tiles)) {
+    const t = new THREE.BufferGeometry(); for (const a in g.attributes) t.setAttribute(a, g.attributes[a]); t.setIndex(ix); const box = new THREE.Box3(), v = new THREE.Vector3(); for (const q of ix) box.expandByPoint(v.fromBufferAttribute(g.attributes.position, q)); t.boundingBox = box; t.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const land = new THREE.Mesh(t, m); land.receiveShadow = true; land.renderOrder = 0.5; group.add(land);
+  }
   addWater(group); addDecor(group, map); group.grass = addGrass(group, map); return group;
 }
 
-const HUV = `vec2 huv(vec2 p){ return ((p+${EXT.toFixed(1)})/${CELL.toFixed(1)}+.5)/${((EXT * 2) / CELL + 1).toFixed(1)}; }`;
+const HUV = `vec2 huv(vec2 p){ return ((p+uMap.y)/${CELL.toFixed(1)}+.5)/uMap.z; }`;
 function addWater(group) {
   const m = new THREE.MeshStandardMaterial({ color: '#17616f', roughness: 0.08, metalness: 0, transparent: true, envMapIntensity: 1.2 });
   m.onBeforeCompile = (s) => {
@@ -87,8 +95,8 @@ function addGrass(group) {
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, ground, shared, { uC });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aO; varying vec3 vT; uniform vec3 uC; uniform sampler2D uH,uW,uWorn,uCl; uniform float uTime; ${HUV}`)
-      .replace('#include <begin_vertex>', `vec2 b=uC.xy+mod(aO.xy-uC.xy+${S / 2}.,${S}.)-${S / 2}.; vec2 hu=huv(b); float ww=texture2D(uW,hu).r, wo=texture2D(uWorn,b/${(HALF * 2).toFixed(1)}+.5).r; vec4 mac=texture2D(uCl,b*.011);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aO; varying vec3 vT; uniform vec3 uC; uniform sampler2D uH,uW,uWorn,uCl; uniform float uTime; uniform vec3 uMap; ${HUV}`)
+      .replace('#include <begin_vertex>', `vec2 b=uC.xy+mod(aO.xy-uC.xy+${S / 2}.,${S}.)-${S / 2}.; vec2 hu=huv(b); float ww=texture2D(uW,hu).r, wo=texture2D(uWorn,b/uMap.x+.5).r; vec4 mac=texture2D(uCl,b*.011);
         float sc=smoothstep(.35,.8,ww+(aO.z-.5)*.5-(mac.g-.5)*.6)*step(wo,.12)*(.65+aO.w*.75)*uC.z*smoothstep(${S / 2}.,${S / 2 - 12}.,max(abs(b.x-uC.x),abs(b.y-uC.y))); float an=aO.z*6.283; vec3 q=position*sc; q.xz=mat2(cos(an),sin(an),-sin(an),cos(an))*q.xz;
         float wi=sin(uTime*1.7+b.x*.35+b.y*.22)*.5+sin(uTime*3.1+b.x*.9)*.25; q.xz+=vec2(.75,.35)*wi*q.y*q.y*.7; vec3 transformed=vec3(b.x,texture2D(uH,hu).r-.03,b.y)+q; float tip=step(.05,position.y);
         vec3 gc=mix(vec3(.105,.15,.045),vec3(.27,.25,.09),smoothstep(.3,.72,mac.r)); vT=gc*mix(.75,1.75,tip); if(aO.w>.985) vT=mix(vT,aO.z>.5?vec3(.55,.42,.08):vec3(.42,.42,.36),tip);`);
@@ -136,9 +144,14 @@ function addDecor(group, map) {
     stone: { geo: [stoneGeo(1), stoneGeo(5), stoneGeo(12)], base: 0.85, rock: true }, pebble: { geo: [stoneGeo(4, 1)], base: 0.85, rock: true },
   };
   const spots = { pine: [], leaf: [], bush: [], stone: [], pebble: [] }; let n = 1; const rnd = () => noise(n++ * 7.31 + 0.5, n * 3.17 + 0.5, 77);
-  for (let i = 0; i < 7400; i++) {
-    const x = (rnd() * 2 - 1) * (LAND + 4), z = (rnd() * 2 - 1) * (LAND + 4), h = map.heightAt(x, z); if (h < WATER_Y + 0.7 || map.wells.some((o) => Math.hypot(x - o.x, z - o.z) < 5)) continue;
+  const { shore, grass, deck, VN } = map, lx = LAND.x + 4, lz = LAND.z + 4, count = Math.round(4 * lx * lz * 0.06878);
+  for (let i = 0; i < count; i++) {
+    const x = (rnd() * 2 - 1) * lx, z = (rnd() * 2 - 1) * lz, h = map.heightAt(x, z); if (h < WATER_Y + 0.7 || map.wells.some((o) => Math.hypot(x - o.x, z - o.z) < 5)) continue;
     const out = shore(x, z) > -9, cell = map.cellOf(x, z), solid = cell >= 0 && map.blocked[cell], wood = noise(x * 0.06, z * 0.06, 41), free = map.starts.every((s) => Math.hypot(x - s.x, z - s.z) > 28);
+    if (deck?.[cell]) continue;
+    if (grass && grass[Math.round((z + EXT) / CELL) * VN + Math.round((x + EXT) / CELL)] < 0.5) { // písek: kameny na skalách, občas suchý keř
+      if (solid && h > 1.5) { if (rnd() > 0.35) spots.stone.push([x, h, z, 1.3]); } else if (!solid && free && rnd() > 0.93) spots.bush.push([x, h, z, 0.75]); else if (!solid && rnd() > 0.9) spots.pebble.push([x, h, z, 0.24]); continue;
+    }
     if (out) { if (solid && rnd() > 0.6) spots.stone.push([x, h, z, 0.8]); else if (rnd() > 0.7) spots[rnd() > 0.5 ? 'bush' : 'pebble'].push([x, h, z, rnd() > 0.5 ? 0.7 : 0.25]); }
     else if (solid && h > 3.5 && rnd() > 0.45) spots.pine.push([x, h, z, 0.9]);
     else if (solid && rnd() > 0.45) spots.stone.push([x, h, z, 1.5]);

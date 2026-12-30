@@ -42,6 +42,7 @@ function land(x, z) {
   const ax = abs(x), az = abs(z); let h = 1.2 * wave(ax, az, 0.035, 7) + 0.45 * wave(ax, az, 0.11, 8);
   for (const p of starts) h *= smooth(16, 34, hypot(x - p.x, z - p.z));
   for (const p of DEPOSITS) h *= smooth(5, 15, hypot(x - p.x, z - p.z)); for (const p of WELLS) h *= smooth(5, 15, hypot(x - p.x, z - p.z));
+  for (const b of DECKS) h *= smooth(0, 8, max(abs(x - b.x) - b.w / 2 - 3, abs(z - b.z) - b.l / 2 - 4)); // rovný nájezd na most
   const wob = 11 * wave(ax, az, 0.04, 51) + 5 * wave(ax, az, 0.1, 56), rough = 3.4 * wave(ax, az, 0.13, 52) + 1.4 * wave(ax, az, 0.35, 58);
   const A = smin(116 - ax, az - front(ax), 16) + wob, B = smin(smin(ax - 140, ZB - az, 16), az - 32, 14) + wob * (az < 50 ? 0.45 : 1); // vzdálenost od okraje plošiny, kladná = nahoře
   let top = 0, rim = 0, ramp = 0;
@@ -76,6 +77,6 @@ function build() {
 }
 
 export const OG = {
-  name: 'OG', desc: 'Osm vyvýšených základen, řeka s ostrůvkem uprostřed a šest mostů, pod kterými proplují lodě. Pro 2 až 8 velitelů.',
+  name: 'OG', desc: 'Osm vyvýšených základen, řeka s ostrůvkem uprostřed a šest mostů, pod kterými proplují lodě. Dvakrát větší než Alfa.',
   half: HALF, ext: EXT, land: { x: LX, z: LZ }, starts, shore, build,
 };
