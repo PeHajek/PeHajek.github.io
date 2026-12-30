@@ -4,11 +4,11 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 30. 12. 2026, verze hry 0.15.1 (hranaté velitelství Duny a vyrovnaná Unie, nahrána na web 30. 12. 2026), větev `three-generals`.
+Aktualizováno 30. 12. 2026, verze hry 0.16.0 (čtyři hráči, mapa OG, výběr startovních míst; na webu je zatím 0.15.1), větev `three-generals`.
 
 ```
-Etapa 5  [##################--]  90 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
-Celá hra [###################-]  97 %
+Etapa 5  [###################-]  94 %   (zbývají slabší Mac a závěrečné zkoušky, výuka je odložená)
+Celá hra [####################]  98 %
 ```
 
 | Etapa | Váha | Stav |
@@ -17,7 +17,7 @@ Celá hra [###################-]  97 %
 | 2. Těžba, energie, stavění, výroba, náhledová mapa | 20 % | hotovo, na webu |
 | 3. Plný boj, mlha války, Impérium, ukládání | 25 % | hotovo, na webu, čeká na test hráčů |
 | 4. Rozdíly frakcí, zkušenosti, schopnosti, ničivé zbraně | 25 % | hotovo, na webu, čeká na test hráčů |
-| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | grafika, moře a zvuky hotové, čeká na test hráčů; mluvené hlášky vypnuté; další mapy nezačaté |
+| 5. Výuka, efekty, zvuky, hlášky, další mapy | 15 % | grafika, moře a zvuky hotové, čeká na test hráčů; mluvené hlášky vypnuté; druhá mapa hotová |
 
 ## Etapa 1: úkoly
 
@@ -244,8 +244,15 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 106. Strop 100 jednotek, který je vidět (přání hráčů)
 - [x] 107. Hranaté velitelství Duny s polygonální kopulí (přání hráčů)
 - [x] 108. Vyrovnání Unie (návrh schválil zadavatel)
+- [x] 109. Čtvrtý hráč v místnosti i v bitvě, režim Dva na dva (přání hráčů)
+- [x] 110. Tunel Duny: vozidlo zabere dvě místa z deseti, oprava zaklínění u vchodu (přání hráčů)
+- [x] 111. Mapa OG: vyvýšené základny, řeka, ostrůvek (návrh schválil zadavatel)
+- [x] 112. Mosty: nahoře vozidla, pod nimi lodě (přání hráčů)
+- [x] 113. Výběr mapy Alfa / OG s náhledem (přání hráčů)
+- [x] 114. Výběr startovního místa pro sebe, počítače i Impérium (přání hráčů)
+- [x] 115. Počítačoví hráči na mapě OG
 
-Procenta: hotovo 94 z 105 úkolů, tedy 90 % (pro 0.15.1 přibyly 2 úkoly). Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
+Procenta: hotovo 101 z 112 úkolů a zbývající práce je menší, proto 94 % (pro 0.16.0 přibylo 7 úkolů). Dva úkoly s hudbou se škrtly. Zbývá slabší Mac, závěrečné zkoušky a odložená výuka.
 
 ## Rozhodnutí
 
@@ -343,6 +350,13 @@ Procenta: hotovo 94 z 105 úkolů, tedy 90 % (pro 0.15.1 přibyly 2 úkoly). Dva
 - **Zvuky zbraní** (`js/ui/boom.js`) se spočítají po spuštění a mají víc podob, aby se neopakovaly. Každý má prásknutí, tělo a doznění, vzdálená střelba je tišší a tlumená.
 - **Peníze na začátku:** hostitel volí 5 000 (běžně), 10 000 nebo 20 000, stejně pro všechny. Impérium proti dvěma a třem spojeným hráčům dostane navíc pevnou částku 2 450 nebo 5 600 (kromě Bety).
 
+- **Čtyři hráči (0.16.0):** místnost má čtyři místa, Impérium je vlastník 4 a tým 5 (dřív 3 a 4). Hry uložené ve starších verzích se při otevření samy přečíslují. Kdo přijde do místnosti navíc, dostane volné místo a nabídnou se režimy pro víc hráčů.
+- **Dvě mapy (0.16.0):** `js/sim/map.js` drží rozměry té, na které se hraje (`createMap`), `mapalfa.js` a `mapog.js` popisují terén. Alfa je bod po bodu stejná jako dřív, v uložených hrách se jmenuje `jezero`. `peekMap` slouží jen k náhledu.
+- **Mapa OG:** podle návrhu schváleného 30. 12. 2026. Souš 520 × 484 m, 8 základen na plošinách asi 4,5 m vysokých se 3 nájezdy, 12 nalezišť, 10 vrtů, řeka a 6 mostů s vozovkou 28 m. Čtyři čtvrtiny jsou zrcadlově stejné. Návrh s obrázky leží mimo web v `CaC/navrh-mapy-OG`.
+- **Mosty:** pevnina a moře mají oddělené mřížky, takže po mostě jezdí vozidla a pod ním plují lodě. Na mostě ani těsně před ním se nestaví. Most se nedá zničit.
+- **Startovní místa:** hráč vybírá jen sobě, hostitel navíc počítačům a Impériu. Nevybraná místa rozdělí hra: soupeři daleko od sebe, spojenci vedle sebe. Na Alfě bez výběru platí původní rozdělení. Alfa má 4 místa, čtyři hráči a Impérium se vejdou jen na OG a hra to řekne.
+- **Tunel Duny:** 10 míst, voják zabere jedno a každé vozidlo dvě (deset vojáků nebo pět tanků).
+
 ## Známé chyby a omezení
 
 - Když hostitel zavře nebo obnoví stránku, musí hru znovu otevřít přes „Pokračovat v uložené bitvě“. Může chybět nejvýš posledních 30 sekund, pokud prohlížeč spadne.
@@ -363,7 +377,7 @@ Procenta: hotovo 94 z 105 úkolů, tedy 90 % (pro 0.15.1 přibyly 2 úkoly). Dva
 - Verze 0.11.0, bitvy počítačů po 15 minutách: na větší mapě častěji nejsou do 15 minut rozhodnuté. Tři spojenci proti Impériu na těžkou obtížnost vyhráli do 15 minut 1 z 5 bitev (s o málo starším nastavením počítače 3 z 5), ostatní rozhodnuté nebyly a Impérium žádnou nevyhrálo. Ve verzi 0.10.1 vyhráli spojenci 3 ze 3 za 5–8 minut. Mezi lidmi to změřené není.
 - Počítač Dynastie si Dvouhlavňový tank kupuje jen občas, protože je drahý.
 - Zprávy chatu procházejí počítačem hostitele, technicky zdatný hostitel by se k soukromým zprávám ostatních dostal. Hra mu je neukáže.
-- Výuka a další mapy chybí (zbytek etapy 5).
+- Výuka chybí (odložená na přání zadavatele).
 - Verze 0.12.0: plynulost v bitvě se 190 jednotkami i posun mapy vyšly stejně jako u 0.11.0 měřené ve stejnou chvíli (kolem 36 snímků/s, počítač byl zároveň vytížený jinými programy). První posun v rozjeté bitvě má u obou verzí asi 20 pomalejších snímků, než si hra ubere rozlišení.
 - Verze 0.12.0 na webu: scénáře jeden, dva, tri, mlha a novinky prošly napoprvé. Scénář `zakladna` jednou selhal u zrušení výroby, protože zkouška nepočítala s jednotkou dokončenou během kliknutí. Ve 40 pokusech zrušilo každé kliknutí právě jednu jednotku, zkouška je opravená.
 - Verze 0.12.0: vyvážení nových tanků, Karla a vylepšené obrany je změřené jen v bitvách počítačů, ne mezi lidmi.
@@ -389,17 +403,10 @@ Procenta: hotovo 94 z 105 úkolů, tedy 90 % (pro 0.15.1 přibyly 2 úkoly). Dva
 - Verze 0.15.1, vyvážení: v bitvách počítačů (176 na každou verzi) vyhrává Unie 54 % místo 40 % (s Dunou 48 %, s Dynastií 60 %). Mezi lidmi měřené není.
 - Verze 0.15.1: všechny zkoušky i 15 scénářů v oknech prošly, plynulost 60 snímků/s se 197 jednotkami. Pomalejších 35 snímků 29. 12. večer tedy způsobil vytížený počítač. Zkouška `more` občas klikla pod spodní panel, opraveno ve zkoušce.
 
-## Připravuje se: mapa OG a výběr míst (přání hráčů z 30. 12. 2026)
-
-Do hry se nic z toho nepřidává, dokud zadavatel návrh mapy neschválí.
-
-- Výběr mapy v menu: dnešní mapa se přejmenuje na „Alfa“, nová se jmenuje „OG“.
-- Mapa OG podle obrázku od zadavatele: souš 480 × 460 m (Alfa 320 × 320 m), moře po okrajích, 8 startovních míst, 12 nalezišť, 10 ropných vrtů (5 dvojic), řeka místo příkopu a ostrůvek uprostřed.
-- 6 mostů (zadání: aspoň 4), vozovka 28 m, aby projeli tři Overloadi vedle sebe, a lodě je podplují.
-- 2. návrh (30. 12. 2026, podle připomínek): krajní mosty posunuté ke středu (104 m od osy) ústí do společné nížiny, ne do základen. Základny leží na plošinách asi 4,5 m vysokých se skalnatým okrajem, na každou vedou 3 nájezdy (průjezd 16 m pro střed vozidla), jinudy se tam po zemi nedá dostat. Rohy s nalezištěm jsou společné.
-- 3. návrh (30. 12. 2026): základny jsou stejně velké (asi 12 000 m² na stavění), souš kvůli tomu narostla na 520 × 484 m, řeka se nikde nezúžila. Písek je na základnách, v rozích a na okrajích, tráva na ostrůvku a v nížině kolem mostů.
-- Před hrou si hráč vybere místo svého velitelství i místo Impéria a dalších počítačových hráčů.
-- Návrh i s rozměry leží mimo web ve složce `CaC/navrh-mapy-OG` (`podklad-pro-stavbu.py` má souřadnice a výpočet průjezdnosti).
+- Verze 0.16.0: logika, síť (21 zkoušek), náhradní cesta, kvalita, posun mapy i skrytá karta v pořádku, prošlo všech 17 scénářů v oknech (nové `ctyri` a `mapa`). Tři starší scénáře napoprvé selhaly, protože zkoušky počítaly se starým číslem Impéria a s jednotkou, která tam už nebyla; po opravě zkoušek prošly.
+- Verze 0.16.0, plynulost na M1: 60 snímků/s na mapě OG (203 jednotek) i Alfa (194 jednotek).
+- Verze 0.16.0, 9 bitev počítačů na OG na střední obtížnost: 7 skončilo za 13 až 29 minut, 2 nebyly do 25 až 30 minut rozhodnuté. Čtyři spojenci porazili Impérium ve všech 3 bitvách za 18 až 21 minut. Mezi lidmi vyvážení změřené není.
+- Na zkušebním Macu běžela VPN a přímé spojení dvou oken Chromu na ní nefungovalo ani mimo hru. Zkoušky proto používají falešný mikrofon, aby Chrome nabídl i ostatní sítě. Hráčům s VPN se hra nejspíš spojí jen náhradní cestou; ověřené to není.
 
 ## Testy
 
@@ -418,7 +425,9 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node skryte.mjs` | běh ve skryté kartě |
 | `node okna.mjs zakladna` | stavění, těžba a výroba ve 3 oknech |
 | `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
-| `node vykon.mjs` | plynulost s 200 jednotkami |
+| `node vykon.mjs` a `og` | plynulost s 200 jednotkami, na mapě Alfa nebo OG |
+| `node okna.mjs ctyri` | čtyři hráči ve 4 oknech: dva na dva, výběr míst, všichni proti Impériu |
+| `node okna.mjs mapa` | mapa OG: výběr v místnosti, tři Overloadi na mostě a loď pod ním, uložení, přepínání map |
 | `node okna.mjs novinky` | obtížnost Beta, nabídka u buldozeru, vylepšení věže, letiště, Karel, prázdný tank, kulomet Overloadu a zvuky všech zbraní |
 | `node okna.mjs chat` | chat v místnosti i v bitvě ve 3 oknech |
 | `node okna.mjs oklikou` | hra tří hráčů bez přímého spojení, i při ztrátách a výpadku předávací služby |
