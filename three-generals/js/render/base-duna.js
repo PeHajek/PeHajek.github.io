@@ -1,15 +1,13 @@
-// Budovy Duny: hranaté hliněné domy s cimbuřím, trámy a plachtami; kopuli má jen velitelství.
+// Budovy Duny: hranaté hliněné domy s cimbuřím, trámy a plachtami; kopuli, a to polygonální, má jen velitelství.
 import * as THREE from 'three';
 import { Builder, MODELS, detail, setDetail, F, level, antenna } from './models.js';
 import { apron } from './base-unie.js';
 import { TEAM, pad, round, tube, gun, drum, lampy, wheel, BLACK, IRON } from './shape.js';
-import { both, near, mid, rect, ngon, dome, vault, hoop, mat, prism, turn, slab, crate, barrel } from './parts.js';
+import { both, near, mid, rect, ngon, mat, prism, turn, slab, crate, barrel } from './parts.js';
 
 const M1 = '#c2a27a', M2 = '#b09266', SAND = '#b39a70', T = '#2f9c93', B = '#7a5426', K = '#2a2521', C = '#e0cda4', L = '#58e0d6';
 // Udusaný písek s oblými okraji
 const base = (b, w, d = w, seed = 0) => { const n = [22, 12, 8][level()] ?? 8, P = Array.from({ length: n }, (_, i) => { const a = (i / n) * 6.2832, k = 1 / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))) ** 0.62, j = 1 + Math.sin(i * 2.7 + seed) * 0.03; return [Math.sin(a) * (w / 2) * k * j * 0.94, Math.cos(a) * (d / 2) * k * j * 0.94]; }); prism(b, P, [[-1.4, -0.3], [0.02, 0], [0.16, 0.35]], SAND, { crease: 70 }); };
-// Hliněný dům se zaoblenými rohy a trámy ve zdi
-const hut = (b, w, d, h, x, z, { r = 0.7, y = 0.05, c = M1, beams = 1, ry = 0 } = {}) => { const M = mat(x, y, z, 0, ry); prism(b, round(rect(w, d), r), near() ? [[0, -0.12], [0.3, 0], [h * 0.8, 0.14], [h, 0.18], [h + 0.02, 0.4], [h - 0.18, 0.42, 0, M2]] : [[0, -0.1], [h, 0.18], [h - 0.12, 0.4, 0, M2]], c, { M, crease: 45, cap: M2 }); if (near() && beams) for (let i = 0; i < Math.floor(w / 0.7); i++) { const t = (i - (Math.floor(w / 0.7) - 1) / 2) * 0.62; tube(b, [[t, h * 0.78, -d / 2 - 0.12], [t, h * 0.78, d / 2 + 0.12]], 0.06, B, { M, seg: 6 }); } };
 // Hranatý hliněný dům: zkosené stěny, římsa, pruh v barvě hráče, cimbuří a trámy ve zdi
 const house = (b, w, d, h, x, z, { y = 0.05, c = M1, band = TEAM, beams = 1, teeth = 1, tap = 0.14, ry = 0 } = {}) => {
   const M = mat(x, y, z, 0, ry), P = round(rect(w, d), 0.07), W2 = w / 2 - tap - 0.17, D2 = d / 2 - tap - 0.17;
@@ -26,9 +24,14 @@ const prop = (b, x, z, h, ry = 0, w = 0.6) => { if (mid()) slab(b, [[-0.1, 0], [
 const gate = (b, w, h, x, z, { y = 0.05, ry = 0, lintel = TEAM } = {}) => { const M = mat(x, y, z, 0, ry), Q = (a, e, f, g, i, j, c) => pad(b, a, e, f, 0, 0, 0, c, { r: 0.04, e: 0.03, M: M.clone().multiply(mat(g, i, j)) }); Q(w, h, 0.3, 0, h / 2, 0, BLACK); both((s) => Q(0.26, h + 0.1, 0.46, s * (w / 2 + 0.1), h / 2, 0.04, B)); Q(w + 0.9, 0.34, 0.56, 0, h + 0.12, 0.06, lintel); };
 // Pytle s pískem do obdélníku; vpředu zůstává mezera
 const wall = (b, w, d, y, x = 0, z = 0, gap = 0) => { const C2 = '#a08a66'; if (!near()) { both((s) => { pad(b, w + 0.3, 0.46, 0.34, x, y + 0.1, z + (s * d) / 2, C2, { r: 0 }); pad(b, 0.34, 0.46, d, x + (s * w) / 2, y + 0.1, z, C2, { r: 0 }); }); return; } for (let j = 0; j < 2; j++) for (const [len, side] of [[w, 0], [d, 1]]) { const n = Math.round(len / 0.56); for (const s of [-1, 1]) for (let i = 0; i <= n; i++) { const t = ((i + (j ? 0.5 : 0)) / n - 0.5) * len; if (t > len / 2 + 0.05 || (!side && s > 0 && Math.abs(t) < gap / 2)) continue; pad(b, side ? 0.34 : 0.54, 0.26, side ? 0.54 : 0.34, x + (side ? (s * w) / 2 : t), y + j * 0.24, z + (side ? t : (s * d) / 2), (i + j) % 3 ? C2 : '#8a7350', { r: 0.11, e: 0.1 }); } } };
+// Polygonální kopule: rovné trojúhelníkové plošky mezi trámky; n = počet stran, stejný i z dálky
+const geodome = (b, r, h, x, y, z, c, c2, n = 8) => {
+  const A = [0, 0.52, 1.02], P = A.map((a, j) => Array.from({ length: n }, (_, i) => { const q = ((i + 0.5 + j / 2) / n) * 6.2832; return new THREE.Vector3(x + Math.sin(q) * r * Math.cos(a), y + h * Math.sin(a), z + Math.cos(q) * r * Math.cos(a)); })), top = new THREE.Vector3(x, y + h, z);
+  const tri = (p, q, o, col) => { const m = new THREE.Vector3().crossVectors(q.clone().sub(p), o.clone().sub(p)).normalize(), out = p.clone().add(q).add(o).divideScalar(3).sub(new THREE.Vector3(x, y, z)); if (m.dot(out) < 0) { m.negate(); [q, o] = [o, q]; } b.tri([p, q, o], [m, m, m], col); };
+  const rib = (p, q) => { if (near()) tube(b, [p.toArray(), q.toArray()], 0.075, B, { seg: 5 }); };
+  for (let i = 0; i < n; i++) { const k = (i + 1) % n; for (let j = 0; j < 2; j++) { const lo = P[j], up = P[j + 1]; tri(lo[i], lo[k], up[i], c); tri(up[i], up[k], lo[k], c2); rib(lo[i], up[i]); rib(lo[k], up[i]); rib(up[i], up[k]); } tri(P[2][i], P[2][k], top, i % 2 ? c2 : c); rib(P[2][i], top); }
+};
 const hole = (b, x, y, z, w, h, ry = 0) => { if (!mid()) return; const M = mat(x, y, z, 0, ry); pad(b, w + 0.24, h + 0.2, 0.12, 0, 0, 0, B, { r: 0.05, M }); pad(b, w, h, 0.18, 0, 0, 0, BLACK, { r: 0.05, M }); };
-// Oblouk vchodu: tmavá díra v hliněném lemu
-const arch = (b, w, h, z, x = 0, ry = 0) => { vault(b, w + 0.7, w * 0.42 + 0.35, 0.5, x, 0.1, z, T, { wall: h * 0.62, ry }); vault(b, w, w * 0.42, 0.56, x, 0.1, z, BLACK, { wall: h * 0.62, ry }); };
 // Plachta mezi čtyřmi kůly
 const awning = (b, w, d, h, x, z, ry = 0, c = TEAM) => { const M = mat(x, 0, z, 0, ry); prism(b, rect(w, d), [[h - 0.05, 0], [h + 0.02, 0]], c, { M, bottom: true, warp: (v) => { v.y += (Math.abs(v.x / w) * Math.abs(v.z / d)) * 1.2 - 0.12; } }); if (mid()) for (const s of [-1, 1]) for (const q of [-1, 1]) tube(b, [[(s * w) / 2, 0.05, (q * d) / 2], [(s * w) / 2, h + 0.3, (q * d) / 2]], 0.07, B, { M, seg: 5 }); };
 // Větrný válec: dvě vypuklé lopatky kolem svislého sloupu
@@ -47,12 +50,17 @@ export const DUNA = {
     house(b, 2.2, 2.0, 2.0, -3.6, 3.4, { teeth: 2 }); hole(b, -3.6, 0.75, 4.4, 0.7, 1.2); awning(b, 2.6, 2.2, 2.0, 3.6, 3.5); const pile = (x, z) => { for (let j = 0; j < 2; j++) for (let i = 0; i < 3 - j; i++) turn(b, [[0.18, -0.95], [0.22, -0.9], [0.22, 0.5], [0.14, 0.78, RD], [0, 0.95, RD]], x + (i - (2 - j) / 2) * 0.48, 0.36 + j * 0.4, z, W, { axis: 'z', seg: 10 }); }; pile(3.6, 3.5);
     if (mid()) { pile(3.9, -3.9); mill(b, -4.0, 1.6, -3.9, 0.42, 2.0, 1.8); b.moving([3, 0, 4.4, 6], () => b.box(0.5, 0.2, 0.18, 0, 0.5, 4.4, '#ff5a3c', F)); } if (near()) { crate(b, -2.0, 4.3, 0.6, B); barrel(b, 2.0, 4.4, T); barrel(b, -4.5, 1.6); for (const s of [-1, 1]) tube(b, [[s * 2.4, 1.0, -1.6], [s * 1.8, 1.8, -2.4], [s * 1.2, 2.2, -2.5]], 0.1, K); }
   },
-  // Velká kopule v kruhové zdi, menší kopule a dvě větrné věže
+  // Hranatá pevnost: zeď s cimbuřím, čtyři nárožní věže a osmihranná síň s polygonální kopulí
   velitelstvi(b) {
-    base(b, 11.6); turn(b, near() ? [[5.0, 0], [4.9, 0.6], [4.7, 1.6], [4.55, 1.75], [4.3, 1.75], [4.25, 1.4, M2], [3.4, 1.4, M2]] : [[5.0, 0], [4.7, 1.6], [4.3, 1.75], [3.4, 1.4, M2]], 0, 0.05, -0.2, M1, { seg: 34, crease: 40 }); turn(b, [[3.45, 1.3], [3.35, 2.5], [3.5, 2.6, T], [3.5, 2.85, T], [3.2, 2.9]], 0, 0, -0.4, M1, { seg: 32 }); dome(b, 3.2, 2.7, 0, 2.85, -0.4, TEAM); turn(b, [[0.6, 0], [0.55, 0.5], [0.75, 0.6, T], [0.3, 1.0, T], [0.05, 1.3], [0.03, 2.4], [0, 2.5]], 0, 5.35, -0.4, M1, { seg: 16 });
-    if (mid()) for (let i = 0; i < 8; i++) { const a = i * 0.7854 + 0.39, s = Math.sin(a), c = Math.cos(a); hole(b, s * 3.38, 2.0, -0.4 + c * 3.38, 0.5, 0.6, a); if (near()) tube(b, [[s * 3.22, 2.9, -0.4 + c * 3.22], [s * 2.8, 4.25, -0.4 + c * 2.8], [s * 1.6, 5.25, -0.4 + c * 1.6]], 0.07, C, { seg: 5 }); }
-    both((s) => { hut(b, 1.5, 1.5, 4.6, s * 4.1, -3.3, { r: 0.3, beams: 0 }); if (mid()) { for (let i = 0; i < 4; i++) { const a = i * 1.5708; for (const q of [-0.3, 0, 0.3]) pad(b, 0.18, 1.0, 0.12, s * 4.1 + Math.sin(a) * 0.62 + Math.cos(a) * q, 4.0, -3.3 + Math.cos(a) * 0.62 - Math.sin(a) * q, BLACK, { r: 0.04, M: mat(0, 0, 0, 0, a) }); } } dome(b, 0.7, 0.7, s * 4.1, 4.55, -3.3, T); turn(b, [[1.3, 0.05], [1.25, 1.9], [1.35, 2.0, T], [1.35, 2.15, T], [1.15, 2.2]], s * 4.0, 0, 3.1, M1, { seg: 20 }); dome(b, 1.15, 1.0, s * 4.0, 2.2, 3.1, TEAM); });
-    arch(b, 1.8, 2.0, 4.65); awning(b, 3.0, 1.9, 2.5, 0, 5.4); b.moving([3, -1.9, -4.6, 0.8], () => { tube(b, [[-1.9, 1.4, -4.6], [-1.9, 3.9, -4.6]], 0.08, B); turn(b, [[0.001, 0], [0.9, 0.28], [0.7, 0.24, K], [0.001, 0.06, K]], -1.9, 3.8, -4.6, T, { seg: 18, rx: 1.0, crease: 60 }); }); if (near()) { crate(b, 2.3, 4.9, 0.6, B); crate(b, 2.9, 5.1, 0.45); barrel(b, -2.4, 5.0, T); barrel(b, -2.9, 5.2); antenna(b, 1.8, 4.9, -1.0, 2.2); }
+    base(b, 11.6); house(b, 9.6, 8.6, 2.2, 0, -0.7, { teeth: 2 }); const M = mat(0, 0, -0.7), O = (r) => ngon(r, 8, 0.3927);
+    prism(b, O(3.75), [[1.9, 0], [3.0, 0.08], [3.0, 0.2]], M1, { M, cap: M2, crease: 14 }); prism(b, O(3.75), [[2.62, 0], [2.9, 0]], T, { M, crease: 14 }); geodome(b, 3.45, 2.75, 0, 3.0, -0.7, TEAM, C);
+    prism(b, O(0.7), [[5.6, 0], [6.0, 0.06], [6.0, -0.12], [6.2, -0.12]], M1, { M, cap: T, crease: 14 }); tube(b, [[0, 6.1, -0.7], [0, 7.5, -0.7]], [0.07, 0.03], B);
+    if (mid()) for (let i = 0; i < 8; i++) { const a = i * 0.7854; hole(b, Math.sin(a) * 3.46, 2.25, -0.7 + Math.cos(a) * 3.46, 0.7, 0.42, a); }
+    // zadní věže jsou vyšší, přední hlídají bránu
+    both((s) => { house(b, 1.9, 1.9, 5.0, s * 4.3, -4.2, { tap: 0.24, beams: 0 }); house(b, 2.3, 2.3, 3.2, s * 4.1, 3.3, { tap: 0.2, teeth: 2 }); if (mid()) { for (let i = 0; i < 4; i++) { const a = i * 1.5708; hole(b, s * 4.3 + Math.sin(a) * 0.8, 3.9, -4.2 + Math.cos(a) * 0.8, 0.5, 0.7, a); } hole(b, s * 4.1, 1.7, 4.37, 0.6, 0.7); hole(b, s * 5.17, 1.7, 3.3, 0.6, 0.7, s * 1.5708); for (const z of [-2.2, 0.4]) prop(b, s * 4.75, z, 1.6, s * 1.5708, 0.55); } });
+    house(b, 3.6, 1.6, 2.7, 0, 3.5, { beams: 0 }); gate(b, 1.9, 1.7, 0, 4.24); awning(b, 3.0, 1.5, 2.45, 0, 5.2);
+    b.moving([3, -2.7, 1.9, 0.8], () => { tube(b, [[-2.7, 2.0, 1.9], [-2.7, 3.3, 1.9]], 0.08, B); turn(b, [[0.001, 0], [0.8, 0.26], [0.62, 0.22, K], [0.001, 0.06, K]], -2.7, 3.2, 1.9, T, { seg: 8, rx: 1.0, crease: 12 }); });
+    if (near()) { crate(b, 2.3, 5.2, 0.6, B); crate(b, 2.9, 5.4, 0.45); barrel(b, -2.3, 5.2, T); barrel(b, -2.9, 5.3); antenna(b, 2.7, 2.0, 1.9, 2.2); both((s) => lampy(b, s * 1.35, 1.75, 4.55, 0.11)); }
   },
   // Tři větrné válce kolem hliněné nádrže
   elektrarna(b) {
@@ -119,7 +127,7 @@ export const DUNA = {
     house(b, 1.4, 1.4, 3.4, -4.45, 4.6, { y: 0.2, tap: 0.2, beams: 0, teeth: 0 }); turn(b, [[0.34, 0], [0.4, 0.3], [0.1, 0.8], [0, 0.9]], -4.45, 3.5, 4.6, '#ffcf5a', { seg: 9 }); if (near()) { for (let i = 0; i < 4; i++) tube(b, [[-4.45 + Math.sin(i * 1.57) * 0.55, 3.4, 4.6 + Math.cos(i * 1.57) * 0.55], [-4.45, 4.7, 4.6]], 0.05, B, { seg: 5 }); both((s) => { for (const z of [0.4, 2.4, 4.4]) tube(b, [[s * 3.3, -0.6, z], [s * 3.3, 0.8, z]], 0.16, B); }); barrel(b, 4.2, 5.0, T, 0.3); barrel(b, 4.8, 5.2, B, 0.3); crate(b, 5.1, -1.6, 0.8, B, 0.3); crate(b, -4.9, 0.6, 0.7, B, 0.3); }
   },
 };
-void ngon; void wheel; void F;
+void wheel; void F;
 // Hranatý bunkr nad tunelem: big = druhá úroveň
 export function mound(b, k = 1, big) {
   const R = big ? 2.2 : 2.05, H = big ? 2.1 : 1.6, P = round(rect(R * 2, R * 1.8, 0, -0.35), 0.12); base(b, 4.6 * k, 4.6 * k, 8); prism(b, P, near() ? [[-1.2, -0.25], [0.3, -0.12, 0, M2], [0.34, 0], [H - 0.02, 0.32], [H, 0.6, 0, M2]] : [[-1.2, -0.2], [H - 0.02, 0.32], [H, 0.6, 0, M2]], M1, { cap: M2, crease: 20 }); prism(b, P, [[H - 0.5, 0.17], [H - 0.24, 0.21], [H - 0.24, 0.5]], TEAM, { crease: 20 });

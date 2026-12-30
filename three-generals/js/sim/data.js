@@ -137,7 +137,7 @@ const BASE = {
 };
 // Povaha frakce: násobky základních hodnot. Zvláštní vlastnosti jsou v TRAITS.
 const NATURE = {
-  unie: { cost: 1.14, time: 1.05, hp: 1, damage: 1.1, range: 1.08, speed: 1.02 },
+  unie: { cost: 1.08, time: 1.02, hp: 1.05, damage: 1.1, range: 1.08, speed: 1.02 },
   dynastie: { cost: 1, time: 1, hp: 1.12, damage: 1, range: 1, speed: 0.9 },
   duna: { cost: 0.92, time: 0.9, hp: 0.96, damage: 1, range: 1, speed: 1.18 },
   imperium: { cost: 0.98, time: 1, hp: 1.06, damage: 1, range: 1, speed: 0.8 },
@@ -146,7 +146,7 @@ const TANK = { from: 'tovarna', armor: 'tezke', weapon: 'granat', sight: 38 };
 export const UNITS = {
   tank_unie: {
     ...TANK, name: 'Bojový tank', desc: 'Přesný tank s dlouhým dostřelem.',
-    cost: 850, time: 13, hp: 402, speed: 8.6, accel: 11, turn: 2.3, turretTurn: 2.8,
+    cost: 780, time: 12.5, hp: 440, speed: 8.6, accel: 11, turn: 2.3, turretTurn: 2.8,
     range: 31, damage: 54, reload: 2.4, shell: 95, spread: 0.25, radius: 1.75,
   },
   tank_dynastie: {
@@ -161,7 +161,7 @@ export const UNITS = {
   },
   tank2_unie: {
     ...TANK, name: 'Těžký tank', desc: 'Silnější než bojový tank: větší dělo a tlustší pancíř.',
-    cost: 1150, time: 16.5, hp: 545, speed: 7.8, accel: 9, turn: 2.1, turretTurn: 2.4,
+    cost: 1060, time: 15.5, hp: 595, speed: 7.8, accel: 9, turn: 2.1, turretTurn: 2.4,
     range: 32, damage: 70, reload: 2.45, shell: 100, spread: 0.25, radius: 2.05,
   },
   tank2_duna: {

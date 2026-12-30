@@ -4,10 +4,10 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 29. 12. 2026, verze hry 0.15.0 (opravy u továrny a kasáren, budovy opravuje buldozer, přejíždění pěchoty, hranaté budovy Duny; nahrána na web 29. 12. 2026), větev `three-generals`.
+Aktualizováno 30. 12. 2026, verze hry 0.15.1 (hranaté velitelství Duny a vyrovnaná Unie; na webu je zatím 0.15.0), větev `three-generals`.
 
 ```
-Etapa 5  [##################--]  89 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
+Etapa 5  [##################--]  90 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
 Celá hra [###################-]  97 %
 ```
 
@@ -242,8 +242,10 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 104. Hranatější budovy Duny a nová dílna na tanky (přání hráčů)
 - [x] 105. Výbušný vůz vybuchuje i u budov (přání hráčů)
 - [x] 106. Strop 100 jednotek, který je vidět (přání hráčů)
+- [x] 107. Hranaté velitelství Duny s polygonální kopulí (přání hráčů)
+- [x] 108. Vyrovnání Unie (návrh schválil zadavatel)
 
-Procenta: hotovo 92 z 103 úkolů, tedy 89 % (s přáními pro 0.15.0 přibylo 10 úkolů). Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
+Procenta: hotovo 94 z 105 úkolů, tedy 90 % (pro 0.15.1 přibyly 2 úkoly). Dva úkoly s hudbou se škrtly, z přání hráčů přibývají další. Zbývají mapy, slabší Mac, závěrečné zkoušky a odložená výuka.
 
 ## Rozhodnutí
 
@@ -252,7 +254,8 @@ Procenta: hotovo 92 z 103 úkolů, tedy 89 % (s přáními pro 0.15.0 přibylo 1
 - **Strop jednotek:** 100 na lidského hráče (dřív 45 a hra o něm neřekla), počítači zůstává 45. Je to ochrana plynulosti obrazu, výpočet a síť by unesly i 200 na hráče. Počet je vidět nahoře u jména. Starým uloženým hrám se strop zvedne.
 - **Limity a síla (0.15.0, určil zadavatel):** velká loď každé frakce nejvýš 3 (čluny a ponorky bez limitu), Overload 5, Karel 1, družice 6 000, smršť 4 104 na poloměru 29 m (dřív 24), lehký tank Duny 620.
 - **Hacker** je zamaskovaný po 2 s, vidět je na 5 m a při hackování.
-- **Budovy Duny** (`js/render/base-duna.js`): hranaté hliněné domy s cimbuřím, kopuli má jen velitelství.
+- **Budovy Duny** (`js/render/base-duna.js`): hranaté hliněné domy s cimbuřím. Kopuli má jen velitelství, od 0.15.1 polygonální z rovných plošek (`geodome`).
+- **Vyrovnání Unie (0.15.1, schválil zadavatel):** bojový tank 780 a 440 životů, těžký tank 1 060 a 595 životů, ostatní běžné jednotky asi o 5 % levnější a odolnější. Bombardér, rušicí vůz, družice a budovy beze změny.
 - **Poškození budov (0.14.0, rozhodl zadavatel):** děla tanků i obřího tanku Impéria mají proti budovám 70 % účinku (dřív 35, pak 50 %). Overload má 315 %, aby sám zničil velitelství asi za 25 s (změřeno 24 s, továrna 12 s); 75 % by dalo asi 106 s. Tanky mají proti věžím 60 %, proti tankům 100 %. Budovy mají navíc víc životů (1 150–4 150, tank 386–545, Overload 1 450). Bombardér má proti budovám 115 %, proti tankům 80 %.
 - **Hacker:** jen jeden, 1 200, hackuje na 10 m od zdi budovy (určil zadavatel), 10 s. Když mu v cestě stojí skála, obejde ji. Budova si nechá vzhled, ale vyrábí jednotky nového majitele.
 - **Stíhačky Dynastie:** 1 250, 340 životů, dostřel 32 m. Silné proti letadlům (130 %), slabé proti tankům (45 %) a budovám (15 %).
@@ -382,6 +385,9 @@ Procenta: hotovo 92 z 103 úkolů, tedy 89 % (s přáními pro 0.15.0 přibylo 1
 - Verze 0.15.0, bitvy počítačů: všech 9 skončilo (8 až 35 minut), Dynastie : Duna 2:1, Unie : Dynastie 1:2, Unie : Duna 0:3. Unie v rukou počítače zůstává nejslabší. Mezi lidmi vyvážení změřené není.
 - Verze 0.15.0 na webu: všech 91 souborů souhlasí, scénáře jeden, dva, tri, opravy a novinky prošly napoprvé přímo z webu.
 - Smršť raket (4 104) nechá nepoškozené velitelství (4 150) těsně stát.
+
+- Verze 0.15.1, vyvážení: v bitvách počítačů (176 na každou verzi) vyhrává Unie 54 % místo 40 % (s Dunou 48 %, s Dynastií 60 %). Mezi lidmi měřené není.
+- Verze 0.15.1: všechny zkoušky i 15 scénářů v oknech prošly, plynulost 60 snímků/s se 197 jednotkami. Pomalejších 35 snímků 29. 12. večer tedy způsobil vytížený počítač. Zkouška `more` občas klikla pod spodní panel, opraveno ve zkoušce.
 
 ## Testy
 
