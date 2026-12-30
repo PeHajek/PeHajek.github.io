@@ -1,5 +1,5 @@
 // Vlastnosti frakcí, zkušenosti jednotek, schopnosti velitele a ničivé zbraně. Funkce pracují nad světem (World).
-import { EFFECT, LEVELS, RANKS, POWERS, SUPER, STRIKE, TUNNEL, MEND, UNITS, GHOST, powersOf, typeOf, hasTunnel, armorOf } from './data.js';
+import { EFFECT, LEVELS, RANKS, POWERS, SUPER, STRIKE, TUNNEL, MEND, UNITS, GHOST, powersOf, typeOf, hasTunnel, tunnelSize, armorOf } from './data.js';
 import { edge } from './place.js';
 import { blockedBlast, vehicle } from './special.js';
 
@@ -56,8 +56,8 @@ function scrap(w, u) {
 
 // ---- Tunely Duny ----
 export const tunnels = (w, team) => w.blds.filter((b) => b.team === team && b.prog >= 1 && hasTunnel(w.player(b.owner).faction, b.kind));
-const inside = (w, owner) => w.nest.filter((u) => u.owner === owner && !u.in.to);
-export const tunnelRoom = (w, owner) => TUNNEL.cap - inside(w, owner).length;
+const places = (l) => l.reduce((n, u) => n + tunnelSize(u.def), 0), inside = (w, owner) => w.nest.filter((u) => u.owner === owner && !u.in.to);
+export const tunnelRoom = (w, owner) => TUNNEL.cap - places(inside(w, owner));
 const gateOf = (b) => ({ x: b.x, z: b.z + b.def.radius + 1.6 }); // vchod je na přední straně věže
 const nearestHole = (w, team, p) => tunnels(w, team).reduce((a, b) => (!a || D(b, p) < D(a, p) ? b : a), null);
 // Jednotky dojedou ke vchodu a schovají se uvnitř. Věže tvoří jednu síť, proto vjedou do té nejbližší.
@@ -67,8 +67,8 @@ export function sendTunnel(w, units, b, pass) {
   for (const u of [...ground].sort((p, q) => D(p, b) - D(q, b) || p.id - q.id)) {
     const a = nearestHole(w, u.team, u), near = a && a.id !== b.id && D(a, u) + 12 < D(b, u) ? a : b;
     if (pass && near === b) { rest.push(u); continue; } // po povrchu je to blíž
-    room[u.owner] ??= tunnelRoom(w, u.owner) - w.list.filter((q) => q.owner === u.owner && q.order.k === 'tunnel' && !q.order.t && !ground.includes(q)).length;
-    if (!pass && room[u.owner]-- <= 0) { if (u.order.k === 'tunnel') u.order = { k: 'idle' }; continue; } // už se nevejde, zůstane stát
+    room[u.owner] ??= tunnelRoom(w, u.owner) - places(w.list.filter((q) => q.owner === u.owner && q.order.k === 'tunnel' && !q.order.t && !ground.includes(q)));
+    if (!pass) { const n = tunnelSize(u.def); if (room[u.owner] < n) { if (u.order.k === 'tunnel') u.order = { k: 'idle' }; continue; } room[u.owner] -= n; } // už se nevejde, zůstane stát
     u.order = { k: 'tunnel', a: near.id, t: pass ? b.id : 0 }; u.target = 0; u.tries = 0; u.still = 0; const g = gateOf(near); w.route(u, g.x, g.z);
   }
   if (rest.length) w.order(rest, { k: 'move', x: b.x, z: b.z + 6 });
@@ -91,9 +91,9 @@ export function leaveTunnel(w, owner, b) {
 export function stepTunnels(w, dt) {
   for (const u of w.list.filter((q) => q.order.k === 'tunnel')) {
     const o = u.order, a = w.units.get(o.a); if (!a) { u.order = { k: 'idle' }; u.path = null; u.anchor = { x: u.x, z: u.z }; continue; }
-    const by = D(gateOf(a), u) < 1.3 + u.def.radius * 0.4, wait = !u.path && edge(a, u.x, u.z) <= 7; // vstupuje se dveřmi; když je u nich plno, stačí čekat hned vedle
+    const e = edge(a, u.x, u.z), by = D(gateOf(a), u) < 2.6 + u.def.radius, wait = (!u.path && e <= 7) || (e <= 9 && (o.w = (o.w || 0) + dt) > 2.5); // vstupuje se dveřmi; kdo se u nich mačká s ostatními, toho po chvíli vtáhnou dovnitř
     if (!by && !u.path && !wait) { const g = gateOf(a); w.route(u, g.x, g.z); continue; } if (!by && !wait) continue;
-    u.path = null; if ((a.gate || 0) > w.time) continue; if (!o.t && tunnelRoom(w, u.owner) <= 0) { u.order = { k: 'idle' }; u.anchor = { x: u.x, z: u.z }; continue; }
+    u.path = null; if ((a.gate || 0) > w.time) continue; if (!o.t && tunnelRoom(w, u.owner) < tunnelSize(u.def)) { u.order = { k: 'idle' }; u.anchor = { x: u.x, z: u.z }; continue; }
     a.gate = w.time + TUNNEL.gap; enter(w, u, a);
   }
   for (const u of [...w.nest]) {

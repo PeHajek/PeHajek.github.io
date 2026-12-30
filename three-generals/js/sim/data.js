@@ -370,7 +370,7 @@ const OWN = {
   unie: { zbran: { name: 'Bojová družice', desc: 'Po nabití spálí jedno místo paprskem z oběžné dráhy. Všichni vidí odpočet.' } },
   dynastie: { zbran: { name: 'Jaderné silo', desc: 'Po nabití odpálí jadernou hlavici. V místě dopadu zničí všechno, dál od něj výbuch slábne. Všichni vidí odpočet.' } },
   duna: { zbran: { name: 'Raketová smršť', desc: 'Po nabití zasype velký kruh raketami. Všude uvnitř ničí stejně silně. Všichni vidí odpočet.' },
-    vez: { name: 'Vstup do tunelu', desc: 'Kryt s dělem a vjezdem do podzemí. Jednotky se schovají uvnitř a vyjedou u kteréhokoli tvého vstupu. Na letadla nestřílí.' } },
+    vez: { name: 'Vstup do tunelu', desc: 'Kryt s dělem a vjezdem do podzemí. Vojáci i tanky se schovají uvnitř a vyjedou u kteréhokoli tvého vstupu. Vejde se 10 vojáků nebo 5 vozidel. Na letadla nestřílí.' } },
   imperium: { zbran: { name: 'Obří dělo', desc: 'Po nabití rozstřílí širokou plochu. Všichni vidí odpočet.' } },
 };
 const OWN2 = {
@@ -383,7 +383,8 @@ const OWN2 = {
 };
 export const buildingText = (faction, kind, lv = 1) => (lv > 1 && (OWN2[faction]?.[kind] || OWN2[kind])) || OWN[faction]?.[kind] || BUILDINGS[kind];
 export const hasTunnel = (faction, kind) => faction === 'duna' && kind === 'vez';
-export const TUNNEL = { cap: 10, gap: 0.35, heal: 0.015, speed: 32 }; // kolik jednotek hráče se vejde dovnitř, rozestup ve dveřích (s), léčení za sekundu, rychlost pod zemí
+export const tunnelSize = (def) => (def.walk ? 1 : 2); // voják zabere v tunelu jedno místo, tank a každé jiné vozidlo dvě
+export const TUNNEL = { cap: 10, gap: 0.35, heal: 0.015, speed: 32 }; // kolik míst má hráč uvnitř, rozestup ve dveřích (s), léčení za sekundu, rychlost pod zemí
 export const MEND = { r: 10, k: 0.04 }; // oprava vozidel u továrny a léčení vojáků u kasáren: dálka od zdi (m), část životů za sekundu
 export const WRECK = 15; // za jak dlouho zmizí vrak (s)
 export const SUPER = { charge: 240, warn: 9 }; // nabíjení a varování před dopadem (s)
@@ -400,7 +401,7 @@ export const STRIKE = {
 export const TRAITS = {
   unie: ['Jednotky získávají zkušenosti rychleji.', 'Letadla se u letiště opravují rychleji.'],
   dynastie: ['Pět a víc jednotek pohromadě střílí rychleji.', 'Samohybná děla střílí přes skály.'],
-  duna: ['Stojící jednotky se zamaskují a první rána ze zálohy je silnější.', 'Ve vstupech do tunelu se jednotky schovají a vyjedou u jiného.', 'Vraky se mění na peníze a u vlastních budov jednotky víc vydrží.'],
+  duna: ['Stojící jednotky se zamaskují a první rána ze zálohy je silnější.', 'Vojáci i tanky se schovají ve vstupu do tunelu a vyjedou u jiného.', 'Vraky se mění na peníze a u vlastních budov jednotky víc vydrží.'],
   imperium: ['Jednotky se mimo boj samy opravují.'],
 };
 

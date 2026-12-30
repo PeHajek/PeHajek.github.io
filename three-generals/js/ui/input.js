@@ -1,6 +1,6 @@
 // Ovládání: výběr, rozkazy, skupiny a kamera. Reaguje na polohu klávesy,
 // takže nezáleží na tom, jestli je zapnutá česká nebo anglická klávesnice.
-import { UNIT_KEYS, BUILDINGS, BUILDING_KEYS, TECH_KEYS, UNITS, ROLES, ROLE_KEY, POWERS, makes, typeOf, effect, buildingText, hasTunnel, powersOf, buildable, SKILLS, TUNNEL, defOf, flying, upgradeOf, buildKey, HACK, STRIKE, MEND } from '../sim/data.js';
+import { UNIT_KEYS, BUILDINGS, BUILDING_KEYS, TECH_KEYS, UNITS, ROLES, ROLE_KEY, POWERS, makes, typeOf, effect, buildingText, hasTunnel, powersOf, buildable, SKILLS, TUNNEL, tunnelSize, defOf, flying, upgradeOf, buildKey, HACK, STRIKE, MEND } from '../sim/data.js';
 import { vehicle } from '../sim/special.js';
 import { seizable } from '../sim/elite.js';
 import { checkPlace, WHY } from '../sim/place.js';
@@ -191,8 +191,8 @@ export class Input {
   tunnelAt(x, y) { return this.view.pickBuilding(x, y, [...this.cw.blds.values()].filter((b) => !b.gone && b.prog >= 1 && !this.foe(b) && hasTunnel(this.faction(b.owner), b.kind))); }
   // Pošle vybrané jednotky, ať se schovají v tunelu.
   dig(b) {
-    const l = this.selected().filter((u) => !u.def.air && !u.def.sea), room = TUNNEL.cap - this.hidden(l[0]?.owner).length; if (!l.length) return this.app.no('Letadla a lodě se do tunelu nevejdou'); if (room <= 0) return this.app.no(`V tunelu je plno (${TUNNEL.cap}). Klikni na vstup a vypusť je ven klávesou J.`);
-    this.app.client.command({ k: 'tunnel', ids: l.map((u) => u.id), t: b.id }); this.view.mark(b.x, b.z, '#22d8cc'); this.app.sound.play('rozkaz'); this.dugAt = this.mine(b) ? b.id : 0; if (l.length > room) this.app.toast(`Do tunelu se vejde už jen: ${count(room)}`);
+    const l = this.selected().filter((u) => !u.def.air && !u.def.sea), size = (d) => d.reduce((s, q) => s + tunnelSize(q), 0), room = TUNNEL.cap - size(this.hidden(l[0]?.owner).map((i) => UNITS[UNIT_KEYS[i]])), least = Math.min(...l.map((u) => tunnelSize(u.def))); if (!l.length) return this.app.no('Letadla a lodě se do tunelu nevejdou'); if (room < least) return this.app.no(`V tunelu je plno (10 vojáků nebo 5 vozidel). Klikni na vstup a vypusť je ven klávesou J.`);
+    this.app.client.command({ k: 'tunnel', ids: l.map((u) => u.id), t: b.id }); this.view.mark(b.x, b.z, '#22d8cc'); this.app.sound.play('rozkaz'); this.dugAt = this.mine(b) ? b.id : 0; if (size(l.map((u) => u.def)) > room) this.app.toast(`Všichni se nevejdou. V tunelu je volných míst: ${room} (voják zabere jedno, vozidlo dvě)`);
   }
   // Kdo je schovaný v tunelech: seznam čísel typů jednotek
   hidden(slot = this.app.client.slot) { return this.cw?.me[slot]?.tn || []; }

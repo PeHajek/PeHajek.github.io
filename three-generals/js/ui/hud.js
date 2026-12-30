@@ -1,7 +1,7 @@
 // Herní panel během bitvy.
 import { el, btn } from './dom.js';
 import { emblem } from './emblems.js';
-import { UNITS, BUILDINGS, BUILDING_KEYS, TECHS, TECH_KEYS, rolesOf, UNIT_KEYS, ECONOMY, LEVELS, POWERS, makes, typeOf, buildingText, hasTunnel, powersOf, buildable, SKILLS, TUNNEL, ROLE_KEY, upgradeOf, buildKey, defOf, HACK, MEND } from '../sim/data.js';
+import { UNITS, BUILDINGS, BUILDING_KEYS, TECHS, TECH_KEYS, rolesOf, UNIT_KEYS, ECONOMY, LEVELS, POWERS, makes, typeOf, buildingText, hasTunnel, powersOf, buildable, SKILLS, TUNNEL, tunnelSize, ROLE_KEY, upgradeOf, buildKey, defOf, HACK, MEND } from '../sim/data.js';
 import { WELL } from '../sim/wells.js';
 import { Minimap } from './minimap.js';
 
@@ -227,7 +227,7 @@ export class Hud {
   // Věž s tunelem: kdo je uvnitř a tlačítko, které je pustí ven
   tunnel(b, me, parts, cmds) {
     const l = me.tn || [], n = {}; for (const i of l) n[UNIT_KEYS[i]] = (n[UNIT_KEYS[i]] || 0) + 1;
-    parts.push(el('p', { id: 'tunel' }, l.length ? `V tunelu je schováno ${l.length} z ${TUNNEL.cap}: ${Object.entries(n).map(([t, k]) => `${UNITS[t].name} × ${k}`).join(', ')}. Uvnitř se pomalu uzdravují.` : 'Tunel je prázdný. Vyber jednotky a klikni na vstup: schovají se dovnitř a vyjedou u kteréhokoli tvého vstupu.'));
+    parts.push(el('p', { id: 'tunel' }, l.length ? `V tunelu je obsazeno ${l.reduce((s, i) => s + tunnelSize(UNITS[UNIT_KEYS[i]]), 0)} z ${TUNNEL.cap} míst: ${Object.entries(n).map(([t, k]) => `${UNITS[t].name} × ${k}`).join(', ')}. Uvnitř se pomalu uzdravují.` : 'Tunel je prázdný. Vyber vojáky nebo tanky a klikni na vstup: schovají se dovnitř a vyjedou u kteréhokoli tvého vstupu. Vejde se 10 vojáků nebo 5 vozidel (vozidlo zabere dvě místa).'));
     cmds.push(this.button('vyjet', l.length ? `Vyjet ven (${l.length})` : 'Vyjet ven', 'J', () => this.app.input.leaveTunnel(b), { disabled: !l.length, title: 'Všichni schovaní vyjedou u tohoto vstupu' }));
   }
   drawBuilding(b, info, me) {
