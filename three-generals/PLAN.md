@@ -389,6 +389,16 @@ Procenta: hotovo 94 z 105 úkolů, tedy 90 % (pro 0.15.1 přibyly 2 úkoly). Dva
 - Verze 0.15.1, vyvážení: v bitvách počítačů (176 na každou verzi) vyhrává Unie 54 % místo 40 % (s Dunou 48 %, s Dynastií 60 %). Mezi lidmi měřené není.
 - Verze 0.15.1: všechny zkoušky i 15 scénářů v oknech prošly, plynulost 60 snímků/s se 197 jednotkami. Pomalejších 35 snímků 29. 12. večer tedy způsobil vytížený počítač. Zkouška `more` občas klikla pod spodní panel, opraveno ve zkoušce.
 
+## Připravuje se: mapa OG a výběr míst (přání hráčů z 30. 12. 2026)
+
+Do hry se nic z toho nepřidává, dokud zadavatel návrh mapy neschválí.
+
+- Výběr mapy v menu: dnešní mapa se přejmenuje na „Alfa“, nová se jmenuje „OG“.
+- Mapa OG podle obrázku od zadavatele: souš 480 × 460 m (Alfa 320 × 320 m), moře po okrajích, 8 startovních míst, 12 nalezišť, 10 ropných vrtů (5 dvojic), řeka místo příkopu a ostrůvek uprostřed.
+- 6 mostů (zadání: aspoň 4), vozovka 28 m, aby projeli tři Overloadi vedle sebe, a lodě je podplují.
+- Před hrou si hráč vybere místo svého velitelství i místo Impéria a dalších počítačových hráčů.
+- Návrh i s rozměry leží mimo web ve složce `CaC/navrh-mapy-OG` (`podklad-pro-stavbu.py` má souřadnice a výpočet průjezdnosti).
+
 ## Testy
 
 Ve složce `tests/` (jednou předem `npm install`):
