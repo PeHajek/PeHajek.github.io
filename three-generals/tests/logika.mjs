@@ -12,7 +12,7 @@ import { STEP } from '../js/sim/world.js';
 import { HALF } from '../js/sim/map.js';
 import { placeCheck } from '../js/sim/economy.js';
 import { packBattle, unpackBattle } from '../js/sim/save.js';
-import { typeOf, PLAYABLE } from '../js/sim/data.js';
+import { typeOf, PLAYABLE, EMPIRE } from '../js/sim/data.js';
 
 const PARTS = 4, part = process.argv[2] === undefined ? -1 : Number(process.argv[2]);
 if (part < 0) { const c = await Promise.all(Array.from({ length: PARTS }, (_, i) => new Promise((r) => fork(fileURLToPath(import.meta.url), [String(i)]).on('exit', r)))); const bad = c.some(Boolean); console.log(bad ? 'Logika: CHYBA' : 'Logika: vše v pořádku'); process.exit(bad ? 1 : 0); }
@@ -20,7 +20,7 @@ let ok = 0, count = 0;
 const test = (name, fn) => { if (count++ % PARTS !== part) return; try { fn(); ok++; console.log('  OK  ' + name); } catch (e) { process.exitCode = 1; console.log('  CHYBA ' + name + ': ' + e.message + '\n' + e.stack.split('\n').find((l) => l.includes('logika.mjs'))); } };
 const slot = (type, faction, team, difficulty = 'stredni') => ({ type, faction, team, difficulty, name: faction });
 const room = (slots, empire = false, difficulty = 'stredni') => ({
-  map: 'jezero', slots: [...slots, ...Array(3 - slots.length).fill(slot('empty', 'unie', 1))], empire: { on: empire, difficulty },
+  map: 'jezero', slots: [...slots, ...Array(4 - slots.length).fill(slot('empty', 'unie', 1))], empire: { on: empire, difficulty },
 });
 const run = (b, sec, stop) => {
   for (let i = 0; i < sec / STEP; i++) {
@@ -35,7 +35,7 @@ test('každý hráč začíná s 5 tanky (1, 2 i 3 hráči)', () => {
   for (const n of [1, 2, 3]) {
     const b = createBattle(room(['unie', 'dynastie', 'duna'].slice(0, n).map((f) => slot('human', f, 1)), true));
     for (let i = 0; i < n; i++) assert.equal(own(b.world, i).length, 5);
-    assert.equal(own(b.world, 3).length, 5 * n, 'Impérium se přizpůsobí počtu hráčů');
+    assert.equal(own(b.world, EMPIRE).length, 5 * n, 'Impérium se přizpůsobí počtu hráčů');
   }
 });
 test('skupina dojede přes celou mapu a nevjede do skály', () => {
@@ -153,7 +153,7 @@ test('výroba, fronta, zrušení, shromaždiště a energie', () => {
   assert.ok(applyCommand(w, me, { k: 'rally', id: f.id, x: h.x + 32, z: h.z + 12 })); const n = own(w, 0).length; run(b, UNITS.tank_unie.time + 0.2); assert.equal(own(w, 0).length, n + 1); const u = own(w, 0).at(-1); run(b, 12); assert.ok(Math.hypot(u.x - h.x - 32, u.z - h.z - 12) < 8, 'jede na shromaždiště');
   // Nedostatek energie: pomalejší výroba, věž nestřílí
   for (const [x, z] of [[14, 0], [14, 8], [14, -8], [20, 0]]) put(w, 'vez', h.x + x, h.z + z); built(b, 240); assert.ok(p.demand > p.supply); assert.ok(p.ratio < 1);
-  const t = find(w, 'vez'), foe = w.spawn('tank_imperium', 3, t.x - 12, t.z + 12); foe.order = { k: 'idle', hold: true }; foe.hp = 1e6; const s0 = f.queue[0].t; run(b, 2); assert.ok(f.queue[0] === undefined || f.queue[0].t - s0 < 2 * 0.99); assert.equal(t.target, 0, 'věž bez energie');
+  const t = find(w, 'vez'), foe = w.spawn('tank_imperium', EMPIRE, t.x - 12, t.z + 12); foe.order = { k: 'idle', hold: true }; foe.hp = 1e6; const s0 = f.queue[0].t; run(b, 2); assert.ok(f.queue[0] === undefined || f.queue[0].t - s0 < 2 * 0.99); assert.equal(t.target, 0, 'věž bez energie');
   put(w, 'elektrarna', h.x, h.z - 16) || put(w, 'elektrarna', h.x + 2, h.z + 18); built(b, 40); assert.equal(p.ratio, 1); run(b, 2); assert.ok(t.target > 0 || !w.blds.includes(t), 'věž s energií střílí');
 });
 test('technologie, zbourání, posílání peněz', () => {
@@ -165,7 +165,7 @@ test('technologie, zbourání, posílání peněz', () => {
   const m = p.money; assert.ok(applyCommand(w, me, { k: 'sell', id: l.id })); assert.ok(p.money > m); assert.ok(!w.map.isBlocked(l.x, l.z)); assert.equal(applyCommand(w, me, { k: 'sell', id: find(w, 'velitelstvi', 1).id }), false);
 });
 test('zničením všech budov tým prohrává', () => {
-  const b = solo(), w = b.world; const all = w.blds.filter((x) => x.owner === 3); for (const x of all) { assert.ok(!w.over); w.damage(x, 1e12, { owner: 0, from: 0 }); run(b, 0.1); } assert.equal(w.over?.team, 1); assert.equal(own(w, 3).length, 0); assert.equal(w.rubble.length, all.length);
+  const b = solo(), w = b.world; const all = w.blds.filter((x) => x.owner === EMPIRE); for (const x of all) { assert.ok(!w.over); w.damage(x, 1e12, { owner: 0, from: 0 }); run(b, 0.1); } assert.equal(w.over?.team, 1); assert.equal(own(w, EMPIRE).length, 0); assert.equal(w.rubble.length, all.length);
 });
 
 // ---- Plný boj ----
@@ -200,7 +200,7 @@ test('oprava budovy stojí peníze a jde vypnout', () => {
   const b = solo(), w = b.world, h = find(w, 'velitelstvi'), p = w.player(0), F = () => applyCommand(w, me, { k: 'fix', id: h.id }); assert.equal(F(), false, 'celá budova'); h.hp *= 0.5; const m = p.money; assert.ok(F()); run(b, 10); assert.ok(h.hp > h.def.hp * 0.68 && p.money < m); assert.ok(F()); const x = h.hp; run(b, 2); assert.equal(h.hp, x); assert.ok(F()); p.money = 9000; run(b, 20); assert.equal(h.hp, h.def.hp); assert.equal(h.fix, false);
 });
 test('hráč se může vzdát, spojenec hraje dál', () => {
-  const b = base(room([slot('human', 'unie', 1), slot('human', 'duna', 1)], true)), w = b.world; b.bots.clear(); assert.ok(applyCommand(w, me, { k: 'giveup' })); run(b, 0.2); assert.ok(w.player(0).out); assert.ok(!w.over); assert.equal(own(w, 0).length, 0); assert.ok(own(w, 1).length > 0); assert.ok(applyCommand(w, new Set([1]), { k: 'giveup' })); run(b, 0.2); assert.equal(w.over.team, 4);
+  const b = base(room([slot('human', 'unie', 1), slot('human', 'duna', 1)], true)), w = b.world; b.bots.clear(); assert.ok(applyCommand(w, me, { k: 'giveup' })); run(b, 0.2); assert.ok(w.player(0).out); assert.ok(!w.over); assert.equal(own(w, 0).length, 0); assert.ok(own(w, 1).length > 0); assert.ok(applyCommand(w, new Set([1]), { k: 'giveup' })); run(b, 0.2); assert.equal(w.over.team, 5);
 });
 // ---- Etapa 4: frakce, zkušenosti, schopnosti a ničivé zbraně ----
 // Prázdné bojiště se dvěma lidskými hráči; put přidá jednotku, která stojí na místě
@@ -473,7 +473,7 @@ test('bombardér: jedním náletem zničí aspoň dva tanky, přežije palbu rak
   let dead = 0; for (let i = 0; i < 6; i++) { const { b, w, put } = field('unie', 'dynastie', { seed: 20 + i }), l = at(w, 'letiste', 0, 100, -20), u = put('elita_unie', 0, 60, 30), T = Array.from({ length: 5 }, (_, j) => put('tank_dynastie', 1, -60 + (j % 3) * 6, 92 + Math.floor(j / 3) * 6)); for (const j of [0, 1, 2]) put('raketak_dynastie', 1, -64 + j * 4, 102); w.order([u], { k: 'attack', t: T[1].id }); assert.ok(run(b, 90, () => u.land === 1), 'vrátil se'); assert.ok(u.hp > u.def.hp * 0.4, 'zdraví ' + u.hp); dead += T.filter((t) => !w.units.has(t.id)).length; void l; } assert.ok(dead / 6 >= 2, 'průměr ' + dead / 6);
 });
 test('Impérium Beta: chodí v malých skupinách pořád znovu, nikdy najednou celou armádou', () => {
-  const b = base(room([slot('human', 'unie', 1)], true, 'beta'), { seed: 5 }), w = b.world, h = find(w, 'velitelstvi'), bot = [...b.bots.values()].find((q) => q.slot === 3), size = []; let n = 0; assert.equal(w.player(3).difficulty, 'beta'); h.def = { ...h.def, hp: 1e9 }; h.hp = 1e9; for (let i = 0; i < 5; i++) { const v = at(w, 'vez', 0, h.x * 0.86 + i * 4 * -Math.sign(h.x), h.z * 0.8); v.def = { ...v.def, damage: 260, hp: 1e8 }; v.hp = 1e8; } for (let i = 0; i < 4; i++) at(w, "elektrarna", 0, h.x + (i % 2 ? 0 : 20) * -Math.sign(h.x), h.z + 18 * (i < 2 ? 1 : -1) * -Math.sign(h.z));
+  const b = base(room([slot('human', 'unie', 1)], true, 'beta'), { seed: 5 }), w = b.world, h = find(w, 'velitelstvi'), bot = [...b.bots.values()].find((q) => q.slot === EMPIRE), size = []; let n = 0; assert.equal(w.player(EMPIRE).difficulty, 'beta'); h.def = { ...h.def, hp: 1e9 }; h.hp = 1e9; for (let i = 0; i < 5; i++) { const v = at(w, 'vez', 0, h.x * 0.86 + i * 4 * -Math.sign(h.x), h.z * 0.8); v.def = { ...v.def, damage: 260, hp: 1e8 }; v.hp = 1e8; } for (let i = 0; i < 4; i++) at(w, "elektrarna", 0, h.x + (i % 2 ? 0 : 20) * -Math.sign(h.x), h.z + 18 * (i < 2 ? 1 : -1) * -Math.sign(h.z));
   run(b, 800, () => { if (bot.waves > n) { n = bot.waves; size.push(bot.strike.size + (bot.fronts.at(-1)?.ids.size || 0)); } w.events.length = 0; }); assert.ok(size.length >= 4, 'výpady ' + size); assert.ok(Math.max(...size) <= 8, 'velikosti ' + size);
 });
 test('stará uložená hra: protiletadlové věže se změní na obyčejné, Duně zůstane střílna', () => {
@@ -558,5 +558,36 @@ test('nejvyšší počty: 3 velké lodě, 5 Overloadů, 1 Karel; 100 jednotek pr
   for (const f of ['unie', 'dynastie', 'duna', 'imperium']) assert.equal(UNITS['lod_' + f].max, 3); assert.equal(UNITS.elita_dynastie.max, 5); assert.equal(UNITS.karel_duna.max, 1); assert.equal(UNITS.tank_duna.cost, 620);
   const b = base(room([slot('human', 'duna', 1), slot('ai', 'unie', 2)])), w = b.world, p = w.player(0); assert.equal(p.cap, 100); assert.equal(w.player(1).cap, 45); p.money = 99999; const h = find(w, 'velitelstvi'), k = at(w, 'kasarna', 0, h.x + 24, h.z), T = (id, u) => applyCommand(w, me, { k: 'train', id, u }); at(w, 'vyzkum', 0, h.x + 36, h.z); assert.ok(T(k.id, 'karel_duna')); assert.equal(T(k.id, 'karel_duna'), false);
   const d = packBattle(b); for (const q of d.players) q.cap = 45; const c = unpackBattle(JSON.parse(JSON.stringify(d))); assert.equal(c.world.player(0).cap, 100); assert.equal(c.world.player(1).cap, 45);
+});
+// ---- Mapa OG, mosty a startovní místa ----
+import { Pathfinder } from '../js/sim/path.js';
+import { createMap, MAPS } from '../js/sim/map.js';
+import { places } from '../js/sim/setup.js';
+import { checkPlace } from '../js/sim/place.js';
+const og = (slots, empire, o = {}) => createBattle({ ...room(slots, empire), map: 'og' }, { base: true, tanks: 2, seed: 3, ...o });
+test('mapa OG: všude se dá dojet, základny jsou rovnocenné a lodě proplují pod všemi mosty', () => {
+  const m = createMap('og'), P = new Pathfinder(m), S = new Pathfinder(m, true), len = (F, p, q) => { let d = 0, c = p; const l = F.find(p.x, p.z, q.x, q.z), e = l.at(-1); assert.ok(Math.hypot(e.x - q.x, e.z - q.z) < 9 && (l.length > 1 || F.lineClear(p.x, p.z, e.x, e.z)), `nedojede ${JSON.stringify([p, q])}`); for (const o of l) { d += Math.hypot(o.x - c.x, o.z - c.z); c = o; } return d; };
+  assert.equal(m.starts.length, 8); assert.equal(m.deposits.length, 12); assert.equal(m.wells.length, 10); assert.equal(m.decks.length, 6);
+  const own = [], oil = []; for (const s of m.starts) { for (const t of m.starts) if (t !== s) assert.ok(len(P, s, t) > 170); own.push(Math.min(...m.deposits.map((d) => len(P, s, P.nearestFree(d.x, d.z))))); oil.push(Math.min(...m.wells.map((d) => len(P, s, P.nearestFree(d.x, d.z))))); assert.ok(m.heightAt(s.x, s.z) > 4, 'základna je vyvýšená'); assert.ok(m.heightAt(s.x, s.z) - m.heightAt(0, 100) > 3); }
+  assert.ok(Math.max(...own) - Math.min(...own) < 14 && Math.max(...oil) - Math.min(...oil) < 22, own.map(Math.round) + ' ' + oil.map(Math.round)); for (const p of [[-150, 0], [0, -43], [0, 43], [150, 0], [290, 0]]) len(S, { x: -290, z: -290 }, { x: p[0], z: p[1] });
+  for (const b of m.decks) { let w = 0; for (let x = -19; x < 20; x += 2) if (!m.nav[m.cellOf(b.x + x, b.z + 1)]) w += 2; assert.ok(w + 2 >= 3 * 6.2, 'tři Overloadi vedle sebe'); assert.ok(!m.isBlocked(b.x, b.z) && !m.isBlocked(b.x, b.z, true), 'po mostě i pod ním'); assert.ok(m.heightAt(b.x, b.z) - 0.9 + 1.3 > 6.4, 'loď se pod most vejde'); assert.ok(m.isBlocked(b.x + 15, b.z), 'zábradlí'); }
+});
+test('most: tanky přejedou nahoře, loď propluje pod nimi a nestaví se na něm', () => {
+  const b = og([slot('human', 'dynastie', 1), slot('human', 'unie', 1)], false), w = b.world, d = w.map.decks.find((q) => q.x === 104), l = [-8, 0, 8].map((x) => w.spawn('elita_dynastie', 0, d.x + x, -48)), s = w.spawn('lod_imperium', 1, 150, 0), wide = [];
+  assert.ok(applyCommand(w, me, { k: 'move', ids: l.map((u) => u.id), x: d.x, z: 52 })); assert.ok(applyCommand(w, new Set([1]), { k: 'move', ids: [s.id], x: 65, z: -30 })); let met = 0;
+  run(b, 60, () => { for (const u of l) assert.ok(!w.map.isBlocked(u.x, u.z)); assert.ok(!w.map.isBlocked(s.x, s.z, true)); if (l.some((u) => Math.hypot(u.x - s.x, u.z - s.z) < 5)) met++; if (l.every((u) => Math.abs(u.z) < 8)) wide.push(Math.max(...l.map((u) => u.x)) - Math.min(...l.map((u) => u.x))); return l.every((u) => u.z > 40) && s.x < 72; });
+  assert.ok(l.every((u) => u.z > 40), 'tanky na druhé straně'); assert.ok(s.x < 72, 'loď proplula: ' + s.x); assert.ok(Math.max(...wide) > 11, 'jeli vedle sebe'); assert.ok(met > 0, 'potkali se nad sebou');
+  for (const z of [0, 20, 34]) assert.equal(checkPlace({ map: w.map, buildings: w.blds, units: [], deposits: w.deposits, owner: 0, faction: 'dynastie', foe: () => false }, 'vez', d.x, z).why, 'most');
+});
+test('startovní místa: vybraná platí, zbytek se rozdělí férově', () => {
+  const m = createMap('og'), D = (a, b) => Math.hypot(m.starts[a].x - m.starts[b].x, m.starts[a].z - m.starts[b].z), L = (...t) => t.map((team, i) => ({ slot: i, team, place: -1 }));
+  for (let seed = 1; seed < 30; seed++) { const two = places(L(1, 2), m, seed); assert.ok(D(two[0], two[1]) > 350); const four = places(L(1, 1, 2, 2), m, seed); assert.ok(D(four[0], four[1]) < 200 && D(four[2], four[3]) < 200 && D(four[0], four[2]) > 250); const ffa = Object.values(places(L(1, 2, 3, 4), m, seed)); assert.equal(new Set(ffa).size, 4); for (const a of ffa) for (const c of ffa) if (a !== c) assert.ok(D(a, c) > 210, 'sousedí: ' + ffa); }
+  const p = places([{ slot: 0, team: 1, place: 3 }, { slot: 4, team: 5, place: 2 }, { slot: 1, team: 2, place: -1 }], m, 7); assert.equal(p[0], 3); assert.equal(p[4], 2); assert.ok(![2, 3].includes(p[1]));
+  for (const id in MAPS) for (let i = 0; i < MAPS[id].starts.length; i++) { const r = room([slot('human', 'unie', 1)], true); r.map = id; r.slots[0].place = i; const b = createBattle(r, { base: true }), h = find(b.world, 'velitelstvi', 0), s = MAPS[id].starts[i]; assert.ok(Math.hypot(h.x - s.x, h.z - s.z) < 3); assert.ok(own(b.world, EMPIRE).length > 1); }
+});
+test('OG s Impériem proti čtyřem: opevnění se na plošinu vejde a uložená bitva pokračuje stejně', () => {
+  const b = og(['unie', 'dynastie', 'duna', 'unie'].map((f, i) => slot('ai', f, 1)), true), w = b.world, n = w.blds.filter((q) => q.owner === EMPIRE).length; assert.ok(n >= 9, 'budov Impéria: ' + n); run(b, 150);
+  for (const s of [0, 1, 2, 3, EMPIRE]) { const p = w.player(s); assert.ok(w.blds.filter((q) => q.owner === s).length > 3 && p.earned > 500, `${s}: ${w.blds.filter((q) => q.owner === s).map((q) => q.kind)} ${p.earned}`); }
+  const c = unpackBattle(JSON.parse(JSON.stringify(packBattle(b)))); run(b, 15); run(c, 15); assert.equal(JSON.stringify(packBattle(c)), JSON.stringify(packBattle(b)));
 });
 console.log(`Část ${part + 1}: ${ok} testů v pořádku`);

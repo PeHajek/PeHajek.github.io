@@ -1,6 +1,7 @@
 // Klient: drží spojení s hostitelem a obraz bitvy. Posílá jen příkazy.
 import { VERSION } from '../version.js';
 import { ClientWorld } from './clientWorld.js';
+import { createMap } from '../sim/map.js';
 import { withLag } from './link.js';
 import { startTicker } from './ticker.js';
 
@@ -60,7 +61,7 @@ export class GameClient {
       case 'reject': this.close(); this.on.reject?.(m.why, m.v); break;
       case 'room': this.room = m.room; this.state = m.state; this.problem = m.problem; if (m.state === 'lobby') this.world = null; this.on.room?.(m); break;
       case 'battle':
-        this.players = m.players; this.state = 'play';
+        this.players = m.players; this.state = 'play'; createMap(m.map); // podle mapy se řídí i velikost mlhy
         this.world = new ClientWorld(this.link.local ? 70 : this.link.relay ? 260 : 150, Object.fromEntries(m.players.map((p) => [p.slot, p.faction]))); this.on.battle?.(m); break;
       case 'snap': this.world?.apply(m, performance.now()); break;
       case 'status': this.status = m; if (this.world) this.world.paused = m.paused; this.on.status?.(m); break;

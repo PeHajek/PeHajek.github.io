@@ -4,7 +4,7 @@ import { N, CELL, HALF } from './map.js';
 
 export const WHY = {
   teren: 'Tady je příliš nerovný terén', budova: 'Moc blízko jiné budovy', nalez: 'Moc blízko krystalů', vrt: 'Moc blízko ropného vrtu',
-  nepritel: 'V cestě stojí nepřítel', velitelstvi: 'Nejdřív postav velitelství', needs: 'Chybí potřebná budova', max: 'Tuhle budovu můžeš mít jen jednu', penize: 'Nedostatek peněz', breh: 'Přístav musí stát na břehu moře: kus na souši a kus ve vodě',
+  nepritel: 'V cestě stojí nepřítel', velitelstvi: 'Nejdřív postav velitelství', needs: 'Chybí potřebná budova', max: 'Tuhle budovu můžeš mít jen jednu', penize: 'Nedostatek peněz', most: 'Na mostě a těsně před ním se stavět nedá', breh: 'Přístav musí stát na břehu moře: kus na souši a kus ve vodě',
 };
 
 export function snap(kind, x, z) {
@@ -30,6 +30,7 @@ function onCoast(map, p, size) {
 export function checkPlace(ctx, kind, x, z) {
   const def = BUILDINGS[kind], p = snap(kind, x, z), r = def.radius, no = (why) => ({ ok: false, why, ...p });
   if (!allowed(ctx.faction, kind)) return no('needs');
+  if (ctx.map.deck) for (let j = p.j; j < p.j + def.size; j++) for (let i = p.i; i < p.i + def.size; i++) if (ctx.map.deck[j * N + i]) return no('most');
   let lo = Infinity, hi = -Infinity;
   if (def.coast) { if (!onCoast(ctx.map, p, def.size)) return no('breh'); lo = hi = 0; } else for (let j = p.j; j < p.j + def.size; j++) for (let i = p.i; i < p.i + def.size; i++) {
     if (ctx.map.base[j * N + i]) return no('teren');

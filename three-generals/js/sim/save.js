@@ -14,7 +14,7 @@ const strip = ({ def, ...o }) => o;
 const PLAIN = ['time', 'nextId', 'seed', 'over', 'rubble', 'deposits', 'shells', 'wrecks', 'fogIn', 'zones', 'eyes', 'strikes', 'blasts', 'tick', 'wells'], SETS = ['hadTeams', 'hadBase', 'outTeams', 'bare'];
 
 export function packBattle({ world: w, bots, players }) {
-  const d = { f: SAVE_FORMAT, map: w.map.id, players: w.players, list: players, units: w.list.map((u) => ({ ...strip(u), load: u.load.map(strip) })), nest: w.nest.map((u) => ({ ...strip(u), load: u.load.map(strip) })), dozers: 1, big: 1, pads: 1, blds: w.blds.map(strip), bots: [...bots.values()].map((b) => b.save()) };
+  const d = { f: SAVE_FORMAT, map: w.map.id, players: w.players, list: players, units: w.list.map((u) => ({ ...strip(u), load: u.load.map(strip) })), nest: w.nest.map((u) => ({ ...strip(u), load: u.load.map(strip) })), dozers: 1, seats: 1, big: 1, pads: 1, blds: w.blds.map(strip), bots: [...bots.values()].map((b) => b.save()) };
   for (const k of PLAIN) d[k] = w[k];
   for (const k of SETS) d[k] = [...w[k]];
   if (w.fog) d.fog = [...w.fog].map(([team, f]) => ({ team, now: packGrid(f.now), seen: packGrid(f.seen), known: [...f.known.values()].map(strip) }));
@@ -26,6 +26,7 @@ export function unpackBattle(d) {
   const ok = (l) => Array.isArray(l), num = (o, ...k) => k.every((q) => Number.isFinite(o[q]));
   if (![d.players, d.list, d.units, d.blds, d.bots, d.rubble, d.deposits, d.shells, d.wrecks].every(ok)) throw new Error('format');
   if (![...d.players, ...d.list].every((p) => Object.hasOwn(FACTIONS, p.faction))) throw new Error('format');
+  if (!d.seats) d = moveEmpire(d); // do verze 0.15 mělo Impérium číslo, které teď patří čtvrtému hráči
   if (!d.pads) d = { ...d, blds: d.blds.map((b) => (b.kind === 'letiste' ? { ...b, small: 1 } : b)), fog: ok(d.fog) ? d.fog.map((f) => ({ ...f, known: (f.known || []).map((k) => (k.kind === 'letiste' ? { ...k, small: 1 } : k)) })) : d.fog }; // tehdy byla letiště menší
   // Do verze 0.12 měly všechny frakce protiletadlové věže; teď umí na letadla střílet obyčejná věž.
   const swap = (b) => (b.kind === 'protiletadlova' && d.players.find((p) => p.slot === b.owner)?.faction !== 'duna' ? { ...b, kind: 'vez', target: 0 } : b); d = { ...d, blds: d.blds.map(swap), fog: ok(d.fog) ? d.fog.map((f) => ({ ...f, known: (f.known || []).map(swap) })) : d.fog };
@@ -45,6 +46,16 @@ export function unpackBattle(d) {
   for (const u of [...w.list]) if (u.under || u.load.length) { const p = w.path.nearestFree(u.x, u.z), men = u.load; Object.assign(u, { under: 0, dig: null, load: [], x: p.x, z: p.z, path: null, order: { k: 'idle' }, anchor: { x: p.x, z: p.z } }); for (const m of men) { const n = w.spawn(m.type, u.owner, p.x + 2, p.z + 2); n.hp = m.hp; } }
   settle?.(w); if (!d.dozers) addDozers(w);
   return { world: w, bots: new Map(d.bots.map((b) => [b.slot, Bot.load(b)])), players: d.list };
+}
+// Impérium: místo 3 → 4, tým 4 → 5
+function moveEmpire(d) {
+  d = JSON.parse(JSON.stringify(d)); const slot = (v) => (v === 3 ? 4 : v), team = (v) => (v === 4 ? 5 : v);
+  const walk = (o) => {
+    if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { for (const q of o) walk(q); return; }
+    for (const k of ['owner', 'slot']) if (k in o) o[k] = slot(o[k]); if ('team' in o) o.team = team(o.team); if (Array.isArray(o.found)) o.found = o.found.map(team);
+    for (const k in o) if (k !== 'found') walk(o[k]);
+  };
+  walk(d); for (const w of d.wells ?? []) w.by = slot(w.by); for (const k of SETS) d[k] = (d[k] ?? []).map(team); return d;
 }
 // Bitva uložená ve verzi, kde ještě stavěly sběrače: sběrače se vrátí k těžbě a každý hráč se základnou dostane buldozer.
 function addDozers(w) {

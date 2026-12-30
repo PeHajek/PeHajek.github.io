@@ -1,7 +1,7 @@
 // Herní panel během bitvy.
 import { el, btn } from './dom.js';
 import { emblem } from './emblems.js';
-import { UNITS, BUILDINGS, BUILDING_KEYS, TECHS, TECH_KEYS, rolesOf, UNIT_KEYS, ECONOMY, LEVELS, POWERS, makes, typeOf, buildingText, hasTunnel, powersOf, buildable, SKILLS, TUNNEL, tunnelSize, ROLE_KEY, upgradeOf, buildKey, defOf, HACK, MEND } from '../sim/data.js';
+import { EMPIRE, UNITS, BUILDINGS, BUILDING_KEYS, TECHS, TECH_KEYS, rolesOf, UNIT_KEYS, ECONOMY, LEVELS, POWERS, makes, typeOf, buildingText, hasTunnel, powersOf, buildable, SKILLS, TUNNEL, tunnelSize, ROLE_KEY, upgradeOf, buildKey, defOf, HACK, MEND } from '../sim/data.js';
 import { WELL } from '../sim/wells.js';
 import { Minimap } from './minimap.js';
 
@@ -42,7 +42,7 @@ export class Hud {
     const count = {}, base = {}; for (const u of w.units.values()) if (!u.empty) count[u.owner] = (count[u.owner] || 0) + 1; for (const b of w.blds.values()) base[b.owner] = (base[b.owner] || 0) + 1;
     for (const [slot, a] of this.armies) {
       const n = count[slot] || 0, out = w.out.has(slot) || (!w.fog && !n && !base[slot]); const own = slot === c.slot && w.me[slot]; a.n.textContent = own ? `${own.n} / ${own.c}` : a.p.team === this.me.team || !w.fog ? n : ''; if (own) { a.n.title = 'Tvoje jednotky / nejvíc, kolik jich můžeš mít'; a.n.classList.toggle('plno', own.n >= own.c); } a.e.classList.toggle('out', out); /* sílu soupeře mlha skrývá */ const ctl = c.status.control[slot], ping = app.pings?.[slot];
-      a.sub.textContent = out ? 'poražen' : ctl === 'wait' ? 'výpadek' : a.p.type === 'human' && ctl === 'ai' ? 'velí počítač' : Number.isInteger(ctl) ? 'velí spojenec' : (a.p.slot === 3 ? 'počítač' : 'tým ' + a.p.team) + (ping ? ` · ${ping} ms` : '');
+      a.sub.textContent = out ? 'poražen' : ctl === 'wait' ? 'výpadek' : a.p.type === 'human' && ctl === 'ai' ? 'velí počítač' : Number.isInteger(ctl) ? 'velí spojenec' : (a.p.slot === EMPIRE ? 'počítač' : 'tým ' + a.p.team) + (ping ? ` · ${ping} ms` : '');
     }
     const s = Math.max(0, Math.floor((w.renderT || 0) / 1000)); this.clock.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); this.ping.textContent = 'Odezva ' + Math.round(c.rtt) + ' ms' + (c.link?.relay ? ' (oklikou)' : ''); this.pauseB.textContent = c.status.by ? 'Pokračovat (P)' : 'Pauza (P)';
     this.watch(w); this.drawSupers(w); if (now - (this.hold || 0) > 500) { this.drawEco(w); this.drawSel(w); } // během stisku se tlačítka nepřekreslují, jinak by se klik ztratil

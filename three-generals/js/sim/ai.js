@@ -372,7 +372,7 @@ export class Bot {
     if (guns.length >= Math.min(3, Math.ceil(this.cfg.fleet / 4))) { for (const f of forts) { const p = this.berth(world, c, f); if (!p) continue; world.order(idle, { k: 'amove', x: p.x, z: p.z }); return; } }
     // Průzkum pobřeží: člun, nebo celá skupina velkých lodí, když ještě nezná žádný cíl.
     const scout = idle.filter((u) => u.def.role === 'clun').slice(0, 1), go = scout.length && !forts.length ? scout : guns.length > 1 ? idle : []; if (!go.length) return;
-    const seen = world.fog?.get(me.team).seen, R = LAND + 16, ring = [[R, 0], [R, R * 0.8], [0, R], [-R * 0.8, R], [-R, 0], [-R, -R * 0.8], [0, -R], [R * 0.8, -R]].map(([x, z]) => ({ x, z })), dark = ring.filter((p) => seen && !seen[cellAt(p.x, p.z)]);
+    const seen = world.fog?.get(me.team).seen, R = LAND.x + 16, Q = LAND.z + 16, ring = [[R, 0], [R, Q * 0.8], [0, Q], [-R * 0.8, Q], [-R, 0], [-R, -Q * 0.8], [0, -Q], [R * 0.8, -Q]].map(([x, z]) => ({ x, z })), dark = ring.filter((p) => seen && !seen[cellAt(p.x, p.z)]);
     const g = nearest(dark, go[0]) || ring[Math.floor(world.random() * ring.length)]; world.order(go, { k: 'amove', x: g.x, z: g.z });
   }
 

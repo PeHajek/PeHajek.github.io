@@ -28,8 +28,8 @@ const same = (host, c) => {
 test('špatná verze, plná místnost a běžící hra se odmítnou', () => {
   const { host, mk } = setup(2); mk('A', 'a', true);
   assert.equal(mk('X', 'x', false, '0.0.0').reject, 'version');
-  mk('B', 'b'); mk('C', 'c'); assert.equal(mk('D', 'd').reject, 'full');
-  assert.equal(host.room.slots.filter((s) => s.online).length, 3);
+  mk('B', 'b'); mk('C', 'c'); mk('D', 'd'); assert.equal(mk('E', 'e').reject, 'full');
+  assert.equal(host.room.slots.filter((s) => s.online).length, 4);
 });
 test('klient nesmí měnit cizí místa ani spustit hru', () => {
   const { host, mk } = setup(2); const a = mk('A', 'a', true), b = mk('B', 'b');
@@ -37,11 +37,11 @@ test('klient nesmí měnit cizí místa ani spustit hru', () => {
   assert.equal(host.room.slots[0].faction, 'unie'); assert.equal(host.state, 'lobby'); assert.equal(host.room.mode, 'koop');
   b.send({ k: 'me', s: { faction: 'duna', team: 2 } }); assert.equal(host.room.slots[1].faction, 'duna'); assert.ok(a.room);
 });
-for (const n of [1, 2, 3]) test(`stav u ${n} hráčů je po boji stejný jako u hostitele`, () => {
-  const { host, mk, run } = setup(n); const cs = [mk('A', 'a', true)]; if (n > 1) cs.push(mk('B', 'b')); if (n > 2) cs.push(mk('C', 'c'));
+for (const n of [1, 2, 3, 4]) test(`stav u ${n} hráčů je po boji stejný jako u hostitele`, () => {
+  const { host, mk, run } = setup(n); const cs = [mk('A', 'a', true)]; if (n > 1) cs.push(mk('B', 'b')); if (n > 2) cs.push(mk('C', 'c')); if (n > 3) cs.push(mk('D', 'd'));
   cs[0].send({ k: 'start' }); assert.equal(host.state, 'play'); assert.equal(host.battle.world.list.length, n * 5 + n * 5);
-  for (const c of cs) { const ids = [...c.world.units.values()].filter((u) => u.owner === c.slot).map((u) => u.id); assert.equal(ids.length, 5); c.send({ k: 'cmd', c: { k: 'amove', ids, x: 100, z: 115 } }); }
-  run(75, cs); assert.ok(host.battle.world.list.length < n * 10, 'bojovalo se'); /* vraky mizí po 15 s, proto se počítají ztráty */
+  for (const c of cs) { const ids = [...c.world.units.values()].filter((u) => u.owner === c.slot).map((u) => u.id); assert.equal(ids.length, 5); const E = n > 3 ? host.battle.players.at(-1).start : { x: 100, z: 115 }; c.send({ k: 'cmd', c: { k: 'amove', ids, x: E.x, z: E.z } }); }
+  run(n > 3 ? 110 : 75, cs); assert.ok(host.battle.world.list.length < n * 10, 'bojovalo se'); /* vraky mizí po 15 s, proto se počítají ztráty */
   if (host.steps % 2) run(0.05, cs); for (const c of cs) { same(host, c); const late = host.battle.world.time - 14.5, fresh = (l) => l.filter((x) => x.at > late).length; /* starší právě mizí */ assert.equal(fresh(c.world.wrecks) + c.world.queue.filter((x) => x.e[0] === 'k').length, fresh(host.battle.world.wrecks)); }
   if (n > 1) console.log(`        po síti ${(cs[1].bytes / 75 / 1024).toFixed(1)} kB/s, ${(cs[1].snaps / 75).toFixed(1)} snímků/s`);
 });
@@ -66,7 +66,7 @@ test('tiché spojení se po 6 s označí jako výpadek; pauza od kohokoli', () =
 });
 test('konec bitvy uvidí hostitel i klient', () => {
   const { host, mk, run } = setup(2); const a = mk('A', 'a', true), b = mk('B', 'b'); a.send({ k: 'start' }); run(1, [a, b]);
-  for (const u of [...host.battle.world.list]) if (u.team === 4) host.battle.world.damage(u, 1e6, { owner: 0, from: 0 });
+  for (const u of [...host.battle.world.list]) if (u.team === 5) host.battle.world.damage(u, 1e6, { owner: 0, from: 0 });
   run(1, [a, b]); assert.equal(a.world.over?.team, 1); assert.equal(b.world.over?.team, 1);
 });
 test('zahlcení příkazy hostitel přibrzdí', () => {
@@ -98,10 +98,25 @@ test('poražený hráč vidí celou mapu a ostatní o jeho porážce vědí', ()
 });
 test('uložená hra více hráčů: hostitel ji otevře a ostatní se vrátí', () => {
   const { host, mk, run } = setup(2, {}); const a = mk('A', 'a', true), b = mk('B', 'b'); host.room.code = 'ABCD'; let auto = 0; host.onsave = () => auto++; a.send({ k: 'start' }); run(65, [a, b]); assert.equal(auto, 2, 'automaticky každých 30 s');
-  const d = JSON.parse(JSON.stringify(host.save())), pub = host.save(false); assert.deepEqual(pub.tokens, [null, null, null]); assert.equal(d.room.code, 'ABCD');
+  const d = JSON.parse(JSON.stringify(host.save())), pub = host.save(false); assert.deepEqual(pub.tokens, [null, null, null, null]); assert.equal(d.room.code, 'ABCD');
   const n = setup(1, {}); n.host.room.code = 'EFGH'; n.host.load(d); const a2 = n.mk('A', 'novy', true); assert.equal(a2.slot, 0); assert.ok(n.host.isPaused()); assert.deepEqual(a2.status.waiting, [1]); assert.equal(n.host.room.code, 'EFGH');
   const b2 = n.mk('B', 'b'); assert.equal(b2.slot, 1); assert.deepEqual(b2.status.waiting, []); assert.ok(n.host.isPaused(), 'čeká na zrušení pauzy'); b2.send({ k: 'pause', on: false }); const t = n.host.battle.world.time; n.run(2, [a2, b2]); assert.ok(n.host.battle.world.time > t + 1.8); assert.equal(n.host.battle.world.list.filter((u) => u.owner === 1).length, host.battle.world.list.filter((u) => u.owner === 1).length);
   for (const bad of [null, 5, {}, { app: 'three-generals' }, { ...d, room: { slots: [] } }, { ...d, battle: { f: 99 } }]) assert.throws(() => setup(1).host.load(bad));
+  // Hra uložená ve verzi 0.15: tři místa a Impérium s číslem 3
+  const old = JSON.parse(JSON.stringify(d)); old.room.slots.pop(); old.tokens.pop(); delete old.battle.seats; const back = (o) => { if (!o || typeof o !== 'object') return; for (const k of ['owner', 'slot']) if (o[k] === 4) o[k] = 3; if (o.team === 5) o.team = 4; for (const k in o) back(o[k]); }; back(old.battle); for (const k of ['hadTeams', 'hadBase', 'outTeams', 'bare']) old.battle[k] = old.battle[k].map((t) => (t === 5 ? 4 : t));
+  const o = setup(1, {}); o.host.load(old); assert.equal(o.host.room.slots.length, 4); assert.equal(o.host.room.slots[3].type, 'empty'); assert.deepEqual(JSON.parse(JSON.stringify(o.host.save().battle)), JSON.parse(JSON.stringify((() => { const p = setup(1, {}); p.host.load(d); return p.host.save().battle; })())), 'Impérium se přečísluje a jinak je vše stejné');
+});
+test('čtyři hráči: dva na dva, výběr mapy a startovních míst', () => {
+  const { host, mk, run } = setup(4, {}); const a = mk('A', 'a', true), b = mk('B', 'b'), c = mk('C', 'c'), d = mk('D', 'd'), R = () => host.room; assert.equal(d.slot, 3); assert.equal(R().map, 'og', 'čtyři a Impérium se na Alfu nevejdou'); assert.equal(R().mode, 'koop');
+  b.send({ k: 'map', id: 'jezero' }); assert.equal(R().map, 'og', 'mapu vybírá hostitel'); a.send({ k: 'map', id: 'jezero' }); assert.match(a.room.problem, /místo jen pro 4/); a.send({ k: 'mode', mode: 'dvojice' }); assert.equal(a.room.problem, ''); assert.deepEqual(R().slots.map((s) => s.team), [1, 1, 2, 2]);
+  a.send({ k: 'map', id: 'og' }); b.send({ k: 'place', i: 1, p: 4 }); assert.equal(R().slots[1].place, 4); a.send({ k: 'place', i: 0, p: 4 }); assert.equal(R().slots[0].place, -1, 'obsazené'); b.send({ k: 'place', i: 2, p: 5 }); a.send({ k: 'place', i: 2, p: 5 }); assert.equal(R().slots[2].place, -1, 'cizímu hráči místo nevyberu'); a.send({ k: 'place', i: 0, p: 8 }); a.send({ k: 'place', i: 0, p: 'x' }); assert.equal(R().slots[0].place, -1);
+  a.send({ k: 'place', i: 4, p: 7 }); assert.equal(R().empire.place, -1, 'Impérium nehraje'); a.send({ k: 'place', i: 0, p: 0 }); a.send({ k: 'start' }); run(1, [a, b, c, d]); const w = host.battle.world, S = w.map.starts, at = (s) => w.blds.find((q) => q.owner === s && q.kind === 'velitelstvi'), on = (s, i) => Math.hypot(at(s).x - S[i].x, at(s).z - S[i].z) < 3;
+  assert.ok(on(0, 0) && on(1, 4)); assert.equal(new Set([0, 1, 2, 3].map((s) => S.findIndex((_, i) => on(s, i)))).size, 4); run(20, [a, b, c, d]); for (const q of [b, c, d]) assert.equal(q.world.fog.now.length, 150 * 150);
+  const s = JSON.parse(JSON.stringify(host.save())); setup(1, {}).host.load(s); d.drop(); assert.deepEqual(a.status.waiting, [3]); a.send({ k: 'drop', slot: 3, choice: 'ai' }); assert.ok(!host.isPaused());
+});
+test('Impérium a počítače: místo jim vybírá hostitel, změna mapy výběr zruší', () => {
+  const { host, mk } = setup(2, {}); const a = mk('A', 'a', true), b = mk('B', 'b'), R = host.room; a.send({ k: 'slot', i: 2, s: { type: 'ai' } }); a.send({ k: 'map', id: 'og' }); b.send({ k: 'place', i: 4, p: 2 }); assert.equal(R.empire.place, -1); a.send({ k: 'place', i: 4, p: 2 }); a.send({ k: 'place', i: 2, p: 6 }); assert.equal(R.empire.place, 2); assert.equal(R.slots[2].place, 6);
+  a.send({ k: 'place', i: 4, p: -1 }); assert.equal(R.empire.place, -1); a.send({ k: 'place', i: 4, p: 2 }); a.send({ k: 'empire', s: { on: false } }); assert.equal(R.empire.place, -1); a.send({ k: 'slot', i: 2, s: { type: 'empty' } }); assert.equal(R.slots[2].place, -1); b.send({ k: 'place', i: 1, p: 1 }); a.send({ k: 'map', id: 'jezero' }); assert.equal(R.slots[1].place, -1); a.send({ k: 'map', id: 'neni' }); assert.equal(R.map, 'jezero');
 });
 test('značky dostane jen spojenec', () => {
   const { mk, run } = setup(3, {}); const a = mk('A', 'a', true), b = mk('B', 'b'), c = mk('C', 'c'); a.send({ k: 'mode', mode: 'dva' }); a.send({ k: 'start' }); run(0.2, [a, b, c]); b.send({ k: 'mark', x: 5, z: 6 }); b.send({ k: 'mark', x: 'a', z: 6 });

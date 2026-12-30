@@ -1,6 +1,6 @@
 // Hostitel: spravuje místnost, počítá bitvu a rozesílá změny.
 import { VERSION } from '../version.js';
-import { EMPIRE } from '../sim/data.js';
+import { EMPIRE, SEATS } from '../sim/data.js';
 import { createBattle } from '../sim/setup.js';
 import { packBattle, unpackBattle } from '../sim/save.js';
 import { applyCommand } from '../sim/commands.js';
@@ -9,7 +9,7 @@ import { HALF } from '../sim/map.js';
 import { Bot } from '../sim/ai.js';
 import { DeltaEncoder } from './snapshot.js';
 import { SNAP_EVERY, DROP_AFTER } from './config.js';
-import { newRoom, setMode, editSlot, editEmpire, editMap, editMoney, startProblem } from './room.js';
+import { newRoom, setMode, editSlot, editEmpire, editMap, editMoney, editPlace, canPlace, startProblem } from './room.js';
 
 const SAVE_EVERY = 30000; // ms mezi automatickým uložením
 const cleanName = (n) => (typeof n === 'string' ? n.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16) : '') || 'Velitel';
@@ -19,7 +19,7 @@ export class Host {
   constructor({ people = 1, tanks = 2, base = true, fog = base, now = () => performance.now() } = {}) {
     this.now = now; this.tanks = tanks; this.base = base; this.fog = fog;
     this.room = newRoom(people); this.state = 'lobby';
-    this.clients = new Set(); this.tokens = [null, null, null];
+    this.clients = new Set(); this.tokens = Array(SEATS).fill(null);
     this.battle = null; this.acc = 0; this.lastTick = null; this.steps = 0;
     this.userPause = null; this.control = {}; // control[slot] = 'human' | 'ai' | číslo spojence
     this.talk = []; // poslední zprávy chatu
@@ -62,6 +62,7 @@ export class Host {
       case 'empire': if (boss && this.state === 'lobby') { editEmpire(this.room, m.s); this.sendRoom(); } break;
       case 'money': if (boss && this.state === 'lobby') { editMoney(this.room, m.n); this.sendRoom(); } break;
       case 'map': if (boss && this.state === 'lobby') { editMap(this.room, m.id); this.sendRoom(); } break;
+      case 'place': if (this.state === 'lobby' && canPlace(this.room, m.i, c.slot, boss) && editPlace(this.room, m.i, m.p)) this.sendRoom(); break;
       case 'start': if (boss && this.state === 'lobby' && !startProblem(this.room)) this.start(); break;
       case 'lobby': if (boss && this.state === 'play') this.toLobby(); break;
       case 'drop': if (boss) this.dropChoice(m.slot, m.choice); break;
@@ -125,7 +126,7 @@ export class Host {
       // Kdo komu velel v zastoupení, o to přijde také.
       for (const k in this.control) if (this.control[k] === c.slot) this.control[k] = 'wait';
       this.sendRoom(); this.sendStatus();
-    } else { this.tokens[c.slot] = null; s.name = ''; this.sendRoom(); }
+    } else { this.tokens[c.slot] = null; s.name = ''; s.place = -1; this.sendRoom(); }
   }
 
   // ---- Výpadky ----
@@ -146,7 +147,7 @@ export class Host {
     for (const k in this.control) if (this.control[k] === slot) o.add(Number(k));
     return o;
   }
-  waiting() { return [0, 1, 2].filter((i) => this.control[i] === 'wait' && (this.battle?.world.list.some((u) => u.owner === i) || this.battle?.world.blds.some((b) => b.owner === i))); }
+  waiting() { return this.room.slots.map((_, i) => i).filter((i) => this.control[i] === 'wait' && (this.battle?.world.list.some((u) => u.owner === i) || this.battle?.world.blds.some((b) => b.owner === i))); }
   isPaused() { return this.userPause !== null || this.waiting().length > 0; }
 
   // ---- Bitva ----
@@ -167,17 +168,18 @@ export class Host {
   // Celá bitva i s místností jako prostá data. Klíče hráčů se do souboru nedávají.
   save(withTokens = true) {
     if (this.state !== 'play') return null; const w = this.battle.world;
-    return { app: 'three-generals', v: VERSION, at: Date.now(), time: Math.round(w.time), room: JSON.parse(JSON.stringify(this.room)), tokens: withTokens ? [...this.tokens] : [null, null, null], battle: packBattle(this.battle) };
+    return { app: 'three-generals', v: VERSION, at: Date.now(), time: Math.round(w.time), room: JSON.parse(JSON.stringify(this.room)), tokens: withTokens ? [...this.tokens] : this.tokens.map(() => null), battle: packBattle(this.battle) };
   }
   // Pokračuje v uložené bitvě: hra stojí, dokud se nevrátí spoluhráči a někdo nezruší pauzu.
   load(d) {
     if (d?.app !== 'three-generals') throw new Error('format');
-    const battle = unpackBattle(d.battle), r = newRoom([1, 2, 3].includes(d.room?.people) ? d.room.people : 1);
-    setMode(r, d.room.mode); if (!Array.isArray(d.room.slots) || d.room.slots.length !== 3) throw new Error('format');
+    const battle = unpackBattle(d.battle), r = newRoom([1, 2, 3, 4].includes(d.room?.people) ? d.room.people : 1);
+    setMode(r, d.room.mode); if (!Array.isArray(d.room.slots) || ![3, SEATS].includes(d.room.slots.length)) throw new Error('format');
+    r.slots.forEach((q) => { q.type = 'empty'; }); // do verze 0.15 byla jen tři místa
     d.room.slots.forEach((s, i) => { const t = r.slots[i]; t.type = i === 0 ? 'human' : ['human', 'ai', 'empty'].includes(s.type) ? s.type : 'empty'; editSlot(r, i, { faction: s.faction, team: s.team, difficulty: s.difficulty }, true); if (t.type === 'human') Object.assign(t, { name: cleanName(s.name), lost: true, online: false }); });
     editEmpire(r, d.room.empire); editMoney(r, d.room.money); editMap(r, d.battle.map); r.code = this.room.code;
     this.room = r; this.battle = battle; this.state = 'play'; this.acc = 0; this.steps = 0; this.control = {}; this.userPause = r.slots[0].name;
-    this.tokens = [0, 1, 2].map((i) => (typeof d.tokens?.[i] === 'string' ? d.tokens[i].slice(0, 64) : null));
+    this.tokens = r.slots.map((_, i) => (typeof d.tokens?.[i] === 'string' ? d.tokens[i].slice(0, 64) : null));
     r.slots.forEach((s, i) => { if (s.type === 'human') { this.control[i] = 'wait'; battle.bots.delete(i); } if (s.type === 'ai') this.control[i] = 'ai'; });
   }
   toLobby() {
@@ -216,7 +218,7 @@ export class Host {
   // ---- Odesílání ----
   all(m) { for (const c of this.clients) if (c.ok) c.link.send(m); }
   sendRoom() { this.all({ k: 'room', state: this.state, room: this.room, problem: startProblem(this.room) }); }
-  sendPings() { const p = [0, 0, 0]; for (const c of this.clients) if (c.slot >= 0) p[c.slot] = c.ping; this.all({ k: 'pings', p }); }
+  sendPings() { const p = Array(SEATS).fill(0); for (const c of this.clients) if (c.slot >= 0) p[c.slot] = c.ping; this.all({ k: 'pings', p }); }
   sendStatus() {
     this.all({ k: 'status', by: this.userPause, paused: this.isPaused(), waiting: this.waiting(), control: this.control });
   }

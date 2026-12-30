@@ -1,7 +1,8 @@
 // Herní data: frakce, jednotky, budovy a účinnost zbraní. Žádné vykreslování, žádná síť.
 
-export const EMPIRE = 3; // index místa Impéria (místa hráčů jsou 0-2)
-export const EMPIRE_TEAM = 4;
+export const SEATS = 4;       // nejvíc hráčů, jejich místa jsou 0 až 3
+export const EMPIRE = 4;      // číslo místa Impéria
+export const EMPIRE_TEAM = 5; // hráči mají týmy 1 až 4
 
 export const FACTIONS = {
   unie: {
@@ -24,7 +25,7 @@ export const FACTIONS = {
 export const PLAYABLE = ['unie', 'dynastie', 'duna'];
 
 // Náhradní barvy, když si dva hráči zvolí stejnou frakci.
-export const SPARE_COLORS = ['#9a5be0', '#e65fa8', '#e8d23c'];
+export const SPARE_COLORS = ['#9a5be0', '#e65fa8', '#e8d23c', '#9be82e'];
 
 export const DIFFICULTY = {
   beta: { name: 'Beta', empire: true }, // nejlehčí, jen pro Impérium

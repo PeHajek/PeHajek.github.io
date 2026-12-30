@@ -1,6 +1,6 @@
 // Svět bitvy: pohyb, střelba, zásahy. Počítá ho jen hostitel.
 import { UNITS, ECONOMY, EFFECT, HOMING, SPLASH, ARC, LEVELS, SUPER, WRECK, effect, defOf, flying, armorOf, gunOf } from './data.js';
-import { HALF } from './map.js';
+import { HALF, onSize } from './map.js';
 import { Pathfinder } from './path.js';
 import { edge } from './place.js';
 import { stepEconomy, thinkHarvester, thinkDozer, leaveSite } from './economy.js';
@@ -13,7 +13,7 @@ import { freshWells, stepWells } from './wells.js';
 import { FOG_N, reveal, cellAt } from './fog.js';
 
 export const STEP = 0.05; // délka jednoho kroku simulace (20x za sekundu)
-const HASH = 8, HN = Math.ceil((HALF * 2) / HASH);
+const HASH = 8; let HN = 0; onSize(() => { HN = Math.ceil((HALF * 2) / HASH); });
 
 export const wrap = (a) => {
   while (a > Math.PI) a -= Math.PI * 2;
@@ -382,6 +382,7 @@ export class World {
       if (a.under || a.land > 0.3) continue;
       this.near(a.x, a.z, a.def.radius * (a.def.sea ? 1.4 : 1) + 5, (b) => {
         if (b.id <= a.id || !a.def.air !== !b.def.air || b.land > 0.3) return;
+        if (!a.def.sea !== !b.def.sea && (this.map.onDeck(a.x, a.z) || this.map.onDeck(b.x, b.z))) return; // jeden na mostě, druhý pod ním
         let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
         const min = (a.def.radius + b.def.radius) * (a.def.sea && b.def.sea ? 1.4 : 1); // lodě jsou dlouhé
         const run = this.crushes(a, b) ? [a, b] : this.crushes(b, a) ? [b, a] : null; if (run && this.under(...run)) { flat.push(run); return; }
