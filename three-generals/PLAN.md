@@ -397,6 +397,7 @@ Do hry se nic z toho nepřidává, dokud zadavatel návrh mapy neschválí.
 - Mapa OG podle obrázku od zadavatele: souš 480 × 460 m (Alfa 320 × 320 m), moře po okrajích, 8 startovních míst, 12 nalezišť, 10 ropných vrtů (5 dvojic), řeka místo příkopu a ostrůvek uprostřed.
 - 6 mostů (zadání: aspoň 4), vozovka 28 m, aby projeli tři Overloadi vedle sebe, a lodě je podplují.
 - 2. návrh (30. 12. 2026, podle připomínek): krajní mosty posunuté ke středu (104 m od osy) ústí do společné nížiny, ne do základen. Základny leží na plošinách asi 4,5 m vysokých se skalnatým okrajem, na každou vedou 3 nájezdy (průjezd 16 m pro střed vozidla), jinudy se tam po zemi nedá dostat. Rohy s nalezištěm jsou společné.
+- 3. návrh (30. 12. 2026): základny jsou stejně velké (asi 12 000 m² na stavění), souš kvůli tomu narostla na 520 × 484 m, řeka se nikde nezúžila. Písek je na základnách, v rozích a na okrajích, tráva na ostrůvku a v nížině kolem mostů.
 - Před hrou si hráč vybere místo svého velitelství i místo Impéria a dalších počítačových hráčů.
 - Návrh i s rozměry leží mimo web ve složce `CaC/navrh-mapy-OG` (`podklad-pro-stavbu.py` má souřadnice a výpočet průjezdnosti).
 
