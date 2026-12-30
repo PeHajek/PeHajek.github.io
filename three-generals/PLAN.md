@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 30. 12. 2026, verze hry 0.15.1 (hranaté velitelství Duny a vyrovnaná Unie; na webu je zatím 0.15.0), větev `three-generals`.
+Aktualizováno 30. 12. 2026, verze hry 0.15.1 (hranaté velitelství Duny a vyrovnaná Unie, nahrána na web 30. 12. 2026), větev `three-generals`.
 
 ```
 Etapa 5  [##################--]  90 %   (zbývají další mapy a závěrečné zkoušky, výuka je odložená)
