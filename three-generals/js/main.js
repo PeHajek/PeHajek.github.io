@@ -43,7 +43,7 @@ class App {
   setPref(k, v) { this.prefs[k] = v; if (k !== 'lag') store.set(k, v === true ? '1' : v === false ? '0' : v); }
 
   // ---- Obrazovky ----
-  screen(e) { ui.replaceChildren(e); }
+  screen(e) { const y = ui.querySelector('.lobby')?.scrollTop || 0; ui.replaceChildren(e); if (y) e.scrollTop = y; } // po změně v místnosti stránka neodskočí nahoru
   home() { this.playing = false; this.chat.refresh(); this.homeView(); this.screen(homeScreen(this)); }
   setUrl(code) { const p = new URLSearchParams(location.search); if (code) p.set('room', code); else p.delete('room'); const q = p.toString(); history.replaceState(null, '', location.pathname + (q ? '?' + q : '')); this.urlCode = code; try { if (code && !this.server) sessionStorage.setItem('tg-active', code); else sessionStorage.removeItem('tg-active'); } catch { /* nic */ } }
   dialog(title, body, buttons, { close = true, lock = false } = {}) {
@@ -94,7 +94,7 @@ class App {
   // ---- Bitva ----
   battle(m) {
     const again = this.playing; this.playing = true; this.pings = null; this.shownEnd = this.shownOut = false; if (!again) this.closeModal(true); this.view.orbit = null; this.view.setMap(m.map); this.view.reset(m.players); if (!again) this.input.reset(); this.hud = new Hud(this); this.view.onSeize = (e) => this.hud.seized(e); this.view.onUnman = (e) => this.hud.unmanned(e); this.view.onHack = (e, b) => this.hud.hacked(e, b); this.view.onWell = (e, o) => this.hud.well(e, o); this.screen(this.hud.root); this.chat.refresh();
-    const me = m.players.find((p) => p.slot === this.client.slot); if (me && !again) this.view.jump(me.start.x * 0.88, me.start.z * 0.88, 74);
+    const me = m.players.find((p) => p.slot === this.client.slot); if (me && !again) { const k = 1 - 16 / Math.hypot(me.start.x, me.start.z); this.view.jump(me.start.x * k, me.start.z * k, 74); }
   }
   toast(t, sound) { this.hud?.toast(t, sound); }
   no(t) { this.toast(t, 'chyba'); } // odmítnutý rozkaz

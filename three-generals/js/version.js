@@ -1,2 +1,2 @@
 // Verze hry. Všichni hráči v místnosti musí mít stejnou.
-export const VERSION = '0.15.1';
+export const VERSION = '0.16.0';

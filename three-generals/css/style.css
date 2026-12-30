@@ -20,7 +20,7 @@ input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0
 .home h1{font-size:clamp(52px,7.4vw,88px);line-height:.88;font-weight:800;text-transform:uppercase;letter-spacing:-.015em}
 .home h1 span{display:block;color:var(--gold)}
 .home label{display:grid;gap:6px;color:var(--dim);font-size:14px;max-width:360px}
-.count{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:440px}
+.count{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:560px}
 .count button{padding:16px 10px 13px;background:rgba(241,237,226,.08);border:1px solid var(--line);border-radius:4px;text-align:left}
 .count button:hover{background:var(--gold);color:#1c1708}
 .count b{display:block;font:800 40px/1 "Avenir Next Condensed",system-ui}.count span{font-size:14px}
@@ -35,8 +35,16 @@ input[type=text]{font:inherit;font-weight:600;color:var(--ink);background:rgba(0
 .code{display:flex;align-items:center;gap:14px}.code .num{font-size:46px;line-height:1;font-weight:800;letter-spacing:.14em;color:var(--gold);-webkit-user-select:text;user-select:text}.code small{color:var(--dim);display:block}
 .modes{display:flex;gap:8px;flex-wrap:wrap}.modes .btn{font-size:16px;padding:8px 14px}.btn.on{background:var(--ink);color:#171c1f}
 .hint{color:var(--dim)}
-.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:stretch}
-@media(max-width:1000px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:stretch}
+.maps{display:grid;grid-template-columns:minmax(240px,320px) minmax(0,600px);gap:22px;align-items:start}.maps>div{display:grid;gap:9px}
+.plan{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:4px;overflow:hidden}.plan canvas{position:absolute;inset:0;width:100%;height:100%}
+.spot{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid #fff;background:rgba(19,24,26,.72);color:#fff;font:700 17px/1 "Avenir Next Condensed",system-ui;display:grid;place-items:center;padding:0}
+.spot:hover:enabled:not(.taken){background:var(--gold);color:#1c1708}.spot.taken{border-color:var(--c);background:var(--c);color:#fff;opacity:1}.spot svg{width:26px;height:26px}
+.whos{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px}.whos button{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:4px;background:rgba(241,237,226,.08);text-align:left;padding:7px 10px}
+.whos b,.whos span{display:block}.whos span{font-size:13px;color:var(--dim)}.whos button[on],.whos button.on{background:var(--ink);color:#171c1f}.whos button[on] span,.whos button.on span{color:#4a5054}.whos button:disabled{opacity:.6}
+@media(max-width:760px){.maps{grid-template-columns:1fr}}
+@media(max-width:1240px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:820px){.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .slot{--c:#777;background:var(--panel);border-top:4px solid var(--c);border-radius:4px;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
 .slot.off{background:rgba(19,24,26,.6)}.slot.off h3{color:var(--dim)}.slot svg.big{width:72px;height:72px;color:var(--c)}
 .slot .who{display:flex;gap:14px;align-items:center;min-height:72px}.slot h3{font-size:25px;line-height:1.05;font-weight:700;overflow-wrap:anywhere}

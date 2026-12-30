@@ -29,7 +29,7 @@ export function buildTerrain(map) {
     for (const s of map.starts) { const d = Math.hypot(x - s.x, z - s.z); if (d < 27) dirt = Math.max(dirt, 0.62 * cut((27 - d) / 8)); }
     for (const s of [...map.deposits, ...map.wells]) { const d = Math.hypot(x - s.x, z - s.z); if (d < 11) dirt = Math.max(dirt, cut(((grass ? 8 : 11) - d) / 4)); }
     if (grass) { // mapa OG: základny a okraje jsou písek, tráva jen kolem řeky a na ostrůvku
-      const G = grass[k]; dirt *= 0.25 + 0.75 * G; sand = Math.max(sand, 1 - G); rock = Math.max(rock, cut((h - 1.5 - tops[k] * 4.5) / 1.1));
+      const G = grass[k]; dirt *= 0.15 + 0.45 * G; sand = Math.max(sand, 1 - G); rock = Math.max(rock, cut((h - 1.5 - tops[k] * 4.5) / 1.1));
       for (const m of map.decks) { const q = Math.max(Math.abs(x - m.x) - m.w / 2 - 1, Math.abs(z - m.z) - m.l / 2 - 2); if (q < 3.5) { const v = cut(1 - q / 3.5 + (b - 0.5) * 0.9); dirt = Math.max(dirt, v); sand *= 1 - v; } }
     }
     dirt = cut(dirt) * (1 - rock) * (1 - sand); sand *= 1 - rock * 0.8; const v = [Math.max(0, 1 - dirt - rock - sand), dirt, rock, sand]; w.set(v, k * 4); wTex.set(v.map((q) => Math.min(255, q * 255)), k * 4);

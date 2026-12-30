@@ -77,6 +77,6 @@ function build() {
 }
 
 export const OG = {
-  name: 'OG', desc: 'Osm vyvýšených základen, řeka s ostrůvkem uprostřed a šest mostů, pod kterými proplují lodě. Dvakrát větší než Alfa.',
+  name: 'OG', desc: 'Osm vyvýšených základen, řeka s ostrůvkem uprostřed a šest mostů, pod kterými proplují lodě. Víc než dvakrát větší než Alfa.',
   half: HALF, ext: EXT, land: { x: LX, z: LZ }, starts, shore, build,
 };

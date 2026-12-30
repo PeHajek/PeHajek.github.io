@@ -96,9 +96,11 @@ export class Host {
       if (i < 0) return reject('running');
     } else {
       i = slots.findIndex((s) => s.type === 'human' && !s.online);
-      if (i < 0) i = slots.findIndex((s) => s.type === 'empty');
-      if (i < 0) return reject('full');
-      slots[i].type = 'human';
+      if (i < 0) {
+        i = slots.findIndex((s) => s.type === 'empty'); if (i < 0) return reject('full'); slots[i].type = 'human';
+        // Přišel někdo navíc: nabídnou se režimy pro víc hráčů a nový dostane správný tým.
+        if (!slots.some((s) => s.type === 'ai') && i + 1 > this.room.people) { this.room.people = i + 1; if (!setMode(this.room, this.room.mode)) setMode(this.room, 'koop'); this.reseat(); }
+      }
     }
     c.slot = i; c.ok = true; this.tokens[i] = token || null;
     Object.assign(slots[i], { online: true, lost: false, name });
