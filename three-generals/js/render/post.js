@@ -28,10 +28,12 @@ export class Post {
       void main(){ vec3 c=vec3(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) c+=texture2D(tA,vUv+vec2(x,y)*uPx).rgb*(x==0?2.:1.)*(y==0?2.:1.); gl_FragColor=vec4(c/16.*uK,1.); }`, { tA: null, uPx: V(), uK: 1 }, { blending: THREE.AdditiveBlending, transparent: true });
     this.mOut = mat(`uniform sampler2D tC,tB,tO; uniform float uB,uO; uniform vec2 uPx;
       float hsh(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
-      void main(){ vec3 c=texture2D(tC,vUv).rgb; if(uO>0.) c*=mix(vec3(1.),mix(vec3(.10,.09,.13),vec3(1.),texture2D(tO,vUv).r),uO); if(uB>0.) c+=texture2D(tB,vUv).rgb*uB;
+      // Doostření jen v rozsahu okolních bodů, aby kolem hran nevznikly světlé lemy
+      vec3 crisp(){ vec3 c=texture2D(tC,vUv).rgb,n=texture2D(tC,vUv+vec2(0.,uPx.y)).rgb,s=texture2D(tC,vUv-vec2(0.,uPx.y)).rgb,e=texture2D(tC,vUv+vec2(uPx.x,0.)).rgb,w=texture2D(tC,vUv-vec2(uPx.x,0.)).rgb; vec3 lo=min(c,min(min(n,s),min(e,w))),hi=max(c,max(max(n,s),max(e,w))); return clamp(c+(c*4.-n-s-e-w)*.22,lo,hi); }
+      void main(){ vec3 c=crisp(); if(uO>0.) c*=mix(vec3(1.),mix(vec3(.10,.09,.13),vec3(1.),texture2D(tO,vUv).r),uO); if(uB>0.) c+=texture2D(tB,vUv).rgb*uB;
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
-        vec3 g=gl_FragColor.rgb; float l=dot(g,vec3(.2126,.7152,.0722)); g=mix(vec3(l),g,1.1); g=mix(g,g*g*(3.-2.*g),.22); g*=mix(vec3(.96,.99,1.05),vec3(1.03,1.,.96),smoothstep(.05,.7,l));
+        vec3 g=gl_FragColor.rgb; float l=dot(g,vec3(.2126,.7152,.0722)); g=mix(vec3(l),g,.96); g=mix(g,g*g*(3.-2.*g),.34); g*=mix(vec3(.96,.99,1.05),vec3(1.03,1.,.96),smoothstep(.05,.7,l));
         vec2 v=vUv-.5; g*=1.-dot(v,v)*.42; gl_FragColor=vec4(clamp(g,0.,1.),1.);
         #include <colorspace_fragment>
         gl_FragColor.rgb+=(hsh(gl_FragCoord.xy)-.5)/255.; }`, { tC: null, tB: null, tO: null, uB: 0.1, uO: 0.85, uPx: V() });
@@ -57,7 +59,7 @@ export class Post {
       let src = this.main, cut = 1.15; for (const m of this.mips) { fullscreen(r, u(this.mDown, { tA: src.texture, uPx: [1 / src.width, 1 / src.height], uCut: cut }), m); src = m; cut = 0; }
       const auto = r.autoClear; r.autoClear = false; for (let i = this.mips.length - 1; i > 0; i--) { const a = this.mips[i]; fullscreen(r, u(this.mUp, { tA: a.texture, uPx: [1 / a.width, 1 / a.height], uK: 0.9 }), this.mips[i - 1]); } r.autoClear = auto;
     }
-    fullscreen(r, u(this.mOut, { tC: this.main.texture, tB: this.bloom ? this.mips[0].texture : null, tO: this.ao ? this.aoB.texture : null, uB: this.bloom ? 0.22 : 0, uO: this.ao ? 0.8 : 0 }), null);
+    fullscreen(r, u(this.mOut, { tC: this.main.texture, tB: this.bloom ? this.mips[0].texture : null, tO: this.ao ? this.aoB.texture : null, uB: this.bloom ? 0.2 : 0, uO: this.ao ? 0.9 : 0, uPx: [1 / this.w, 1 / this.h] }), null);
     if (overlay) { const auto = r.autoClear; r.autoClear = false; r.render(overlay, camera); r.autoClear = auto; }
     this.info = info;
   }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { ALTITUDE, rolesOf, UNITS, typeOf } from '../sim/data.js';
 import { fogged, shared, SUBS } from './warfog.js';
-import { buildModel, teamMaterial, warmModels } from './models.js';
+import { buildModel, teamMaterial, warmModels, coarseShadow } from './models.js';
 import './ships.js';
 import './subs.js';
 import './tanks.js';
@@ -15,6 +15,8 @@ import './elite.js';
 import { WATER_Y } from '../sim/map.js';
 import { tex } from './textures.js';
 
+// Do grafické karty se pošlou jen první n položek, které se opravdu kreslí, ne celá rezerva
+export const sendOnly = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; };
 const CAP = 440;
 export { CAP };
 export class UnitsView {
@@ -31,8 +33,9 @@ export class UnitsView {
       if (this.models[t]) return this.models[t]; const m = buildModel(t);
       for (const l of m.lods) l.hull.setAttribute('aAnim', (l.anim = new THREE.InstancedBufferAttribute(new Float32Array(CAP), 1).setUsage(THREE.DynamicDrawUsage)));
       m.draw = m.lods.map((l, i) => ({ anim: l.anim, hull: inst(l.hull, mat, CAP, true), turret: inst(l.turret, mat, CAP, true), top: l.top ? inst(l.top, mat, 40, true) : null, n: 0, k: 0 })); // top = přikoupený kulomet na věži
+      const far = m.lods.map((l) => [l.hull.clone(), l.turret.clone()]); m.draw.forEach((d, i) => { const c = far[Math.min(3, i + 1)]; coarseShadow(d.hull, c[0]); coarseShadow(d.turret, c[1]); });
       m.lods[2].hull.computeBoundingBox(); m.belly = Math.max(0.1, -m.lods[0].hull.boundingBox?.min.y || -m.lods[2].hull.boundingBox.min.y);
-      m.wreck = { hull: inst(m.lods[2].hull, burnt, 160, true), turret: inst(m.lods[2].turret, burnt, 160, true) };
+      m.wreck = { hull: inst(far[2][0], burnt, 160, true), turret: inst(far[2][1], burnt, 160, true) };
       return (this.models[t] = m);
     };
     this.idle = new THREE.Color('#8b8880'); this.grey = new THREE.Color(); this.sand = new THREE.Color(); this.sandy = new THREE.Color('#8d7a4c'); this.colors = {}; this.sc = new THREE.Vector3(); this.up = new THREE.Vector3(); this.f = new THREE.Vector3(); this.r = new THREE.Vector3(); this.p = new THREE.Vector3(); this.M = new THREE.Matrix4(); this.T = new THREE.Matrix4();
@@ -71,7 +74,7 @@ export class UnitsView {
   // Pruh života nad budovou; volá se po update()
   addBar(x, y, z, k, col) {
     const i = this.barN; if (i >= CAP) return; this.barA.array.set([x, y, z, k], i * 4); this.barL.array[i] = 10; if (col) this.barC.array.set([col.r, col.g, col.b], i * 3); this.barN++;
-    this.bars.geometry.instanceCount = this.barN; this.bars.visible = true;
+    this.bars.geometry.instanceCount = this.barN; this.bars.visible = true; for (const a of [this.barA, this.barC, this.barL]) sendOnly(a, this.barN);
   }
 
   // Výška letu plynule sleduje terén, aby vrtulník neposkakoval přes skály.
@@ -144,10 +147,10 @@ export class UnitsView {
       const M = this.basis(s.h, this.up); M.setPosition(s.x, WATER_Y - (UNITS[s.type].sub ? 1.5 : 0) - k * k * 5, s.z); d.hull.setMatrixAt(n, M); this.p.fromArray(model.at).applyMatrix4(M); const T = this.basis(s.th, this.up); T.setPosition(this.p.x, this.p.y, this.p.z); d.turret.setMatrixAt(n, T); d.anim.array[n] = 0;
       const col = this.colors[s.owner]; if (col) { d.hull.setColorAt(n, col); d.turret.setColorAt(n, col); } d.n++;
     }
-    for (const t in this.models) for (const d of this.models[t].draw) for (const i of [d.hull, d.turret]) { i.count = d.n; i.visible = d.n > 0; if (d.n) d.anim.needsUpdate = true; if (d.n) { i.instanceMatrix.needsUpdate = true; i.instanceColor.needsUpdate = true; } }
-    for (const t in this.models) for (const d of this.models[t].draw) if (d.top) { d.top.count = d.k; d.top.visible = d.k > 0; if (d.k) { d.top.instanceMatrix.needsUpdate = true; d.top.instanceColor.needsUpdate = true; } }
-    this.ring.count = rings; this.ring.visible = rings > 0; if (rings) { this.ring.instanceMatrix.needsUpdate = true; this.ring.instanceColor.needsUpdate = true; }
-    this.barN = bars; this.bars.geometry.instanceCount = bars; this.bars.visible = bars > 0; this.barA.needsUpdate = this.barC.needsUpdate = this.barL.needsUpdate = true;
+    for (const t in this.models) for (const d of this.models[t].draw) for (const i of [d.hull, d.turret]) { i.count = d.n; i.visible = d.n > 0; if (d.n) { sendOnly(d.anim, d.n); sendOnly(i.instanceMatrix, d.n); sendOnly(i.instanceColor, d.n); } }
+    for (const t in this.models) for (const d of this.models[t].draw) if (d.top) { d.top.count = d.k; d.top.visible = d.k > 0; if (d.k) { sendOnly(d.top.instanceMatrix, d.k); sendOnly(d.top.instanceColor, d.k); } }
+    this.ring.count = rings; this.ring.visible = rings > 0; if (rings) { sendOnly(this.ring.instanceMatrix, rings); sendOnly(this.ring.instanceColor, rings); }
+    this.barN = bars; this.bars.geometry.instanceCount = bars; this.bars.visible = bars > 0; if (bars) for (const a of [this.barA, this.barC, this.barL]) sendOnly(a, bars);
     this.bars.material.uniforms.uPx.value.set(84 / size.w, 36 / size.h);
   }
 

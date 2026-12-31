@@ -14,7 +14,7 @@ const strip = ({ def, ...o }) => o;
 const PLAIN = ['time', 'nextId', 'seed', 'over', 'rubble', 'deposits', 'shells', 'wrecks', 'fogIn', 'zones', 'eyes', 'strikes', 'blasts', 'tick', 'wells'], SETS = ['hadTeams', 'hadBase', 'outTeams', 'bare'];
 
 export function packBattle({ world: w, bots, players }) {
-  const d = { f: SAVE_FORMAT, map: w.map.id, players: w.players, list: players, units: w.list.map((u) => ({ ...strip(u), load: u.load.map(strip) })), nest: w.nest.map((u) => ({ ...strip(u), load: u.load.map(strip) })), dozers: 1, seats: 1, big: 1, pads: 1, blds: w.blds.map(strip), bots: [...bots.values()].map((b) => b.save()) };
+  const d = { f: SAVE_FORMAT, map: w.map.id, players: w.players, list: players, units: w.list.map((u) => ({ ...strip(u), load: u.load.map(strip) })), nest: w.nest.map((u) => ({ ...strip(u), load: u.load.map(strip) })), dozers: 1, seats: 1, big: 1, isle: 1, pads: 1, blds: w.blds.map(strip), bots: [...bots.values()].map((b) => b.save()) };
   for (const k of PLAIN) d[k] = w[k];
   for (const k of SETS) d[k] = [...w[k]];
   if (w.fog) d.fog = [...w.fog].map(([team, f]) => ({ team, now: packGrid(f.now), seen: packGrid(f.seen), known: [...f.known.values()].map(strip) }));
@@ -23,6 +23,7 @@ export function packBattle({ world: w, bots, players }) {
 
 export function unpackBattle(d) {
   if (d?.f !== SAVE_FORMAT || !Object.hasOwn(MAPS, d.map)) throw new Error('format');
+  if (d.map === 'og' && !d.isle) d = { ...d, map: 'og16' }; // uloženo s menším ostrůvkem
   const ok = (l) => Array.isArray(l), num = (o, ...k) => k.every((q) => Number.isFinite(o[q]));
   if (![d.players, d.list, d.units, d.blds, d.bots, d.rubble, d.deposits, d.shells, d.wrecks].every(ok)) throw new Error('format');
   if (![...d.players, ...d.list].every((p) => Object.hasOwn(FACTIONS, p.faction))) throw new Error('format');

@@ -1,11 +1,12 @@
 // Mapa: výšky terénu, průchodnost a startovní místa.
 // Stejný kód používá logika hry i vykreslování, takže se nemohou rozejít.
 import { ALFA } from './mapalfa.js';
-import { OG } from './mapog.js';
+import { OG, OG_OLD } from './mapog.js';
 export { noise } from './noise.js';
 
 // Klíč mapy je i v uložených hrách, proto se nemění; hráč vidí name.
 export const MAPS = { jezero: ALFA, og: OG };
+Object.defineProperty(MAPS, 'og16', { value: OG_OLD }); // jen pro starší uložené hry, ve výběru map se neukáže
 
 export const CELL = 2;         // velikost políčka v metrech
 export const WATER_Y = -1.3;
@@ -30,6 +31,8 @@ export function seaDir(x, z) {
 }
 
 
+// Výška vozovky mostu b nad středem (dz = vzdálenost od středu mostu): stoupání, rovný střed, klesání. Podle téhle křivky se most i kreslí.
+export const arch = (b, dz) => b.h * 0.5 * (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, (b.l / 2 - Math.abs(dz)) / b.r))));
 const cache = new Map();
 // Mapa jen k prohlédnutí (náhled v místnosti), nic nepřepíná.
 export function peekMap(id) {
@@ -40,7 +43,7 @@ export function createMap(id = 'jezero') { use(MAPS[id]); return peekMap(id); }
 
 // Rozměry jsou tu schválně místní: náhled se staví, i když se hraje jinde.
 function buildMap(id, def) {
-  const { heights, deposits, wells, rock, decks = [], grass, tops } = def.build(), { starts, ext: EXT, half: HALF } = def, N = (HALF * 2) / CELL, VN = (EXT * 2) / CELL + 1;
+  const { heights, deposits, wells, rock, decks = [], roads = [], grass, tops } = def.build(), { starts, ext: EXT, half: HALF } = def, N = (HALF * 2) / CELL, VN = (EXT * 2) / CELL + 1;
 
   const groundAt = (x, z) => {
     let fx = (x + EXT) / CELL, fz = (z + EXT) / CELL;
@@ -50,7 +53,7 @@ function buildMap(id, def) {
       + heights[k + VN] * (1 - u) * v + heights[k + VN + 1] * u * v;
   };
   // Mosty: heightAt je povrch, po kterém se jezdí (vozovka), groundAt terén pod ním. Lodě plují pod mostem.
-  const deckAt = (x, z) => { for (const b of decks) if (Math.abs(x - b.x) <= b.w / 2 + 0.6 && Math.abs(z - b.z) <= b.l / 2) return b.h * 0.5 * (1 + Math.cos((Math.PI * (z - b.z)) / (b.l / 2))); return -99; };
+  const deckAt = (x, z) => { for (const b of decks) if (Math.abs(x - b.x) <= b.w / 2 + 0.6 && Math.abs(z - b.z) <= b.l / 2) return arch(b, z - b.z); return -99; };
   const heightAt = decks.length ? (x, z) => Math.max(groundAt(x, z), deckAt(x, z)) : groundAt;
 
   const blocked = new Uint8Array(N * N); // neprůjezdné políčko
@@ -114,7 +117,7 @@ function buildMap(id, def) {
     return true;
   };
   const onDeck = (x, z) => { const c = deck ? cellOf(x, z) : -1; return c >= 0 && deck[c] === 2; };
-  return withGrid({ id, N, HALF, EXT, heights, VN, heightAt, groundAt, topAt, high, starts, deposits, wells, decks, deck, onDeck, grass, tops, shore: def.shore, cellOf, shotClear }, blocked, nav, seaBlocked, seaNav);
+  return withGrid({ id, N, HALF, EXT, heights, VN, heightAt, groundAt, topAt, high, starts, deposits, wells, decks, roads, deck, onDeck, grass, tops, shore: def.shore, cellOf, shotClear }, blocked, nav, seaBlocked, seaNav);
 }
 
 function inflate(N, blocked, nav, i0, j0, i1, j1) {

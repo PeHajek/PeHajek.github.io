@@ -9,7 +9,8 @@ const TEAM = 'team';
 const SURFACE = {}; const surf = (v, ...c) => c.forEach((k) => (SURFACE[k] = v));
 surf([0.4, 0, 0.75], '#7fdcff', '#ffcf5a', '#58e0d6', '#5fd0ff', '#fff3c4'); surf([0.4, 0, 2.2], '#ff3b30', '#ff5a3c'); surf([0.4, 0, 1.3], '#5dffa0'); surf([0.15, 0.3, 0.1], '#5fd6e8');
 surf([0.07, 0.75, 0], '#1d2a30', '#58d8cf'); surf([0.92, 0, 0], '#23262a', '#2a2521', '#1c1d1f'); surf([0.36, 0.8, 0], '#9fb0c2', '#7b7f86', '#55585e', '#aab6c4', '#a9b7c6', '#8d9196', '#2c3034'); surf([0.3, 0.9, 0], '#d9a934'); surf([0.5, 0.5, 0], '#39434f', '#1d211f', '#1b1c1f', '#26282c', '#303237', '#7a5426');
-surf([0.7, -1, 0], '#b89a66', '#a88a58'); // záporná kovovost = pouštní maskování (skvrny dokreslí grafická karta)
+// Záporná kovovost = maskování, skvrny dokreslí grafická karta: -1 poušť (Duna), -2 šedé (Unie), -3 lesní (Dynastie), -4 tmavé (Impérium)
+surf([0.7, -1, 0], '#b89a66', '#a88a58', '#b8915c'); surf([0.6, -2, 0], '#99a2a2'); surf([0.66, -3, 0], '#55643f'); surf([0.5, -4, 0], '#4b4e54');
 const PAINT = [0.52, 0.12, 0], TEAMS = [0.4, 0.08, 0];
 
 let DETAIL = 1; // 0 = zkosené hrany a oblejší válce, 0.5 = detaily bez zkosení (střední vzdálenost), 1 = hrubé tvary
@@ -115,10 +116,17 @@ export function prepare(type) {
   const lods = q.lods, box = (lods[2].hull.computeBoundingBox(), lods[2].hull.boundingBox); part.delete(type); ready.set(type, { lods, at: lods[0].at, topAt: lods[0].topAt, muzzle: lods[0].muzzle, spin: lods[0].spin, half: [box.max.x, box.max.z] }); return true;
 }
 
+// Stín vrhá jednodušší tvar: přilepí se za podrobný model a kreslí se jen do mapy stínů. Stíny jsou díky tomu asi pětkrát levnější.
+export function coarseShadow(mesh, coarse) {
+  const g = mesh.geometry, n = g.attributes.position.count, m = coarse.attributes.position.count; if (m >= n) return;
+  for (const k in g.attributes) { const a = g.attributes[k], c = coarse.attributes[k]; if (a.isInstancedBufferAttribute || !c) continue; const d = new Float32Array((n + m) * a.itemSize); d.set(a.array.subarray(0, n * a.itemSize)); d.set(c.array.subarray(0, m * a.itemSize), n * a.itemSize); g.setAttribute(k, new THREE.BufferAttribute(d, a.itemSize)); }
+  g.setDrawRange(0, n); mesh.onBeforeShadow = () => g.setDrawRange(n, m); mesh.onAfterShadow = () => g.setDrawRange(0, n);
+}
+
 // Materiál, který míchá pevné barvy modelu s barvou hráče.
 // kind: 'kov' (pancíř) nebo 'zed' (stěny budov)
 export function teamMaterial(kind = 'kov') {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: kind === 'zed' ? tex.zed : tex.kov, normalMap: kind === 'zed' ? tex.nZed : tex.nKov, normalScale: new THREE.Vector2(0.75, 0.75), envMapIntensity: 1 });
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: kind === 'zed' ? tex.zed : tex.kov, normalMap: kind === 'zed' ? tex.nZed : tex.nKov, normalScale: new THREE.Vector2(1.1, 1.1), envMapIntensity: 1.1 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, shared);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
@@ -126,7 +134,7 @@ export function teamMaterial(kind = 'kov') {
       .replace('#include <color_vertex>', `#include <color_vertex>
         vM = aMat; vO = position; vTm = aTeam;
         #ifdef USE_INSTANCING_COLOR
-          vColor.rgb = mix(color.rgb, mix(vec3(dot(instanceColor.rgb, vec3(0.3, 0.6, 0.1))), instanceColor.rgb, 0.86) * 0.8, aTeam);
+          vColor.rgb = mix(color.rgb, mix(vec3(dot(instanceColor.rgb, vec3(0.3, 0.6, 0.1))), instanceColor.rgb, 0.8) * 0.62, aTeam);
         #endif`)
       .replace('#include <begin_vertex>', `vec3 transformed = position;
         if (aRig.x > 0.5) { float a; vec2 c = aRig.yz;
@@ -138,10 +146,17 @@ export function teamMaterial(kind = 'kov') {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; varying vec4 vM; varying float vTm; vec4 pT; float pD;')
       .replace('#include <map_fragment>', 'pT = texture2D(map, vMapUv);')
       .replace('#include <color_fragment>', `float lit = step(0.3, vM.z); diffuseColor.rgb *= vColor.rgb;
-        if (vM.y < -0.5) { vec3 c = vO + vec3(0.0, vM.w, 0.0); float a = sin(c.x * 2.3 + sin(c.z * 1.9 + c.y * 1.6) * 1.5) + sin(c.z * 2.1 + sin(c.x * 2.2 - c.y * 2.4) * 1.4), e = sin(c.x * 3.1 + 2.0 + sin(c.z * 2.6) * 1.2) + sin(c.z * 2.9 + c.y * 3.0 + sin(c.x * 2.4 + 1.0) * 1.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.175, 0.085), smoothstep(0.42, 0.52, a)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.45, 0.29), smoothstep(0.95, 1.05, e) * (1.0 - smoothstep(0.36, 0.42, a))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.12, 0.07), smoothstep(1.28, 1.36, -a)); } vec3 base = diffuseColor.rgb; diffuseColor.rgb *= mix(pT.r * 1.12, 1.0, lit); vec4 nz = texture2D(uCl, vMapUv * 0.61 + 0.2);
-        float chip = pT.b * (1.0 - lit) * step(0.2, dot(base, vec3(0.4))) ; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.15, 0.14), chip * ${kind === 'zed' ? '0.35' : '0.6'});
-        pD = smoothstep(${kind === 'zed' ? '1.7, 0.1' : '1.25, 0.05'}, vO.y + vM.w + (nz.g - 0.5) * 1.3) * (0.35 + 0.65 * nz.b) * (1.0 - lit); pD = clamp(pD + smoothstep(0.62, 0.85, nz.r) * 0.22 * step(vM.w, 20.0), 0.0, ${kind === 'zed' ? '0.55' : '0.72'}); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.205, 0.13) * (0.7 + 0.6 * nz.b), pD);`)
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vM.x * (0.62 + 0.75 * pT.g) + pD * 0.45, 0.05, 1.0);')
+        if (vM.y < -1.5) { // skvrny ve třech odstínech, na každé frakci jiné
+          vec3 c = vO + vec3(0.0, vM.w, 0.0); vec2 q = c.xz * 0.055 + c.y * vec2(0.031, 0.047); vec4 k1 = texture2D(uCl, q), k2 = texture2D(uCl, q * 1.7 + 0.43); float a = smoothstep(0.50, 0.525, k1.g), e = smoothstep(0.54, 0.565, k2.g) * (1.0 - a);
+          vec3 A = vM.y > -2.5 ? vec3(0.60, 0.64, 0.70) : vM.y > -3.5 ? vec3(0.62, 0.52, 0.42) : vec3(0.62), B = vM.y > -2.5 ? vec3(1.18, 1.17, 1.12) : vM.y > -3.5 ? vec3(1.50, 1.42, 1.02) : vec3(1.35, 1.3, 1.25); diffuseColor.rgb *= mix(mix(vec3(1.0), A, a), B, e);
+        } else if (vM.y < -0.5) { vec3 c = vO + vec3(0.0, vM.w, 0.0); float a = sin(c.x * 2.3 + sin(c.z * 1.9 + c.y * 1.6) * 1.5) + sin(c.z * 2.1 + sin(c.x * 2.2 - c.y * 2.4) * 1.4), e = sin(c.x * 3.1 + 2.0 + sin(c.z * 2.6) * 1.2) + sin(c.z * 2.9 + c.y * 3.0 + sin(c.x * 2.4 + 1.0) * 1.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.175, 0.085), smoothstep(0.42, 0.52, a)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.45, 0.29), smoothstep(0.95, 1.05, e) * (1.0 - smoothstep(0.36, 0.42, a))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.12, 0.07), smoothstep(1.28, 1.36, -a)); } vec3 base = diffuseColor.rgb; vec4 nz = texture2D(uCl, vMapUv * 0.61 + 0.2), gr = texture2D(uCl, vMapUv * vec2(2.3, 0.37) + 0.11); float wear = 1.0 - lit;
+        diffuseColor.rgb *= mix(pow(pT.r, 1.5) * 1.22, 1.0, lit); // spáry mezi pláty výraznější
+        diffuseColor.rgb *= 1.0 - wear * (${kind === 'zed' ? '0.2' : '0.32'} * smoothstep(0.50, 0.72, gr.g) + 0.2 * smoothstep(0.42, 0.62, nz.b)); // stékance a špína
+        diffuseColor.rgb *= 1.0 - wear * 0.42 * smoothstep(-0.1, -0.9, dot(normalize(vNormal), normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz))); // spodky ve stínu
+
+        float chip = pT.b * (1.0 - lit) * step(0.2, dot(base, vec3(0.4))) ; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.15, 0.14), chip * ${kind === 'zed' ? '0.45' : '0.75'});
+        pD = smoothstep(${kind === 'zed' ? '1.7, 0.1' : '1.25, 0.05'}, vO.y + vM.w + (nz.g - 0.5) * 1.3) * (0.35 + 0.65 * nz.b) * (1.0 - lit); pD = clamp(pD + smoothstep(${kind === 'zed' ? '0.62, 0.85, nz.r) * 0.16' : '0.50, 0.75, nz.r) * 0.34'} * step(vM.w, 20.0), 0.0, ${kind === 'zed' ? '0.55' : '0.72'}); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.205, 0.13) * (0.7 + 0.6 * nz.b), pD);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vM.x * (0.55 + 0.95 * pT.g) + pD * 0.45, 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(vM.y + chip * 0.4, 0.0, 1.0) * (1.0 - pD);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += base * vM.z * (0.92 + 0.08 * sin(uTime * 3.0 + vO.x));');
   };

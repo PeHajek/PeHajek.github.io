@@ -1,7 +1,7 @@
 // Modely a vykreslení budov, naleziští a trosek. Každá frakce staví vlastním slohem.
 import * as THREE from 'three';
 import { BUILDINGS, BUILDING_KEYS, FACTIONS, defOf } from '../sim/data.js';
-import { Builder, teamMaterial, setDetail, F } from './models.js';
+import { Builder, teamMaterial, setDetail, coarseShadow, F } from './models.js';
 import { SPECIAL } from './specials.js';
 import { both, plate, door, pipe, fan, HAZ, CON } from './parts.js';
 import { UNIE } from './base-unie.js';
@@ -9,8 +9,10 @@ import { DYNASTIE } from './base-dynastie.js';
 import { DUNA } from './base-duna.js';
 import { IMPERIUM } from './base-imperium.js';
 import { LEVEL2 } from './towers2.js';
-import { setWorn, stoneGeo } from './terrain.js';
+import { setWorn } from './terrain.js';
+import { stoneGeo } from './plants.js';
 import { tex } from './textures.js';
+import { sendOnly } from './units.js';
 import { fogged } from './warfog.js';
 import { WATER_Y, seaDir } from '../sim/map.js';
 
@@ -64,7 +66,7 @@ export class BuildingsView {
     setDetail(lod, lod); const b = new Builder(1 / 6), make = lv > 1 && (LEVEL2[faction][kind] || LEVEL2[kind]), head = make ? make(b, STYLE[faction]) : OWN[faction][kind] ? OWN[faction][kind](b, STYLE[faction], quay) : KIND[kind](b, STYLE[faction], lod), o = { body: this.inst(b.build(0), this.mat, CAP), n: 0 };
     o.body.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3);
     if (head) { o.y = head.y ?? HEAD[kind] ?? 3.4; o.muz = head.muz || MUZ[kind] || [0, 0.45, 2.8]; o.head = this.inst(head.build(3.4), this.mat, CAP); o.head.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CAP * 3), 3); }
-    lods.push(o); if (lods.length < 3) return true; this.sets[key] = lods; delete this.parts[key]; return false;
+    lods.push(o); if (lods.length < 3) return true; for (const i of [0, 1]) for (const k of ['body', 'head']) if (lods[i][k] && lods[i + 1][k]) coarseShadow(lods[i][k], lods[i + 1][k].geometry); this.sets[key] = lods; delete this.parts[key]; return false;
   }
   // Výška plochy letiště pod stojícím letadlem
   deck(x, z) { let y = null; for (const b of this.fields || []) if (Math.abs(b.x - x) <= b.def.radius + 1 && Math.abs(b.z - z) <= b.def.radius + 1) y = this.baseY(b) + 0.24; return y; }
@@ -103,7 +105,7 @@ export class BuildingsView {
       else if (k < 0.3) { fx.fire(b.x + R(), y + tall * 0.5, b.z + R()); fx.smoke(b.x + R(), y + tall * 0.8, b.z + R(), true); } else if (k < 0.6 && Math.random() < 0.6) fx.smoke(b.x + R(), y + tall * 0.7, b.z + R(), true); else if (b.kind === 'elektrarna' && SMOKE[this.faction[b.owner]] && Math.random() < 0.3) { const [sx, sy, sz] = SMOKE[this.faction[b.owner]]; fx.smoke(b.x + (Math.random() < 0.5 ? -sx : sx), y + sy, b.z + sz, false); }
     }
     this.falling = this.falling.filter((b) => (b.t += dt) < 1.3); for (const b of this.falling) { const k = (b.t / 1.3) ** 2; draw(b, 1 - k * 0.55, b.sold ? 0 : k * 0.16, k * b.def.tall * 0.75); }
-    for (const k in this.sets) for (const l of this.sets[k]) for (const m of [l.body, l.head]) if (m) { m.count = l.n; m.visible = l.n > 0; if (l.n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+    for (const k in this.sets) for (const l of this.sets[k]) for (const m of [l.body, l.head]) if (m) { m.count = l.n; m.visible = l.n > 0; if (l.n) { sendOnly(m.instanceMatrix, l.n); sendOnly(m.instanceColor, l.n); } }
     const sb = selB && list.find((b) => b.id === selB); this.frame.visible = !!sb; if (sb) { const s = sb.def.radius * 2 + 1; this.frame.position.set(sb.x, this.baseY(sb) + 0.3, sb.z); this.frame.scale.set(s, 1, s); }
   }
 

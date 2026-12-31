@@ -30,7 +30,7 @@ export function fogged(mat) {
       #endif
       warPos = modelMatrix * warPos; vWar = warPos.xz; vWy = warPos.y;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vWar; varying float vWy; uniform vec4 uLp[3]; uniform vec3 uLc[3];\nuniform sampler2D uWar, uCl; uniform float uTime; uniform vec3 uMap;')
-      .replace('#include <tonemapping_fragment>', `float wd = ${WATER_Y.toFixed(2)} - vWy; if (wd > 0.1) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.010, 0.135, 0.225), 1.0 - exp(-wd * wd * 0.15)); // pod vodou se barvy s hloubkou ztrácejí do modra
+      .replace('#include <tonemapping_fragment>', `float wd = ${WATER_Y.toFixed(2)} - vWy; if (wd > 0.1) gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.010, 0.075, 0.092), 1.0 - exp(-wd * wd * 0.15)); // pod vodou se barvy s hloubkou ztrácejí do modra
         float warK = texture2D(uWar, vWar / uMap.x + 0.5).r; gl_FragColor.rgb = mix(vec3(dot(gl_FragColor.rgb, vec3(0.3, 0.6, 0.1))) * vec3(0.8, 0.95, 1.15), gl_FragColor.rgb, 0.72 + 0.28 * smoothstep(0.4, 1.0, warK)) * warK;
         for (int i = 0; i < 3; i++) if (uLp[i].w > 0.0) { vec3 ld = uLp[i].xyz - vec3(vWar.x, vWy, vWar.y); float d2 = dot(ld, ld); gl_FragColor.rgb += diffuseColor.rgb * uLc[i] * uLp[i].w * 9.0 / (3.0 + d2 * 0.16) * smoothstep(900.0, 100.0, d2) * (0.35 + 0.65 * max(0.0, dot(normal, normalize((viewMatrix * vec4(ld, 0.0)).xyz)))); }
         gl_FragColor.rgb *= 1.0 - 0.3 * texture2D(uCl, vWar * 0.0045 + uTime * vec2(0.0016, 0.0009)).a;\n#include <tonemapping_fragment>`);
