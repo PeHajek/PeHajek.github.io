@@ -579,6 +579,14 @@ test('most: tanky přejedou nahoře, loď propluje pod nimi a nestaví se na ně
   assert.ok(l.every((u) => u.z > 40), 'tanky na druhé straně'); assert.ok(s.x < 72, 'loď proplula: ' + s.x); assert.ok(Math.max(...wide) > 11, 'jeli vedle sebe'); assert.ok(met > 0, 'potkali se nad sebou');
   for (const z of [0, 20, 34]) assert.equal(checkPlace({ map: w.map, buildings: w.blds, units: [], deposits: w.deposits, owner: 0, faction: 'dynastie', foe: () => false }, 'vez', d.x, z).why, 'most');
 });
+test('OG od 0.17: větší ostrůvek, delší mosty, stejná startovní místa; starší uložená hra zůstane na původní mapě', () => {
+  const m = createMap('og'), o = createMap('og16'); assert.deepEqual(m.starts, o.starts); assert.deepEqual(m.deposits, o.deposits); assert.ok(!Object.keys(MAPS).includes('og16'), 'stará mapa není ve výběru');
+  const land = (q) => { let n = 0; for (let x = -110; x <= 110; x += 2) for (let z = -48; z <= 48; z += 2) if (q.heightAt(x, z) > 0.5 && (x / 80) ** 2 + (z / 46) ** 2 < 1) n++; return n; }, long = (q) => q.decks.map((d) => d.l ?? 0); console.log(`        plocha ostrůvku ${(land(m) / land(o)).toFixed(2)}×, mosty ${[...new Set(long(o))]} -> ${[...new Set(long(m))]}`);
+  assert.ok(land(m) > land(o) * 1.5); assert.ok(Math.min(...long(m)) > Math.max(...long(o)));
+  const b = createBattle({ ...room([slot('ai', 'unie', 1), slot('ai', 'duna', 2)]), map: 'og16' }, { base: true, seed: 4 }); run(b, 60); const d = JSON.parse(JSON.stringify(packBattle(b))), old = { ...d, map: 'og' }; delete old.isle;
+  const c = unpackBattle(old); assert.equal(c.world.map.id, 'og16'); assert.equal(unpackBattle(JSON.parse(JSON.stringify(packBattle(c)))).world.map.id, 'og16', 'i po dalším uložení'); run(b, 10); run(c, 10); assert.equal(JSON.stringify(packBattle(c)), JSON.stringify(packBattle(b)));
+  const n = og([slot('ai', 'unie', 1), slot('ai', 'duna', 2)], false); assert.equal(unpackBattle(JSON.parse(JSON.stringify(packBattle(n)))).world.map.id, 'og');
+});
 test('startovní místa: vybraná platí, zbytek se rozdělí férově', () => {
   const m = createMap('og'), D = (a, b) => Math.hypot(m.starts[a].x - m.starts[b].x, m.starts[a].z - m.starts[b].z), L = (...t) => t.map((team, i) => ({ slot: i, team, place: -1 }));
   for (let seed = 1; seed < 30; seed++) { const two = places(L(1, 2), m, seed); assert.ok(D(two[0], two[1]) > 350); const four = places(L(1, 1, 2, 2), m, seed); assert.ok(D(four[0], four[1]) < 200 && D(four[2], four[3]) < 200 && D(four[0], four[2]) > 250); const ffa = Object.values(places(L(1, 2, 3, 4), m, seed)); assert.equal(new Set(ffa).size, 4); for (const a of ffa) for (const c of ffa) if (a !== c) assert.ok(D(a, c) > 210, 'sousedí: ' + ffa); }
