@@ -408,7 +408,7 @@ Procenta: hotovo 101 z 112 úkolů a zbývající práce je menší, proto 94 % 
 - Verze 0.16.0, 9 bitev počítačů na OG na střední obtížnost: 7 skončilo za 13 až 29 minut, 2 nebyly do 25 až 30 minut rozhodnuté. Čtyři spojenci porazili Impérium ve všech 3 bitvách za 18 až 21 minut. Mezi lidmi vyvážení změřené není.
 - Na zkušebním Macu běžela VPN a přímé spojení dvou oken Chromu na ní nefungovalo ani mimo hru. Zkoušky proto používají falešný mikrofon, aby Chrome nabídl i ostatní sítě. Hráčům s VPN se hra nejspíš spojí jen náhradní cestou; ověřené to není.
 
-- Verze 0.16.0 na webu: všech 95 souborů souhlasí, stránky webu fungují. Zveřejnění čekalo u GitHubu ve frontě asi 4 hodiny. Zkoušky v oknech přímo z webu zatím neplatí a je třeba je zopakovat: Mac měl zavřené víko a uspával se.
+- Verze 0.16.0 na webu: všech 95 souborů souhlasí, stránky webu fungují. Zveřejnění čekalo u GitHubu ve frontě asi 4 hodiny. Všech 17 scénářů v oknech prošlo i přímo z webu (31. 12. 2026).
 
 ## Testy
 
