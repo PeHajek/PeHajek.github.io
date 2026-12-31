@@ -251,10 +251,22 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 113. Výběr mapy Alfa / OG s náhledem (přání hráčů)
 - [x] 114. Výběr startovního místa pro sebe, počítače i Impérium (přání hráčů)
 - [x] 115. Počítačoví hráči na mapě OG
+- [x] 116. OG: větší ostrůvek, širší řeka, delší mosty (přání hráčů)
+- [x] 117. Uschlé stromy a keře na písku, živé na trávě (přání hráčů)
+- [x] 118. Realističtější terén, skály a voda (přání hráčů)
+- [x] 119. Povrch jednotek a budov: maskování a opotřebení, modely beze změny (přání hráčů)
+- [x] 120. Světlo, barvy a ostrost obrazu (přání hráčů)
+- [x] 121. Úspornější stíny a odstranění záseku při prvním výbuchu
+- [x] 122. Prověření, proč jednomu hráči nešel zvuk (jen zjistit, nic neměnit)
 
-Procenta: hotovo 101 z 112 úkolů a zbývající práce je menší, proto 94 % (pro 0.16.0 přibylo 7 úkolů). Dva úkoly s hudbou se škrtly. Zbývá slabší Mac, závěrečné zkoušky a odložená výuka.
+Procenta: 96 %, pro 0.17.0 přibylo 7 úkolů a všechny jsou hotové. Dva úkoly s hudbou se škrtly. Zbývá slabší Mac, závěrečné zkoušky a odložená výuka.
 
 ## Rozhodnutí
+
+- **OG od 0.17.0:** ostrůvek má 1,9násobnou plochu, krajní mosty 96 m a prostřední 72 m (dřív všechny 64 m), startovní místa a naleziště beze změny. Hry uložené na OG ve starší verzi se otevřou na původní mapě (`og16`, ve výběru není).
+- **Rostliny (0.17.0):** `js/render/plants.js`, jen pro oko, pohyb jednotek neovlivňují. Vozidla je porazí, staveniště je odklidí.
+- **Limit jednotek zůstává 100:** plynulost s novou grafikou vyšla jako u 0.16.0. Na 70 ho snížit, jen kdyby se hra na některém Macu trhala (svolil zadavatel).
+- **Zvuk (0.17.0, zadavatel nechtěl nic měnit):** chyba ve hře se nenašla. Zvuk vypíná klávesa I, volba se pamatuje i po novém načtení a během hry není vidět, že je zvuk vypnutý.
 
 - **Opravy (0.15.0, rozhodl zadavatel):** vozidla se opravují do 10 m od zdi vlastní továrny, vojáci se léčí do 10 m od kasáren, 4 % životů za sekundu a jen když 3 s nebojují (`MEND` v `data.js`, výpočet v `traits.js`). Spojencova budova pomáhá také. Budovu opraví jen buldozer (tlačítko Opravit pošle nejbližší volný, nebo vybrat buldozer a kliknout). Schopnost Polní opravna léčí dál i budovy.
 - **Přejetí pěchoty:** jedoucí vozidlo (rychleji než 1,5 m/s) zabije cizího pěšáka, vlastního a spojencova ne. Stojící nikoho.
@@ -409,6 +421,10 @@ Procenta: hotovo 101 z 112 úkolů a zbývající práce je menší, proto 94 % 
 - Na zkušebním Macu běžela VPN a přímé spojení dvou oken Chromu na ní nefungovalo ani mimo hru. Zkoušky proto používají falešný mikrofon, aby Chrome nabídl i ostatní sítě. Hráčům s VPN se hra nejspíš spojí jen náhradní cestou; ověřené to není.
 
 - Verze 0.16.0 na webu: všech 95 souborů souhlasí, stránky webu fungují. Zveřejnění čekalo u GitHubu ve frontě asi 4 hodiny. Všech 17 scénářů v oknech prošlo i přímo z webu (31. 12. 2026).
+
+- Verze 0.17.0: logika, síť (21), náhradní cesta, kvalita, vyvážení, posun mapy i skrytá karta v pořádku, prošlo všech 17 scénářů v oknech. `dva` a `tri` je potřeba pouštět každý samostatně: vedle sebe (5 oken hry na jednom Macu) občas selžou na měření času, a to stejně i u 0.16.0 (3 z 8 běhů, 0.17.0 3 z 6 běhů). Samostatně prošly 6krát ze 6.
+- Verze 0.17.0, plynulost na M1 v zásuvce: OG i Alfa 60 snímků/s s asi 195 jednotkami, bez omezení 60 až 65 (OG) a 67 (Alfa), 0.16.0 ve stejnou chvíli 67 (OG). Na slabším Macu neměřeno.
+- Verze 0.17.0, 6 bitev počítačů na nové OG: vojska jezdí přes mosty a staví lodě, 4 skončily za 12 až 28 minut, 1 nebyla do 30 minut rozhodnutá a 1 byla puštěná jen na 15 minut.
 
 ## Testy
 
@@ -593,12 +609,3 @@ Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva be
 >   navázat příště.
 > - Na konci etapy napiš, co je hotové, co nefunguje a přesný
 >   postup, jak to máme vyzkoušet na jednom, dvou a třech Macích.
-
-## Rozpracováno 0.17.0 (31. 12. 2026) – zatím NENÍ na webu
-
-- Hotovo v kódu: větší ostrůvek na OG, širší řeka, delší mosty (startovní místa beze změny), uschlé stromy a keře na písku, zelené stromy a keře na trávě, realističtější povrch terénu, vody, jednotek a budov. Starší uložené hry na OG se otevřou na původní mapě (`og16`).
-- Plynulost bez omezení: 68 sn./s, verze 0.16.0 68–69 (měřeno na baterii). Limit jednotek zůstává 100.
-- Zvuk: chyba ve hře nenalezena. Zvuk vypíná klávesa I, volba se pamatuje i po novém načtení a ve hře není vidět, že je vypnutý. Podle zadání se nic neměnilo.
-- Prošlo: sit.mjs (21), okna ctyri, mapa, jeden, dva, zakladna, velitel, ulozeni.
-- OTEVŘENÉ: `okna tri` – „okamžitá značka rozkazu“ selhala (při 3 % baterie; příčina neověřena). Zkouška plochy ostrůvku v `logika` napoprvé selhala kvůli chybnému měření (počítalo mosty), po opravě prošla: ostrůvek 1,91×, mosty 64 → 96 a 72.
-- Nespuštěno: okna mlha, sberac, more, novinky, chat, zvlastni, oklikou, vrty, opravy; kvalita, skryte, oklika, vyvazeni, posun, bitvy počítačů na nové OG.
