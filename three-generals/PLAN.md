@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 30. 12. 2026, verze hry 0.16.0 (čtyři hráči, mapa OG, výběr startovních míst; odeslaná na web 30. 12. 2026 se svolením), větev `three-generals`.
+Aktualizováno 30. 12. 2026, verze hry 0.16.0 (čtyři hráči, mapa OG, výběr startovních míst; na webu od 31. 12. 2026, nahraná se svolením), větev `three-generals`.
 
 ```
 Etapa 5  [###################-]  94 %   (zbývají slabší Mac a závěrečné zkoušky, výuka je odložená)
@@ -407,6 +407,8 @@ Procenta: hotovo 101 z 112 úkolů a zbývající práce je menší, proto 94 % 
 - Verze 0.16.0, plynulost na M1: 60 snímků/s na mapě OG (203 jednotek) i Alfa (194 jednotek).
 - Verze 0.16.0, 9 bitev počítačů na OG na střední obtížnost: 7 skončilo za 13 až 29 minut, 2 nebyly do 25 až 30 minut rozhodnuté. Čtyři spojenci porazili Impérium ve všech 3 bitvách za 18 až 21 minut. Mezi lidmi vyvážení změřené není.
 - Na zkušebním Macu běžela VPN a přímé spojení dvou oken Chromu na ní nefungovalo ani mimo hru. Zkoušky proto používají falešný mikrofon, aby Chrome nabídl i ostatní sítě. Hráčům s VPN se hra nejspíš spojí jen náhradní cestou; ověřené to není.
+
+- Verze 0.16.0 na webu: všech 95 souborů souhlasí, stránky webu fungují. Zveřejnění čekalo u GitHubu ve frontě asi 4 hodiny. Zkoušky v oknech přímo z webu zatím neplatí a je třeba je zopakovat: Mac měl zavřené víko a uspával se.
 
 ## Testy
 
