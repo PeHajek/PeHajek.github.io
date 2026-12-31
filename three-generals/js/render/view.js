@@ -118,7 +118,7 @@ export class View {
   mark(x, z, color) { const m = this.marks[this.markI++ % 10]; m.position.set(x, this.map.topAt(x, z) + 0.3, z); m.material.color.set(color); m.t = 0; m.visible = true; }
 
   // ---- Snímek ----
-  reset(players) { this.units.setPlayers(players); this.base.setPlayers(players); this.base.setRubble([]); this.base.setGhost('', '', null); this.base.setFlag(null); this.setReach([]); this.base.ores(new Map()); this.fx.clear(); this.fields.clear(); this.land.plants.reset(); this.base.wornKey = ''; this.teams = Object.fromEntries(players.map((p) => [p.slot, p.team])); this.wreckN = -1; this.units.setWrecks([]); this.warm = players.filter((p) => p.faction).flatMap((p) => [...Object.keys(UNITS).filter((t) => t.endsWith('_' + p.faction)).map((t) => () => { if (!this.units.models[t] && !prepare(t)) return true; this.units.model(t); }), ...buildable(p.faction).flatMap((k) => [1, 2].slice(0, upgradeOf(k) ? 2 : 1).map((lv) => () => this.base.prepare(p.faction, k, lv)))]); }
+  reset(players) { this.units.setPlayers(players); this.base.setPlayers(players); this.base.setRubble([]); this.base.setGhost('', '', null); this.base.setFlag(null); this.setReach([]); this.base.ores(new Map()); this.fx.clear(); this.fields.clear(); this.land.plants.reset(); this.fresh = true; this.base.wornKey = ''; this.teams = Object.fromEntries(players.map((p) => [p.slot, p.team])); this.wreckN = -1; this.units.setWrecks([]); this.warm = players.filter((p) => p.faction).flatMap((p) => [...Object.keys(UNITS).filter((t) => t.endsWith('_' + p.faction)).map((t) => () => { if (!this.units.models[t] && !prepare(t)) return true; this.units.model(t); }), ...buildable(p.faction).flatMap((k) => [1, 2].slice(0, upgradeOf(k) ? 2 : 1).map((lv) => () => this.base.prepare(p.faction, k, lv)))]); }
   frame(dt, units, state, cw) {
     this.placeCamera(dt); const w0 = performance.now(); while (this.warm?.length && performance.now() - w0 < 5) if (this.warm[0]() !== true) this.warm.shift(); // modely se chystají postupně dopředu
     if (cw) {
@@ -147,6 +147,7 @@ export class View {
     for (const m of this.marks) if (m.visible) { m.t += dt; const k = m.t / 0.55; if (k >= 1) m.visible = false; else { const s = 2.6 - k * 1.7; m.scale.set(s, 1, s); m.material.opacity = 1 - k * k; } }
     if (!cw?.paused) this.fx.update(dt, (this.size.h * this.ratio) / (2 * Math.tan((this.camera.fov * Math.PI) / 360)));
     shared.uTime.value += dt; this.sky.material.uniforms.uT.value = shared.uTime.value; this.land.grass.update(this.focus.x, this.focus.z - this.focus.d * 0.16, this.focus.d);
+    if (this.fresh && cw) { this.fresh = false; this.renderer.setRenderTarget(this.post.main); this.renderer.compile(this.scene, this.camera); this.renderer.setRenderTarget(null); for (const p of this.renderer.info.programs) p.getUniforms(); } // i zatím skryté efekty se připraví hned, ne až při prvním výbuchu
     this.post.render(this.scene, this.camera, this.over); this.adapt(dt);
   }
   event(e, cw) {
