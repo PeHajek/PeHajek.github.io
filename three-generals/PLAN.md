@@ -425,6 +425,7 @@ Procenta: 96 %, pro 0.17.0 přibylo 7 úkolů a všechny jsou hotové. Dva úkol
 - Verze 0.17.0: logika, síť (21), náhradní cesta, kvalita, vyvážení, posun mapy i skrytá karta v pořádku, prošlo všech 17 scénářů v oknech. `dva` a `tri` je potřeba pouštět každý samostatně: vedle sebe (5 oken hry na jednom Macu) občas selžou na měření času, a to stejně i u 0.16.0 (3 z 8 běhů, 0.17.0 3 z 6 běhů). Samostatně prošly 6krát ze 6.
 - Verze 0.17.0, plynulost na M1 v zásuvce: OG i Alfa 60 snímků/s s asi 195 jednotkami, bez omezení 60 až 65 (OG) a 67 (Alfa), 0.16.0 ve stejnou chvíli 67 (OG). Na slabším Macu neměřeno.
 - Verze 0.17.0, 6 bitev počítačů na nové OG: vojska jezdí přes mosty a staví lodě, 4 skončily za 12 až 28 minut, 1 nebyla do 30 minut rozhodnutá a 1 byla puštěná jen na 15 minut.
+- Verze 0.17.0 na webu od 31. 12. 2026 (se svolením): všech 96 souborů souhlasí, ostatní stránky webu fungují a všech 17 scénářů v oknech prošlo přímo z webu.
 
 ## Testy
 
