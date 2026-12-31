@@ -600,5 +600,5 @@ Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva be
 - Plynulost bez omezení: 68 sn./s, verze 0.16.0 68–69 (měřeno na baterii). Limit jednotek zůstává 100.
 - Zvuk: chyba ve hře nenalezena. Zvuk vypíná klávesa I, volba se pamatuje i po novém načtení a ve hře není vidět, že je vypnutý. Podle zadání se nic neměnilo.
 - Prošlo: sit.mjs (21), okna ctyri, mapa, jeden, dva, zakladna, velitel, ulozeni.
-- OTEVŘENÉ: `okna tri` – „okamžitá značka rozkazu“ selhala (při 3 % baterie; příčina neověřena). `logika` – nová zkouška OG od 0.17 selhala na ploše ostrůvku (naměřeno 0,55×; nevím, zda je chyba v měření nebo v mapě).
+- OTEVŘENÉ: `okna tri` – „okamžitá značka rozkazu“ selhala (při 3 % baterie; příčina neověřena). Zkouška plochy ostrůvku v `logika` napoprvé selhala kvůli chybnému měření (počítalo mosty), po opravě prošla: ostrůvek 1,91×, mosty 64 → 96 a 72.
 - Nespuštěno: okna mlha, sberac, more, novinky, chat, zvlastni, oklikou, vrty, opravy; kvalita, skryte, oklika, vyvazeni, posun, bitvy počítačů na nové OG.
