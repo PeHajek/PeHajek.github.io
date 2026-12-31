@@ -593,3 +593,12 @@ Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva be
 >   navázat příště.
 > - Na konci etapy napiš, co je hotové, co nefunguje a přesný
 >   postup, jak to máme vyzkoušet na jednom, dvou a třech Macích.
+
+## Rozpracováno 0.17.0 (31. 12. 2026) – zatím NENÍ na webu
+
+- Hotovo v kódu: větší ostrůvek na OG, širší řeka, delší mosty (startovní místa beze změny), uschlé stromy a keře na písku, zelené stromy a keře na trávě, realističtější povrch terénu, vody, jednotek a budov. Starší uložené hry na OG se otevřou na původní mapě (`og16`).
+- Plynulost bez omezení: 68 sn./s, verze 0.16.0 68–69 (měřeno na baterii). Limit jednotek zůstává 100.
+- Zvuk: chyba ve hře nenalezena. Zvuk vypíná klávesa I, volba se pamatuje i po novém načtení a ve hře není vidět, že je vypnutý. Podle zadání se nic neměnilo.
+- Prošlo: sit.mjs (21), okna ctyri, mapa, jeden, dva, zakladna, velitel, ulozeni.
+- OTEVŘENÉ: `okna tri` – „okamžitá značka rozkazu“ selhala (při 3 % baterie; příčina neověřena). `logika` – nová zkouška OG od 0.17 selhala na ploše ostrůvku (naměřeno 0,55×; nevím, zda je chyba v měření nebo v mapě).
+- Nespuštěno: okna mlha, sberac, more, novinky, chat, zvlastni, oklikou, vrty, opravy; kvalita, skryte, oklika, vyvazeni, posun, bitvy počítačů na nové OG.
