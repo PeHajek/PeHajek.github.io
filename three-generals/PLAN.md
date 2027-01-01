@@ -458,7 +458,7 @@ Procenta: 96 %, pro 0.19.0 přibylo 6 úkolů a všechny jsou hotové a vyzkouš
 - Verze 0.17.0, 6 bitev počítačů na nové OG: vojska jezdí přes mosty a staví lodě, 4 skončily za 12 až 28 minut, 1 nebyla do 30 minut rozhodnutá a 1 byla puštěná jen na 15 minut.
 - Verze 0.17.0 na webu od 31. 12. 2026 (se svolením): všech 96 souborů souhlasí, ostatní stránky webu fungují a všech 17 scénářů v oknech prošlo přímo z webu.
 
-- Verze 0.19.0 (zatím jen ve větvi): logika (109 zkoušek), vyvážení, síť, náhradní cesta, kvalita i skrytá karta v pořádku, všech 19 scénářů v oknech prošlo (nový `cile`). Scénář `zvlastni` nejdřív spadl, protože dělo v písku nevyjelo na nepřítele za skálou; opraveno. Fjord 60 snímků/s s 203 jednotkami, posun mapy v pořádku.
+- Verze 0.19.0 (zatím jen ve větvi): logika (105 zkoušek), vyvážení, síť, náhradní cesta, kvalita i skrytá karta v pořádku, všech 19 scénářů v oknech prošlo (nový `cile`). Scénář `zvlastni` nejdřív spadl, protože dělo v písku nevyjelo na nepřítele za skálou; opraveno. Fjord 60 snímků/s s 203 jednotkami, posun mapy v pořádku.
 - Verze 0.19.0, vyvážení: oslabení obřího tanku výsledky počítačů nezměnilo (ve stejných bitvách 12 ze 45 výher Impéria před i po). Impérium řízené počítačem je celkově o něco slabší: 52 ze 139 výher (0.18.0: 51 ze 115). Duna se nezměnila: 27 ze 40 (0.18.0: 26 z 39).
 - Verze 0.18.0 na webu od 1. 1. 2027 (se svolením): všech 97 souborů souhlasí, ostatní stránky webu fungují a všech 18 scénářů v oknech prošlo přímo z webu.
 - Verze 0.18.0 před nahráním: logika, vyvážení, síť (21), náhradní cesta, kvalita i skrytá karta v pořádku, prošlo všech 18 scénářů v oknech (nový `fjord`).
