@@ -99,8 +99,9 @@ function plan(map) {
       continue;
     }
     if (out) { if (solid && rnd() > 0.6) spots.stone.push([x, h, z, 0.8]); else if (rnd() > 0.7) spots[rnd() > 0.5 ? 'bush' : 'pebble'].push([x, h, z, rnd() > 0.5 ? 0.7 : 0.25]); }
-    else if (solid && h > 3.5 && rnd() > 0.45) spots.pine.push([x, h, z, 0.78]);
+    else if (solid && h > 3.5 && rnd() > (map.lush ? 0.5 + cut((h - 9) / 16) * 0.45 : 0.45)) spots.pine.push([x, h, z, 0.78]);
     else if (solid && rnd() > 0.45) spots.stone.push([x, h, z, 1.5]);
+    else if (map.lush && !solid && free && wood > 0.64 && clear.every(([o, r]) => hypot(x - o.x, z - o.z) > r) && even() > 0.72) spots[noise(x * 0.04, z * 0.04, 43) > 0.5 ? 'pine' : 'leaf'].push([x, h, z, 0.9]); // hájky
     else if (!solid && wood > 0.54 && rnd() > 0.66 && free) spots.bush.push([x, h, z, 1]);
     else if (!solid && rnd() > 0.88) spots.pebble.push([x, h, z, 0.22]);
   }

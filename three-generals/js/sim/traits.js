@@ -1,5 +1,5 @@
 // Vlastnosti frakcí, zkušenosti jednotek, schopnosti velitele a ničivé zbraně. Funkce pracují nad světem (World).
-import { EFFECT, LEVELS, RANKS, POWERS, SUPER, STRIKE, TUNNEL, MEND, UNITS, GHOST, powersOf, typeOf, hasTunnel, tunnelSize, armorOf } from './data.js';
+import { EFFECT, LEVELS, RANKS, POWERS, SUPER, STRIKE, TUNNEL, MEND, UNITS, GHOST, powersOf, typeOf, hasTunnel, tunnelSize, armorOf, isTank } from './data.js';
 import { edge } from './place.js';
 import { blockedBlast, vehicle } from './special.js';
 
@@ -41,6 +41,8 @@ export function stepTraits(w, dt) {
     if (u.def.sea && u.rest > 3 && u.hp < u.def.hp && w.blds.some((b) => b.kind === 'pristav' && b.team === u.team && b.prog >= 1 && edge(b, u.x, u.z) < 16)) heal += 0.03;
     // Vozidla se opraví u továrny, vojáci se vyléčí u kasáren. Jen když zrovna nebojují.
     const shop = u.def.walk ? 'kasarna' : vehicle(u) ? 'tovarna' : ''; u.mend = shop && u.hp < u.def.hp && u.rest > 3 && w.blds.some((b) => b.kind === shop && b.team === u.team && b.prog >= 1 && D(b, u) < b.def.radius + MEND.r) ? 1 : 0; if (u.mend) heal += MEND.k;
+    // Velitelský tank opravuje přátelské tanky kolem sebe. Víc velitelských tanků nepomáhá víc a sám sebe neopraví.
+    if (isTank(u.def) && u.hp < u.def.hp) { let by = 0; w.near(u.x, u.z, 15, (q) => { const F = q.def.fixer; if (F && q !== u && q.team === u.team && !q.empty && D(q, u) <= F.r) by = F.k; }); if (by) { heal += by; u.mend ||= 1; } }
     if (heal && u.hp < u.def.hp) u.hp = Math.min(u.def.hp, u.hp + u.def.hp * heal * t);
     // Zamaskovanou jednotku odhalí jen nepřítel, který přijde blízko, ponorku jen sonar (člun, ponorka, přístav).
     if (u.def.sub) { const S = new Set(); w.near(u.x, u.z, 34, (q) => { if (q.team !== u.team && q.def.sonar && D(q, u) < q.def.sonar) S.add(q.team); }); for (const b of w.blds) if (b.team !== u.team && b.def.sonar && b.prog >= 1 && edge(b, u.x, u.z) < b.def.sonar) S.add(b.team); u.found = u.hid ? [...S].sort() : null; } else u.found = u.hid ? [...new Set(w.players.filter((p) => p.team !== u.team).map((p) => p.team))].filter((team) => { const R = u.def.spot || SPOT; let s = false; w.near(u.x, u.z, R, (q) => { if (q.team === team && !q.empty && D(q, u) < R) s = true; }); return s || w.blds.some((b) => b.team === team && edge(b, u.x, u.z) < R); }) : null;
@@ -140,10 +142,10 @@ export function stepBlasts(w) {
   for (const b of due) { if (w.domes.length && blockedBlast(w, b)) continue; w.events.push({ e: 'blast', x: b.x, z: b.z, r: b.r, k: b.k, big: b.big ? 1 : 0 }); splash(w, b, b.x, b.z, b.r, b.dmg, 'vybuch', b.fade); }
 }
 // Výbuch zasáhne všechny nepřátele v okruhu, na kraji slaběji. fade = jak rychle slábne: 0 vůbec, víc než 1 prudce; bez něj na kraji zbude 40 %
-export function splash(w, by, x, z, r, dmg, weapon, fade) {
+export function splash(w, by, x, z, r, dmg, weapon, fade, skip) {
   const power = (d) => (fade === undefined ? 1 - (d / r) * 0.6 : (1 - d / r) ** fade);
   const hit = []; w.near(x, z, r + 3.6, (u) => { if (u.team !== by.team && EFFECT[weapon][armorOf(u)]) { const d = Math.max(0, Math.hypot(u.x - x, u.z - z) - u.def.radius); if (d < r) hit.push([u, power(d)]); } });
   for (const b of w.blds) if (b.team !== by.team) { const d = edge(b, x, z); if (d < r) hit.push([b, power(d)]); }
-  for (const [u, k] of hit) if (w.units.has(u.id)) w.damage(u, dmg * k, { ...by, w: weapon });
+  for (const [u, k] of hit) if (u !== skip && w.units.has(u.id)) w.damage(u, dmg * k, { ...by, w: weapon });
   return hit.length;
 }

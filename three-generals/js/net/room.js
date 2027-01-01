@@ -15,7 +15,7 @@ export const MODES = {
   primeri: { name: 'Příměří', people: [2, 3, 4], desc: 'Soupeři, na které útočí i Impérium.' },
 };
 
-const slot = (type, i) => ({ type, faction: PLAYABLE[i % PLAYABLE.length], team: 1, difficulty: 'stredni', name: '', online: false, lost: false, place: -1 }); // place = vybrané startovní místo, -1 = vybere hra
+const slot = (type, i) => ({ type, faction: PLAYABLE[i % 3], team: 1, difficulty: 'stredni', name: '', online: false, lost: false, place: -1 }); // place = vybrané startovní místo, -1 = vybere hra
 
 export function newRoom(people) {
   const room = { people, mode: '', map: people > 3 ? 'og' : 'jezero', money: MONEY[0], code: '', slots: Array.from({ length: SEATS }, (_, i) => slot(i < people ? 'human' : 'empty', i)), empire: { on: false, difficulty: 'stredni', place: -1 } };

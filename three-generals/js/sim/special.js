@@ -1,6 +1,6 @@
 // Zvláštní obranné stavby a schopnosti zvláštních jednotek. Funkce pracují nad světem (World).
 import { detonate } from './raiders.js';
-import { BLOCKED, SKILLS, UNITS, LEVELS, EFFECT, typeOf, flying, armorOf } from './data.js';
+import { BLOCKED, SKILLS, UNITS, LEVELS, EFFECT, skillOf, typeOf, flying, armorOf } from './data.js';
 
 const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -82,7 +82,7 @@ export function stepMg(w, u, dt) {
 // ---- Schopnosti jednotek ----
 const report = (w, u, key) => w.events.push({ e: 'skill', key, id: u.id, owner: u.owner, team: u.team, x: u.x, z: u.z });
 export function useSkill(w, u, x, z) {
-  const key = u.def.skill, S = SKILLS[key]; if (!S || u.ready > w.time || u.under || u.cast || stunned(w, u)) return false;
+  const key = skillOf(u.def, w.player(u.owner)?.tech), S = SKILLS[key]; if (!S || u.ready > w.time || u.under || u.cast || stunned(w, u)) return false;
   if (!DO[key](w, u, S, x, z)) return false; u.ready = w.time + S.cd; return true;
 }
 const DO = {
@@ -93,12 +93,29 @@ const DO = {
   },
   povel(w, u, S) { for (const t of w.list) if (t.owner === u.owner && t.def.damage && !t.under && D(t, u) < S.r) t.rage = w.time + S.dur; report(w, u, 'povel'); return true; },
   naloz(w, u) { detonate(w, u); return true; },
+  // Baráž: vrtulník doletí na dostřel, natočí se a vypálí salvu (stepBarrage)
+  baraz(w, u, S, x, z) { u.bz = { x, z, n: 0, t: 0 }; u.order = { k: 'move', x, z }; u.target = 0; u.path = null; return true; },
   // Překování: tři nejbližší vraky
   prekovani(w, u, S) {
     if (w.count(u.owner) >= w.player(u.owner).cap) return false; const l = w.wrecks.filter((q) => !q.used && D(q, u) < S.r).sort((a, b) => D(a, u) - D(b, u) || a.id - b.id).slice(0, S.need); if (l.length < S.need) return false;
     for (const q of l) { q.used = 1; q.at = w.time; } u.cast = { at: w.time + S.dur, ids: l.map((q) => q.id) }; u.path = null; u.order = { k: 'idle', hold: true }; report(w, u, 'prekovani'); return true;
   },
 };
+export function stepBarrage(w, u, dt) {
+  const S = SKILLS.baraz, B = u.bz, d = D(u, B); u.reload -= dt;
+  if (!B.n && d > S.reach) { B.t -= dt; if (!u.path || B.t <= 0) { w.route(u, B.x, B.z); B.t = 1; } return; }
+  u.path = null; if (u.land > 0.35) return;
+  const want = Math.atan2(B.x - u.x, B.z - u.z), e = Math.atan2(Math.sin(want - u.h), Math.cos(want - u.h)), m = u.def.turretTurn * 1.3 * dt; u.h = u.th = u.h + clamp(e, -m, m);
+  if (!B.n) { if (Math.abs(e) > 0.15) return; u.ready = w.time + S.cd; B.t = 0; report(w, u, 'baraz'); } // nabíjet se začne až od výstřelu
+  for (B.t -= dt; B.t <= 0 && B.n < S.n; B.t += S.gap) {
+    B.n++; const a = w.random() * 6.283, r = Math.sqrt(w.random()) * S.r, x = B.x + Math.sin(a) * r, z = B.z + Math.cos(a) * r, tt = Math.max(0.2, Math.hypot(x - u.x, z - u.z) / S.shell);
+    w.shells.push({ at: w.time + tt, x, z, dmg: S.dmg * LEVELS[u.lvl].damage * (w.player(u.owner).tech.includes('munice') ? 1.2 : 1), team: u.team, owner: u.owner, from: u.id, w: 'baraz', to: 0, air: 0, sx: u.x, sz: u.z, t0: w.time, arc: 0 });
+    w.events.push({ e: 'shot', id: u.id, x, z, tt, x0: u.x, z0: u.z, team: u.team, air: 0, to: 0, mg: 2 });
+  }
+  u.rest = 0; if (B.n >= S.n) { u.bz = null; u.order = { k: 'idle' }; u.anchor = { x: u.x, z: u.z }; }
+}
+// Nový rozkaz baráž zruší; dokud nevyletěla první raketa, nic se nenabíjí.
+export const dropBarrage = (w, u) => { if (!u.bz.n) u.ready = w.time; u.bz = null; };
 function stepForge(w, u) {
   if (w.time < u.cast.at) return; const S = new Set(u.cast.ids), l = w.wrecks.filter((q) => S.has(q.id)); u.cast = null; w.wrecks = w.wrecks.filter((q) => !S.has(q.id));
   const x = l.length ? l.reduce((a, q) => a + q.x, 0) / l.length : u.x, z = l.length ? l.reduce((a, q) => a + q.z, 0) / l.length : u.z, t = w.spawn(typeOf(w.player(u.owner).faction, 'tank'), u.owner, x, z, u.h); w.player(u.owner).made++;
@@ -106,6 +123,6 @@ function stepForge(w, u) {
 }
 // Kolik kusů jednotky hráč má, i s těmi ve výrobě
 export const owned = (w, owner, type) => [...w.list, ...w.nest].filter((u) => u.owner === owner && u.type === type && !u.empty).length + w.blds.reduce((n, b) => n + (b.owner === owner ? b.queue.filter((q) => q.type === type).length : 0), 0);
-export const FRESH = { stun: 0, pull: 0, rage: 0, ready: 0, under: 0, dig: null, cast: null, load: [], in: null, run: null, drop: null, empty: 0, pad: null, land: 0, mg: 0, mi: 0, mt: 0, mr: 0, mhold: 0, mend: 0 }; // výchozí hodnoty jednotky
+export const FRESH = { stun: 0, pull: 0, rage: 0, ready: 0, under: 0, dig: null, cast: null, load: [], in: null, run: null, drop: null, empty: 0, pad: null, land: 0, mg: 0, mi: 0, mt: 0, mr: 0, mhold: 0, mend: 0, bz: null, rise: 0, rising: 0 }; // výchozí hodnoty jednotky
 export const freshBuilding = (def) => ({ stun: 0, quiet: 0, sh: def.dome ? def.dome.hp : 0, down: 0, up: 0, amb: 0, hid: 0, found: null });
 export const loadDefs = (u) => { u.load = (u.load || []).map((q) => ({ ...q, def: UNITS[q.type] })); return u; };

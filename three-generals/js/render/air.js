@@ -1,6 +1,6 @@
 // Modely vrtulníků a dronu: oblý trup s prosklenou kabinou, křidélka se zbraněmi a točící se rotory.
 import { MODELS, LOOK, Builder, level, grille } from './models.js';
-import { TEAM, both, mat, slab, pad, loft, turn, tube, drum, gun, STEEL, BLACK, GLASS, IRON } from './shape.js';
+import { TEAM, both, mat, slab, pad, prism, loft, turn, tube, drum, gun, STEEL, BLACK, GLASS, IRON } from './shape.js';
 
 const near = () => level() === 0, mid = () => level() < 2, AIM = '#5fd0ff', RED = '#ff5a3c';
 // List rotoru: zúžený, mírně prohnutý, s barevnou špičkou
@@ -41,6 +41,35 @@ function heli(f) {
   };
 }
 for (const f of Object.keys(LOOK)) MODELS['vrtulnik_' + f] = heli(f);
+
+// Unie: štíhlý tmavý vrtulník z rovných ploch, dva piloti za sebou, pět listů a vrtulka schovaná v ocase
+MODELS.vrtulnik_unie = () => {
+  const h = new Builder(), t = new Builder(), B = '#3d4743', K = '#2b322f', L = '#56625c', hot = near() ? 8 : 6;
+  // trup: ostrá hrana po bocích, příď do špičky, plynule přechází do ocasu
+  loft(h, [[-3.55, 0.13, 0.2, 0.14, 1.5, 0.42], [-2.5, 0.22, 0.26, 0.2, 1.5, 0.34], [-1.5, 0.46, 0.38, 0.36, 1.6, 0.16], [-0.7, 0.66, 0.5, 0.5, 1.7, 0.02], [0.5, 0.68, 0.48, 0.52, 1.7, 0], [1.3, 0.56, 0.34, 0.48, 1.6, -0.04], [2.1, 0.4, 0.14, 0.38, 1.5, -0.14], [2.75, 0.2, 0.04, 0.22, 1.5, -0.24], [3.05, 0.03, 0.01, 0.04, 1.5, -0.3]], (z, c) => (c < -0.75 ? K : B), { seg: hot, sub: 1, crease: 12 });
+  // dvojitá kabina: zadní pilot sedí výš
+  loft(h, [[0.05, 0.16, 0.06, 0.16, 1.7, 0.62], [0.34, 0.33, 0.4, 0.2, 1.7, 0.42], [0.92, 0.34, 0.42, 0.2, 1.7, 0.34], [1.12, 0.32, 0.3, 0.2, 1.7, 0.3]], GLASS, { seg: 8, sub: 1, crease: 14 });
+  loft(h, [[1.1, 0.31, 0.34, 0.2, 1.7, 0.22], [1.6, 0.29, 0.26, 0.2, 1.7, 0.14], [2.2, 0.18, 0.06, 0.14, 1.6, 0.0], [2.36, 0.05, 0.01, 0.06, 1.6, -0.06]], GLASS, { seg: 8, sub: 1, crease: 14 });
+  if (mid()) { for (const [z, w, y0, y1] of [[0.36, 0.35, 0.44, 0.83], [0.9, 0.36, 0.38, 0.78], [1.14, 0.33, 0.26, 0.58], [1.62, 0.3, 0.16, 0.42]]) tube(h, [[-w, y0, z], [-w * 0.55, y0 + (y1 - y0) * 0.72, z], [0, y1, z], [w * 0.55, y0 + (y1 - y0) * 0.72, z], [w, y0, z]], 0.028, L, { seg: 5, step: 1 }); tube(h, [[0, 0.84, 0.36], [0, 0.79, 0.92], [0, 0.57, 1.14], [0, 0.42, 1.62], [0, 0.08, 2.24]], 0.024, L, { seg: 5, step: 1 }); }
+  // motory v hřbetu, sání a panely v barvě hráče
+  loft(h, [[-2.1, 0.12, 0.06, 0.2, 1.6, 0.46], [-1.3, 0.34, 0.24, 0.24, 1.7, 0.48], [-0.1, 0.4, 0.3, 0.24, 1.7, 0.5], [0.3, 0.22, 0.14, 0.2, 1.6, 0.52]], B, { seg: 8, sub: 1, crease: 14 });
+  both((s) => {
+    slab(h, [[-1.5, 0.28], [-1.35, 0.56], [-0.35, 0.62], [-0.12, 0.4], [-0.3, 0.24]], 0.2, TEAM, { x: s * 0.56, r: 0.04, e: 0.05 }); if (mid()) pad(h, 0.2, 0.22, 0.05, s * 0.56, 0.42, -0.1, BLACK, { r: 0.04, e: 0.02, M: mat(0, 0, 0) });
+    // krátké šikmé křídlo s raketnicí a střelami
+    loft(h, [[0, 0.42, 0.07, 0.06, 1.6, 0], [1.15, 0.28, 0.04, 0.035, 1.6, 0]], K, { sub: 1, seg: 6, M: mat(s * 0.5, 0.02, -0.1, 0, s * 1.5708, 0).multiply(mat(0, 0, 0, 0.1)) });
+    slab(h, [[-0.42, -0.04], [-0.3, 0.06], [0.14, 0.06], [0.3, -0.04]], 0.3, TEAM, { x: s * 1.52, r: 0.03, e: 0.02 }); pod(h, s * 1.52, -0.28, 0.05, 0.21, 1.25, K); for (const q of near() ? [-0.13, 0.13] : [0]) missile(h, s * 1.02 + q, -0.26, 0.12, 1.15, '#c9cdc8');
+    if (near()) { turn(h, [[0.05, 0], [0.05, 0.05], [0, 0.07]], s * 1.68, 0.0, 0.0, s < 0 ? RED : AIM, { seg: 9 }); slab(h, [[0.55, -0.4], [0.6, -0.14], [1.5, -0.16], [1.72, -0.34]], 0.03, L, { r: 0.03, e: 0.01, M: mat(s * 0.53, 0, 0, 0, -s * 0.12, -s * 0.3) }); tube(h, [[s * 0.36, -0.42, 0.55], [s * 0.6, -0.68, 0.5]], 0.05, STEEL); turn(h, [[0.06, -0.06], [0.16, -0.05], [0.17, 0], [0.16, 0.05], [0.06, 0.06]], s * 0.64, -0.78, 0.5, '#23262a', { axis: 'x', seg: 14 }); }
+  });
+  // ocas: vrtulka v prstenci, kýl a nahoře vodorovné křidélko v barvě hráče
+  slab(h, [[-3.1, 0.12], [-3.3, 0.72], [-3.62, 1.0], [-4.3, 0.98], [-4.52, 0.55], [-4.34, 0.08], [-3.8, -0.16], [-3.35, -0.1]], 0.2, B, { r: 0.08, e: 0.06 });
+  both((s) => turn(h, [[0.47, 0], [0.47, 0.03, L], [0.4, 0.035, L], [0.38, 0.0, BLACK], [0, 0.0, BLACK]], s * 0.1, 0.42, -3.84, L, { axis: 'x', ry: s > 0 ? 0 : Math.PI, seg: 22 }));
+  if (mid()) h.moving([2, 0.42, -3.84, 9], () => both((s) => { for (let i = 0; i < 4; i++) pad(h, 0.015, 0.76, 0.07, s * 0.115, 0.42, -3.84, STEEL, { r: 0.02, e: 0.005, M: mat(0, 0, 0, (i * Math.PI) / 4) }); }));
+  slab(h, [[-3.5, 0.9], [-3.98, 1.86], [-4.42, 1.86], [-4.34, 0.9]], 0.11, B, { r: 0.04, e: 0.045 }); prism(h, [[-1.15, -4.5], [-1.15, -4.2], [-0.2, -3.86], [0.2, -3.86], [1.15, -4.2], [1.15, -4.5]], [[1.84, 0.03], [1.88, 0], [1.94, 0.04]], TEAM);
+  if (near()) { turn(h, [[0.17, 0], [0.19, -0.08], [0.17, -0.2], [0.1, -0.27], [0, -0.28]], 0, -0.48, 2.2, K, { seg: 16 }); gun(h, 0, -0.62, 2.24, 1.0, 0.045, IRON, { brake: 'muzzle', tip: STEEL, evac: 0.4 }); turn(h, [[0.1, 0], [0.13, 0.04], [0.13, 0.12], [0.08, 0.16, GLASS], [0, 0.17, GLASS]], 0, -0.16, 2.82, L, { axis: 'z', seg: 14 }); turn(h, [[0.05, 0], [0.05, 0.04], [0, 0.07]], 0, 0.62, -2.2, RED, { seg: 8 }); for (const z of [-1.0, -0.6]) grille(h, 0, 0.8, z, 0.34, 0.28, 3); tube(h, [[0, -0.1, -3.9], [0, -0.38, -4.05]], 0.04, IRON); turn(h, [[0.07, -0.05], [0.11, 0], [0.07, 0.05]], 0, -0.42, -4.08, '#23262a', { axis: 'x', seg: 12 }); } else gun(h, 0, -0.56, 2.2, 1.0, 0.05, IRON);
+  // rotor s pěti listy a krytem náboje
+  turn(h, [[0.26, 0], [0.18, 0.14], [0.13, 0.34]], 0, 0.74, -0.1, K, { seg: 14 }); for (let i = 0; i < 5; i++) blade(t, (i / 5) * 6.2832, 0.25, 3.3, 0.17, '#262b2a', L); turn(t, near() ? [[0.3, -0.16], [0.42, -0.06], [0.42, 0.02], [0.3, 0.12], [0.12, 0.18], [0, 0.19]] : [[0.38, -0.1], [0.32, 0.1], [0, 0.18]], 0, 0, 0, L, { seg: 18 });
+  return { hull: h, turret: t, at: [0, 1.12, -0.1], muzzle: [0, -0.4, 1.6], spin: true };
+};
 
 // Dron Unie: oblé tělo s křídly a dvěma vrtulemi v prstencích
 MODELS.zvlastni_unie = () => {

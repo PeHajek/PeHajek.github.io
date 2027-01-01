@@ -61,6 +61,13 @@ for (const f of Object.keys(LOOK)) {
   };
 }
 
+// Přikoupený kulomet křižníku Unie: otočná věžička s dvojicí rotačních kulometů a radarem
+const deckGun = () => {
+  const b = new Builder(), W = LOOK.unie.body, D = LOOK.unie.dark; turn(b, [[0.5, -0.06], [0.48, 0.1], [0.36, 0.16], [0.34, 0.3]], 0, 0, 0, D, { seg: 20 }); slab(b, [[-0.5, 0.2], [-0.46, 0.74], [-0.3, 0.84], [0.1, 0.84], [0.4, 0.6], [0.44, 0.2]], 0.62, W, { r: 0.07, e: 0.06 });
+  both((s) => { slab(b, [[-0.36, 0.28], [-0.34, 0.62], [0.24, 0.62], [0.32, 0.28]], 0.07, TEAM, { x: s * 0.34, r: 0.05, e: 0.03 }); turn(b, [[0.09, 0], [0.09, 0.5], [0.065, 0.53], [0.065, 1.1], [0.09, 1.12], [0.09, 1.28], [0, 1.27, BLACK]], s * 0.17, 0.42, 0.34, IRON, { axis: 'z', seg: 12 }); });
+  turn(b, near() ? [[0.2, 0], [0.2, 0.2], [0.15, 0.32], [0, 0.38]] : [[0.2, 0], [0.18, 0.24], [0, 0.36]], 0, 0.82, -0.12, WHITE, { seg: 16 }); if (near()) pad(b, 0.16, 0.14, 0.05, 0, 0.7, 0.3, GLASS, { r: 0.03, e: 0.02 }); return b;
+};
+
 // Raketový křižník Unie: hladké šikmé stěny a odpalovací šachty
 MODELS.lod_unie = () => {
   const st = LOOK.unie, h = new Builder(), t = new Builder(), H = 1.25, W = st.body; hull(h, 11.6, 2.9, H, { body: W, deck: DECK.unie, sheer: 0.5 });
@@ -74,7 +81,7 @@ MODELS.lod_unie = () => {
   turn(t, [[0.72, -0.06], [0.72, 0.14], [0.6, 0.24], [0.5, 0.34]], 0, 0, 0, st.dark, { seg: 26 }); both((s) => slab(t, [[-0.4, 0.2], [-0.3, 0.75], [0.12, 0.8], [0.3, 0.2]], 0.13, W, { x: s * 0.84, r: 0.09, e: 0.05 })); const M = mat(0, 0.74, 0, -0.22);
   loft(t, [[-0.82, 0.6, 0.3, 0.3, 4.5, 0], [-0.72, 0.72, 0.38, 0.38, 5, 0], [0.72, 0.72, 0.38, 0.38, 5, 0], [0.8, 0.68, 0.34, 0.34, 5, 0]], W, { M, sub: 1 }); loft(t, [[-0.62, 0.56, 0.07, 0.05, 4, 0.38], [0.6, 0.56, 0.07, 0.05, 4, 0.38]], TEAM, { M, sub: 1 });
   if (mid()) both((s) => { for (const x of [-0.16, 0.16]) for (const y of [-0.17, 0.17]) turn(t, [[0.135, 0.78], [0.135, 0.86], [0.11, 0.86], [0.105, 0.8, BLACK], [0.08, 0.81, WHITE], [0, 0.86, WHITE]], s * 0.35 + x, y, 0, st.dark, { axis: 'z', M, seg: 14 }); }); else loft(t, [[0.8, 0.6, 0.28, 0.28, 4, 0], [0.84, 0.6, 0.28, 0.28, 4, 0]], WHITE, { M, sub: 1 });
-  return { hull: h, turret: t, at: [0, H + 0.02, 2.4], muzzle: [0, 1.0, 1.0], sea: true };
+  return { hull: h, turret: t, at: [0, H + 0.02, 2.4], muzzle: [0, 1.0, 1.0], sea: true, top: deckGun(), topAt: [0, H + 0.8, -3.42] };
 };
 // Bitevní loď Dynastie: dvě dělové věže a vysoká nástavba s prohnutou střechou
 MODELS.lod_dynastie = () => {

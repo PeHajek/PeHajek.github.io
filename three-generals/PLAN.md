@@ -4,10 +4,10 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 30. 12. 2026, verze hry 0.16.0 (čtyři hráči, mapa OG, výběr startovních míst; na webu od 31. 12. 2026, nahraná se svolením), větev `three-generals`.
+Aktualizováno 1. 1. 2027, rozpracovaná verze hry 0.18.0 (hratelné Impérium, mapa Fjord, novinky všech frakcí; **na webu ještě není, čeká na kontrolu a svolení zadavatele**), větev `three-generals`. Na webu je 0.17.0.
 
 ```
-Etapa 5  [###################-]  94 %   (zbývají slabší Mac a závěrečné zkoušky, výuka je odložená)
+Etapa 5  [###################-]  96 %   (zbývají slabší Mac a závěrečné zkoušky, výuka je odložená)
 Celá hra [####################]  98 %
 ```
 
@@ -259,10 +259,28 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 121. Úspornější stíny a odstranění záseku při prvním výbuchu
 - [x] 122. Prověření, proč jednomu hráči nešel zvuk (jen zjistit, nic neměnit)
 
-Procenta: 96 %, pro 0.17.0 přibylo 7 úkolů a všechny jsou hotové. Dva úkoly s hudbou se škrtly. Zbývá slabší Mac, závěrečné zkoušky a odložená výuka.
+- [x] 123. Impérium i jako hratelná frakce, počítačové Impérium zůstává (přání hráčů)
+- [x] 124. Unie: kulomet na raketovém křižníku, jen u Unie (přání hráčů)
+- [x] 125. Unie: raketová baráž vrtulníků, jeden výzkum pro všechny (přání hráčů)
+- [x] 126. Unie: těžký tank a vrtulník podle fotek, znak podle náčrtu (přání hráčů)
+- [x] 127. Dynastie: delší a tenčí hlaveň těžkého tanku (přání hráčů)
+- [x] 128. Dynastie: velitelský tank opravuje tanky do 15 m (přání hráčů)
+- [x] 129. Duna: nový lehký tank (přání hráčů)
+- [x] 130. Duna: odpalovač raket (přání hráčů)
+- [x] 131. Mapa Fjord podle náčrtu zadavatele (přání hráčů)
+- [x] 132. Počítačoví hráči používají novinky a hrají na Fjordu i za Impérium
+- [x] 133. Vyvážení hratelného Impéria
+
+Procenta: 96 %, pro 0.18.0 přibylo 11 úkolů a všechny jsou hotové a vyzkoušené. Dva úkoly s hudbou se škrtly. Zbývá slabší Mac, závěrečné zkoušky a odložená výuka.
 
 ## Rozhodnutí
 
+- **Hratelné Impérium (0.18.0, rozhodl zadavatel):** hraje se na místech 1 až 4 jako ostatní frakce. Počítačové Impérium má dál své místo 4, tým 5 a červenou barvu; hráč za Impérium dostane vedle něj jinou barvu. Aby bylo vyrovnané, má obrněný tank 474 životů, poškození 55 a nabíjení 2,72 s a běžné jednotky jsou o 5 % levnější, o 6 % odolnější a o 7 % rychlejší. Platí to i pro počítačové Impérium, které je tím o něco silnější. Postup krok za krokem v řadě používá jen ono.
+- **Kulomet křižníku Unie (0.18.0):** 500, montáž 10 s, každé lodi zvlášť, dostřel 38 m, střílí i na letadla. Jiná frakce ho nemá.
+- **Raketová baráž (0.18.0):** výzkum 1 800 za 45 s ve výzkumném centru (klávesa B), jednou pro všechny bitevní vrtulníky. 12 raket do kruhu 7 m, další po 40 s (zadavatel chtěl aspoň 30 s). Vyber vrtulníky, J a klik.
+- **Velitelský tank Dynastie:** limit 2 už měl. Opravuje přátelské tanky (i spojencovy) do 15 m o 1 % za sekundu. Dva se nesčítají a sám sebe neopraví, druhý velitelský tank ano.
+- **Odpalovač raket Duny (0.18.0):** 2 200, nejvýš 2, potřebuje výzkumné centrum, klávesa B. Dostřel 62 m, zblízka (18 m) nestřílí, před výstřelem zastaví a 2,6 s zvedá raketu, nabíjí 12 s. Overload zničí třetí raketa.
+- **Mapa Fjord (0.18.0, jméno je návrh):** `js/sim/mapfjord.js`, 500 × 500 m, místa podle náčrtu. Vlevo a nahoře pohoří, vpravo neviditelný okraj, most vede od západu k východu (`a: 1`). V náčrtu neměla pravá základna drahokamy, naleziště tam je přidané, aby se tam dalo hrát. Čtyři základny: čtyři hráči a Impérium najednou se vejdou jen na OG.
 - **OG od 0.17.0:** ostrůvek má 1,9násobnou plochu, krajní mosty 96 m a prostřední 72 m (dřív všechny 64 m), startovní místa a naleziště beze změny. Hry uložené na OG ve starší verzi se otevřou na původní mapě (`og16`, ve výběru není).
 - **Rostliny (0.17.0):** `js/render/plants.js`, jen pro oko, pohyb jednotek neovlivňují. Vozidla je porazí, staveniště je odklidí.
 - **Limit jednotek zůstává 100:** plynulost s novou grafikou vyšla jako u 0.16.0. Na 70 ho snížit, jen kdyby se hra na některém Macu trhala (svolil zadavatel).
@@ -427,6 +445,10 @@ Procenta: 96 %, pro 0.17.0 přibylo 7 úkolů a všechny jsou hotové. Dva úkol
 - Verze 0.17.0, 6 bitev počítačů na nové OG: vojska jezdí přes mosty a staví lodě, 4 skončily za 12 až 28 minut, 1 nebyla do 30 minut rozhodnutá a 1 byla puštěná jen na 15 minut.
 - Verze 0.17.0 na webu od 31. 12. 2026 (se svolením): všech 96 souborů souhlasí, ostatní stránky webu fungují a všech 17 scénářů v oknech prošlo přímo z webu.
 
+- Verze 0.18.0 (zatím jen ve větvi): logika, vyvážení, síť (21), náhradní cesta, kvalita i skrytá karta v pořádku, prošlo všech 18 scénářů v oknech (nový `fjord`).
+- Verze 0.18.0, vyvážení Impéria: počítač s ním na střední obtížnost vyhrál 38 ze 68 bitev jeden na jednoho (Alfa i Fjord). Starší nerovnost mezi počítači zůstává: Unie na Alfě poráží Dynastii (9 z 10, u 0.17.0 10 z 10). Mezi lidmi měřené není.
+- Verze 0.18.0, plynulost: bez omezení 65 snímků/s na Fjordu a OG, 67 na Alfě s asi 200 jednotkami, tedy jako 0.17.0. Běžné měření a zkouška posunu mapy vyšly jen na 30 snímků/s na všech mapách, protože Mac byl na baterii (10 %) a prohlížeč úsporně omezený. **Zopakovat v zásuvce.**
+
 ## Testy
 
 Ve složce `tests/` (jednou předem `npm install`):
@@ -444,9 +466,10 @@ Ve složce `tests/` (jednou předem `npm install`):
 | `node skryte.mjs` | běh ve skryté kartě |
 | `node okna.mjs zakladna` | stavění, těžba a výroba ve 3 oknech |
 | `node tempo.mjs unie,duna 1,2 0 stredni 8` | výhry a délka celých bitev |
-| `node vykon.mjs` a `og` | plynulost s 200 jednotkami, na mapě Alfa nebo OG |
+| `node vykon.mjs`, `og` a `fjord` | plynulost s 200 jednotkami na mapě Alfa, OG nebo Fjord |
 | `node okna.mjs ctyri` | čtyři hráči ve 4 oknech: dva na dva, výběr míst, všichni proti Impériu |
 | `node okna.mjs mapa` | mapa OG: výběr v místnosti, tři Overloadi na mostě a loď pod ním, uložení, přepínání map |
+| `node okna.mjs fjord` | hratelné Impérium na mapě Fjord, baráž, kulomet na lodi a odpalovač raket |
 | `node okna.mjs novinky` | obtížnost Beta, nabídka u buldozeru, vylepšení věže, letiště, Karel, prázdný tank, kulomet Overloadu a zvuky všech zbraní |
 | `node okna.mjs chat` | chat v místnosti i v bitvě ve 3 oknech |
 | `node okna.mjs oklikou` | hra tří hráčů bez přímého spojení, i při ztrátách a výpadku předávací služby |
@@ -610,3 +633,20 @@ Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva be
 >   navázat příště.
 > - Na konci etapy napiš, co je hotové, co nefunguje a přesný
 >   postup, jak to máme vyzkoušet na jednom, dvou a třech Macích.
+
+### Přání pro 0.18.0 (1. 1. 2027, doslova; přiložených 5 obrázků: fotka odpalovače, vrtulníku a tanku, náčrt znaku a náčrt mapy)
+
+> Teď bych poprosil abys z impéria udělal zároveň i hratelnou frakci (ale jeho počítačově řízenou verzi taky zanech, jen chci aby byl zároveň i hratelný)
+>
+> U unie bys mohl přidat možnost přidat kulomet k té hlavní lodi aby se mohla bránit před letadly(jen u unie a ne jiné frakce, aby v tomto měla své specifikum)
+> pak bys mohl změnit design toho dražšího tanku podle přidané fotky.
+> taky bys mohl trochu poupravit logo unie, aby ty křídla nezakrývali část té hvězdy, udělal jsem náčrt jak bys to mohl upravit
+> a také ještě speciálně k unii přidej možnost upgradu raketové baráže k vrtulníkům(alespoň 30ti sekundový cooldown před dalším použití), tento upgrade se koupí jednorázově pro všechny v tom výzkumném centru. design vrtulníku taky uprav podle další fotky.
+>
+> U dynastie je všechno fajn, jen bys mohl u toho základního tanku prodouloužit hlaveň, je moc krátká a tlustá a vypadá to divně
+> taky velitelský tank má myslím limit 2(nech to tak, pokud ne, tak ten limit udělej), k tomu velitelskému tanku přidej funkci opravy všech přátelských tanků v okruhu 15metrů( opraví se jedno procento zdraví za jednu sekundu). tato funkce se nesčítá(tedy pokud bude tank blízko obou dvou velitelských tanků, tak je to furt jedno procento a ne dvě) a taky tato oprava nefunguje ta samotný velitelský tank, musí být blízko toho druhého, sám se nebude opravovat
+>
+> U duny by to chtělo poupravit design lehkého tanku, přijde mi moc splasklý, jak to uděláš necham na tobě. taky ještě přidej novou jednotku "odpalovače raket", kde design udělej podle fotky, damage by měl mít aby na tři rakety zničil overloada, jelikož bude tak silný, dej mu limit 2 jednotky.
+> ale než to nahraju na web, ukaž mi všechny upravené modely abych je mohl zkontrolovat
+>
+> pak ještě udělej novou mapu podle mého vlastního náčrtu. dolar je místo pro drahokamy, hvezda jsou olejné vrty, ten čtverečkovaný obdelník je most, zelená bude travní terén, modrá voda, šedá jsou kamený terén, něco jako velké balvany nebo skály jako na mapě alfa. okraj nové mapy vlevo a navrchu bude designově pohoří a u té vody a vpravo tam prostě udělej neviditelnou bariéru jak je na ostatních mapách. samozřejmě chci i mapu zkontrolovat než ji dám na web. navrh na jméno mapy mi dej ty.

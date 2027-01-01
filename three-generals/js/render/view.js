@@ -152,17 +152,19 @@ export class View {
   }
   event(e, cw) {
     if (e[0] === 's') {
-      const u = cw.units.get(e[1]) || cw.blds.get(e[1]), mg = e[10] && u?.def.mg, W = mg ? mg.weapon : e[7] && u?.def.aa ? u.def.aa.weapon : u?.def.weapon, at = mg ? u.view?.mg : u?.view?.m, p = at?.lengthSq() ? at.clone() : new THREE.Vector3(e[2] / 10, this.map.topAt(e[2] / 10, e[3] / 10) + 1.8, e[3] / 10);
+      const u = cw.units.get(e[1]) || cw.blds.get(e[1]), salvo = e[10] === 2, mg = e[10] === 1 && u?.def.mg, W = mg ? mg.weapon : salvo ? 'baraz' : e[7] && u?.def.aa ? u.def.aa.weapon : u?.def.weapon, at = mg ? u.view?.mg : u?.view?.m, p = at?.lengthSq() ? at.clone() : new THREE.Vector3(e[2] / 10, this.map.topAt(e[2] / 10, e[3] / 10) + 1.8, e[3] / 10);
       const x = e[4] / 10, z = e[5] / 10, d = Math.hypot(x - p.x, z - p.z) || 1, t = cw.units.get(e[8]); if (mg && u.view) u.view.mgA = { a: Math.atan2(x - p.x, z - p.z), t: 1.5 }; else if (u?.view) u.view.kick = 1;
+      if (salvo && u?.view) { u.view.gun = -(u.view.gun || 1); p.x += Math.cos(u.h) * 1.9 * u.view.gun; p.z -= Math.sin(u.h) * 1.9 * u.view.gun; } // rakety z levé a pravé raketnice
+      if (u?.def.erect && u.view) { u.view.gone = u.def.reload * 0.72; this.fx.liftoff(u.x - Math.sin(u.h) * 2, (u.view.y ?? 0) + 2, u.z - Math.cos(u.h) * 2); } // kolébka je prázdná, než se naloží další raketa
       if (u?.def.twin && u.view && !mg) { u.view.gun = -(u.view.gun || 1); const k = u.def.twin * (u.view.gun - 1), a = u.th; p.x += Math.cos(a) * k; p.z -= Math.sin(a) * k; } // střídá hlavně
       if (u?.def.glide && !u.def.jet) { /* pumy jen vypadnou z trupu */ this.noise('prelet', p.x, p.z, 0.8); } else if (u?.def.sub) this.fx.splash(p.x, p.z, 0.6); else this.fx.muzzle(p, (x - p.x) / d, (z - p.z) / d, mg || u?.def.walk || u?.def.role === 'dzip' ? -1 : ['tank_dynastie', 'zvlastni_dynastie', 'zvlastni_imperium', 'lod_dynastie', 'lod_imperium', 'specialista_dynastie', 'elita_dynastie'].includes(u?.type) || u?.kind === 'minomet' ? 1 : 0, W === 'plazma'); this.noise(W || 'granat', p.x, p.z); this.fx.shell(p, x, z, e[6] / 1000, { kind: W, to: t, team: e[9], y: e[7] ? this.airY(t, x, z) : undefined });
     } else if (e[0] === 'h') {
       const x = e[1] / 10, z = e[2] / 10, w = WEAPONS[e[4]], t = cw.units.get(e[3]), y = e[5] ? this.airY(t, x, z) : undefined;
       this.noise(GUNS.includes(w) ? 'tik' : 'zasah', x, z, 0.6);
-      if (GUNS.includes(w)) this.fx.ping(x, y ?? this.map.topAt(x, z) + 1.1, z, !!e[5]); else this.fx.hit(x, z, e[3] > 0, y, w === 'torpedo' || w === 'lodnidelo'); if (w === 'pumy') { this.fx.explode(x, z); this.noise('vybuch', x, z, 0.8); } else if (w === 'plazma') this.fx.plasma(x, y ?? this.map.topAt(x, z) + 1, z); else if (w === 'minomet') { this.fx.blast(x, z, 6, 'granat'); this.noise('vybuch', x, z, 0.55); }
+      if (GUNS.includes(w)) this.fx.ping(x, y ?? this.map.topAt(x, z) + 1.1, z, !!e[5]); else this.fx.hit(x, z, e[3] > 0, y, w === 'torpedo' || w === 'lodnidelo'); if (w === 'pumy') { this.fx.explode(x, z); this.noise('vybuch', x, z, 0.8); } else if (w === 'baraz') this.fx.pop(x, z); else if (w === 'balistika') { this.fx.blast(x, z, 7, 'raketa'); this.fx.explode(x, z); this.noise('vybuch', x, z, 1.2); } else if (w === 'plazma') this.fx.plasma(x, y ?? this.map.topAt(x, z) + 1, z); else if (w === 'minomet') { this.fx.blast(x, z, 6, 'granat'); this.noise('vybuch', x, z, 0.55); }
     }
     else if (e[0] === 'd') { this.fields.hit(e[1], e[2] / 10, e[3] / 10, e[4]); this.noise(e[4] ? 'stitpad' : 'stit', e[2] / 10, e[3] / 10, e[4] ? 1.1 : 0.8); }
-    else if (e[0] === 'a') { const x = e[2] / 10, z = e[3] / 10; this.fields.skill(e[1], x, z); this.noise(['vypadek', 'povel', 'signal', 'kovarna'][e[1]], x, z, 1.1); }
+    else if (e[0] === 'a') { const x = e[2] / 10, z = e[3] / 10; this.fields.skill(e[1], x, z); this.noise(['vypadek', 'povel', 'signal', 'strela', 'kovarna'][e[1]], x, z, 1.1); }
     else if (e[0] === 'u') { if (!this.fx.lit || this.fx.lit(e[1], e[2])) for (let i = 0; i < 7; i++) this.fx.dust(e[1] + (Math.random() - 0.5) * 3, e[2] + (Math.random() - 0.5) * 3); }
     else if (e[0] === 'y') { const b = cw.blds.get(e[1]); if (e[4] && b) this.fields.hack(b); this.noise(e[4] ? 'obsazeno' : 'signal', e[5] / 10, e[6] / 10, 1.1); this.onHack?.(e, b); }
     else if (e[0] === 'f') { this.fields.forge(e[1] / 10, e[2] / 10); this.noise('kovarna', e[1] / 10, e[2] / 10, 1.2); }

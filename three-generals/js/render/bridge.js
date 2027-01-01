@@ -1,4 +1,4 @@
-// Mosty na mapě OG: betonová mostovka se třemi pruhy, ocelové oblouky pod ní, zábradlí a pilíře mimo plavební dráhu.
+// Mosty na mapách OG a Fjord: betonová mostovka se třemi pruhy, ocelové oblouky pod ní, zábradlí a pilíře mimo plavební dráhu.
 import * as THREE from 'three';
 import { Builder, teamMaterial, setDetail, F } from './models.js';
 import { fogged } from './warfog.js';
@@ -43,6 +43,6 @@ export function buildBridges(scene, map) {
   const mat = map.decks.length ? fogged(teamMaterial('zed')) : null, M = new THREE.Matrix4();
   for (const l of new Set(map.decks.map((d) => d.l))) { // stejně dlouhé mosty mají společný model
     const list = map.decks.filter((d) => d.l === l), g = model(list[0]), im = new THREE.InstancedMesh(g, mat, list.length); g.setAttribute('aAnim', new THREE.InstancedBufferAttribute(new Float32Array(list.length), 1));
-    list.forEach((d, i) => im.setMatrixAt(i, M.makeTranslation(d.x, 0.02, d.z))); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
+    list.forEach((d, i) => im.setMatrixAt(i, M.makeRotationY(d.a ? Math.PI / 2 : 0).setPosition(d.x, 0.02, d.z))); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); scene.add(im);
   }
 }

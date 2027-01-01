@@ -19,10 +19,10 @@ export const FACTIONS = {
   },
   imperium: {
     name: 'Impérium', leader: 'Impérium', color: '#c22f35', accent: '#c22f35',
-    desc: 'Pomalý, drtivý postup po celé frontě.',
+    desc: 'Levné, ale pomalé tanky a obří kolosy. Postupuje pomalu a drtí všechno před sebou.',
   },
 };
-export const PLAYABLE = ['unie', 'dynastie', 'duna'];
+export const PLAYABLE = ['unie', 'dynastie', 'duna', 'imperium']; // Impérium na místě EMPIRE navíc pořád řídí počítač
 
 // Náhradní barvy, když si dva hráči zvolí stejnou frakci.
 export const SPARE_COLORS = ['#9a5be0', '#e65fa8', '#e8d23c', '#9be82e'];
@@ -62,14 +62,16 @@ export const EFFECT = {
   dvojdelo: { pechota: 0.8, lehke: 1.2, tezke: 1, vzduch: 0, budova: 3.15, vez: 0.8, lod: 1 }, // Overload: sám zboří velitelství asi za 25 s (přání hráčů)
   letecka: { pechota: 0.5, lehke: 0.8, tezke: 0.45, vzduch: 1.3, budova: 0.15, vez: 0.2, lod: 0.5 }, // rakety stíhačky
   naloz: { pechota: 1, lehke: 1, tezke: 1, vzduch: 0, budova: 1.2, vez: 1.2, lod: 0.8 }, // výbušný vůz
+  baraz: { pechota: 0.9, lehke: 1.1, tezke: 0.9, vzduch: 0, budova: 0.5, vez: 0.7, lod: 0.8 }, // raketová baráž vrtulníků Unie
+  balistika: { pechota: 0.4, lehke: 1, tezke: 1, vzduch: 0, budova: 0.75, vez: 0.9, lod: 0.8 }, // odpalovač raket Duny
   pisek: { pechota: 0.75, lehke: 1, tezke: 1, vzduch: 1, budova: 0.8, vez: 0.8, lod: 0.6 }, // písečná bouře
 };
 for (const e of Object.values(EFFECT)) { e.ponorka ??= 0; e.pristav ??= e.budova; } // přístav je budova, na kterou platí i torpéda
 // Zbraně, jejichž střela letí za cílem (ostatní míří na místo a dá se jim ujet).
-export const HOMING = new Set(['kulky', 'kulomet', 'raketa', 'protiletadlo', 'strela', 'obranaletadel', 'clunove', 'torpedo', 'lodniraketa', 'salva', 'odstrelovac', 'vezak', 'letecka']);
+export const HOMING = new Set(['kulky', 'kulomet', 'raketa', 'protiletadlo', 'strela', 'obranaletadel', 'clunove', 'torpedo', 'lodniraketa', 'salva', 'odstrelovac', 'vezak', 'letecka', 'balistika']);
 // Zbraně, které zasáhnou víc cílů najednou (poloměr v metrech)
-export const SPLASH = { houfnice: 5, obridelo: 3, dvojdelo: 3, lodnidelo: 4.5, minomet: 6, pumy: 6.5, plazma: 2.4 };
-export const ARC = new Set(['houfnice', 'minomet', 'lodnidelo', 'lodniraketa']); // střely vysokým obloukem
+export const SPLASH = { houfnice: 5, obridelo: 3, dvojdelo: 3, lodnidelo: 4.5, minomet: 6, pumy: 6.5, plazma: 2.4, baraz: 3.4 };
+export const ARC = new Set(['houfnice', 'minomet', 'lodnidelo', 'lodniraketa', 'balistika']); // střely vysokým obloukem
 export const BLOCKED = { kulky: 0.5, kulomet: 0.5, protiletadlo: 0.5, clunove: 0.5, vezak: 0.5, odstrelovac: 0.05 }; // drobné střely vyčerpávají štít méně
 // Letadlo stojící na letišti je obyčejný lehký cíl, dostřelí na něj i tanky.
 export const flying = (u) => !!u.def.air && !(u.land >= 0.5);
@@ -77,14 +79,15 @@ export const armorOf = (u) => (u.def.air && u.land >= 0.5 ? 'lehke' : u.def.armo
 // Čím se střílí na daný cíl: věže mají na letadla ve vzduchu druhou zbraň (aa).
 export const gunOf = (def, target) => (def.aa && flying(target) ? def.aa : def);
 export const effect = (def, target) => { const g = gunOf(def, target); return g.weapon ? EFFECT[g.weapon][armorOf(target)] : 0; };
+export const isTank = (def) => def.armor === 'tezke' && def.damage > 0; // tanky (bez sběračů, buldozerů a kovárny)
 export const antiAir = (def) => !!def.aa || EFFECT[def.weapon]?.vzduch > 0;
 
 // Role jednotek v pořadí, v jakém jsou v nabídce výroby.
-export const ROLES = ['strelec', 'raketak', 'karel', 'hacker', 'dzip', 'tank', 'tank2', 'protiletadlo', 'vrtulnik', 'stihac', 'sberac', 'zvlastni', 'clun', 'ponorka', 'lod', 'specialista', 'buldozer', 'elita'];
+export const ROLES = ['strelec', 'raketak', 'karel', 'hacker', 'dzip', 'tank', 'tank2', 'protiletadlo', 'vrtulnik', 'stihac', 'sberac', 'zvlastni', 'clun', 'ponorka', 'lod', 'specialista', 'odpalovac', 'buldozer', 'elita'];
 export const typeOf = (faction, role) => role + '_' + faction;
 export const rolesOf = (faction) => ROLES.filter((r) => UNITS[typeOf(faction, r)]); // každá frakce má jen některé
 // Klávesa, kterou se jednotka vyrobí v nabídce (T)
-export const ROLE_KEY = { strelec: '1', raketak: '2', dzip: '3', tank: '4', protiletadlo: '5', vrtulnik: '6', sberac: '7', zvlastni: '8', clun: '9', ponorka: '0', lod: 'L', specialista: 'K', buldozer: 'J', elita: 'O', tank2: 'M', karel: 'N', hacker: 'N', stihac: 'M' };
+export const ROLE_KEY = { strelec: '1', raketak: '2', dzip: '3', tank: '4', protiletadlo: '5', vrtulnik: '6', sberac: '7', zvlastni: '8', clun: '9', ponorka: '0', lod: 'L', specialista: 'K', buldozer: 'J', elita: 'O', tank2: 'M', karel: 'N', hacker: 'N', stihac: 'M', odpalovac: 'B' };
 
 // Vzdálenosti v herních metrech, rychlosti za sekundu, časy v sekundách.
 const BASE = {
@@ -141,7 +144,7 @@ const NATURE = {
   unie: { cost: 1.08, time: 1.02, hp: 1.05, damage: 1.1, range: 1.08, speed: 1.02 },
   dynastie: { cost: 1, time: 1, hp: 1.12, damage: 1, range: 1, speed: 0.9 },
   duna: { cost: 0.92, time: 0.9, hp: 0.96, damage: 1, range: 1, speed: 1.18 },
-  imperium: { cost: 0.98, time: 1, hp: 1.06, damage: 1, range: 1, speed: 0.8 },
+  imperium: { cost: 0.93, time: 0.96, hp: 1.12, damage: 1.03, range: 1, speed: 0.86 },
 };
 const TANK = { from: 'tovarna', armor: 'tezke', weapon: 'granat', sight: 38 };
 export const UNITS = {
@@ -172,8 +175,8 @@ export const UNITS = {
   },
   tank_imperium: {
     ...TANK, name: 'Obrněný tank', desc: 'Pancéřovaný stroj Impéria.',
-    cost: 680, time: 10.5, hp: 430, speed: 5.6, accel: 5, turn: 1.3, turretTurn: 1.5,
-    range: 27, damage: 52, reload: 3.0, shell: 70, spread: 0.7, radius: 2.1,
+    cost: 680, time: 10.5, hp: 474, speed: 6.1, accel: 6, turn: 1.4, turretTurn: 1.7,
+    range: 27, damage: 55, reload: 2.72, shell: 70, spread: 0.7, radius: 2.1,
   },
 };
 // Zvláštní jednotka každé frakce. needs = budova, kterou je potřeba mít.
@@ -203,8 +206,9 @@ Object.assign(UNITS, {
 const SHIP = { from: 'pristav', max: 3, armor: 'lod', sea: true, arc: true, min: 7, turretTurn: 1.6 };
 Object.assign(UNITS, {
   lod_unie: {
-    ...SHIP, name: 'Raketový křižník', desc: 'Přesnými střelami ničí z moře budovy, věže i vozidla.', weapon: 'lodniraketa', sight: 48,
+    ...SHIP, name: 'Raketový křižník', desc: 'Přesnými střelami ničí z moře budovy, věže i vozidla. Kulomet proti letadlům mu přikoupíš tlačítkem.', weapon: 'lodniraketa', sight: 48,
     cost: 1750, time: 22, hp: 900, speed: 8.5, accel: 4.5, turn: 1.1, range: 56, damage: 88, reload: 4, shell: 55, spread: 0, radius: 3.2,
+    mg: { cost: 500, time: 10, weapon: 'vezak', range: 38, damage: 36, reload: 0.42, shell: 190, spread: 0 }, // jen Unie: obrana lodi proti letadlům
   },
   lod_dynastie: {
     ...SHIP, name: 'Bitevní loď', desc: 'Těžká děla zasáhnou z moře celou skupinu cílů daleko ve vnitrozemí.', weapon: 'lodnidelo', sight: 42,
@@ -227,7 +231,7 @@ Object.assign(UNITS, {
     cost: 1100, time: 16, hp: 260, speed: 9.6, accel: 11, turn: 2.6, radius: 1.85,
   },
   specialista_dynastie: {
-    ...SPEC, name: 'Velitelský tank', desc: 'Schopnost Bojový povel zrychlí střelbu vlastních jednotek v okolí a ochrání je.', skill: 'povel', armor: 'tezke', weapon: 'granat', sight: 42,
+    ...SPEC, name: 'Velitelský tank', desc: 'Schopnost Bojový povel zrychlí střelbu vlastních jednotek v okolí a ochrání je. Přátelské tanky do 15 metrů pomalu opravuje, sám sebe ne.', skill: 'povel', fixer: { r: 15, k: 0.01 }, armor: 'tezke', weapon: 'granat', sight: 42,
     cost: 1500, time: 20, hp: 620, speed: 6.6, accel: 7, turn: 1.7, turretTurn: 1.9, range: 28, damage: 56, reload: 2.7, shell: 80, spread: 0.5, radius: 2.15,
   },
   specialista_duna: {
@@ -266,6 +270,11 @@ UNITS.hacker_dynastie = {
   name: 'Hacker', desc: 'Přijde blízko k cizí budově a za 10 sekund ji ovládne. Nepřítel ho nevidí, dokud nezačne hackovat nebo dokud k němu nepřijde na 5 metrů. Nemá zbraň.', from: 'kasarna', needs: 'vyzkum', max: 1, armor: 'pechota', walk: true, hack: true, cloak: 2, spot: 5, sight: 40,
   cost: 1200, time: 16, hp: 130, speed: 5.8, accel: 20, turn: 7, turretTurn: 7, range: 0, damage: 0, reload: 1, shell: 1, spread: 0, radius: 0.75,
 };
+// Odpalovač raket: erect = jak dlouho zvedá raketu (s), steady = poškození se nemění náhodou ani zálohou, tři zásahy zničí Overload
+UNITS.odpalovac_duna = {
+  name: 'Odpalovač raket', desc: 'Obrovská raketa na osmikolovém voze. Tři zásahy zničí i Overload. Před výstřelem musí zastavit a raketu zvednout. Zblízka je bezbranný.', from: 'tovarna', needs: 'vyzkum', max: 2, armor: 'lehke', weapon: 'balistika', arc: true, min: 18, erect: 2.6, steady: true, sight: 36,
+  cost: 2200, time: 28, hp: 420, speed: 7.2, accel: 6, turn: 1.5, turretTurn: 1.5, range: 62, damage: 600, reload: 12, shell: 34, spread: 0, radius: 2.7,
+};
 export const HACK = { range: 10, time: 10 }; // na jakou dálku od zdi budovy (m) a za jak dlouho (s)
 // Stíhačka: jet = pořád letí a střílí rakety dopředu
 UNITS.stihac_dynastie = {
@@ -282,6 +291,8 @@ export const SKILLS = {
   vypadek: { name: 'Výpadek', desc: 'Na 6 sekund vypne nepřátelská vozidla a věže v okolí. Na pěchotu, lodě a letadla neplatí.', cd: 60, r: 26, dur: 6 },
   povel: { name: 'Bojový povel', desc: 'Na 10 sekund zrychlí střelbu všem tvým jednotkám v okolí a trochu je ochrání.', cd: 60, r: 24, dur: 10 },
   naloz: { name: 'Odpálit nálož', desc: 'Vůz hned vybouchne tam, kde stojí. Sám vybouchne, jakmile narazí na nepřítele.', cd: 0, r: 9 },
+  // need tech = nejdřív výzkum, all = vystřelí všechny vybrané jednotky, reach = odkud (m), n = počet raket, gap = rozestup (s)
+  baraz: { name: 'Raketová baráž', desc: 'Klikni na místo a vrtulník na něj vypálí dvanáct raket. Nejdřív ji musíš vyzkoumat.', cd: 40, r: 7, aim: true, all: true, tech: 'baraz', reach: 30, n: 12, gap: 0.12, dmg: 68, shell: 55 },
   prekovani: { name: 'Překování', desc: 'Udělá ze tří vraků v okolí nový tank.', cd: 60, r: 18, dur: 3.5, need: 3 },
 };
 const SUBS = { unie: 'Tichá ponorka', dynastie: 'Útočná ponorka', duna: 'Miniponorka', imperium: 'Těžká ponorka' };
@@ -295,6 +306,7 @@ for (const f of Object.keys(FACTIONS)) {
       UNITS[key] = d;
     }
     Object.assign(UNITS[key], { role, faction: f });
+    if (key === 'vrtulnik_unie') Object.assign(UNITS[key], { skill: 'baraz', desc: 'Létá přes skály a ničí vozidla. Po výzkumu umí raketovou baráž. Bojí se protiletadlové obrany.' });
   }
   UNITS['ponorka_' + f].name = SUBS[f];
 }
@@ -403,7 +415,7 @@ export const TRAITS = {
   unie: ['Jednotky získávají zkušenosti rychleji.', 'Letadla se u letiště opravují rychleji.'],
   dynastie: ['Pět a víc jednotek pohromadě střílí rychleji.', 'Samohybná děla střílí přes skály.'],
   duna: ['Stojící jednotky se zamaskují a první rána ze zálohy je silnější.', 'Vojáci i tanky se schovají ve vstupu do tunelu a vyjedou u jiného.', 'Vraky se mění na peníze a u vlastních budov jednotky víc vydrží.'],
-  imperium: ['Jednotky se mimo boj samy opravují.'],
+  imperium: ['Jednotky se mimo boj samy opravují.', 'Obří tank vydrží skoro nejvíc ze všech a není omezený počtem.', 'Magnetická věž přitahuje a brzdí nepřátelská vozidla.'],
 };
 
 // Zkušenosti: kolikanásobek své ceny musí jednotka zničit a co za to dostane
@@ -433,8 +445,12 @@ export const TECHS = {
   pancir: { name: 'Silnější pancíř', desc: 'Jednotky dostávají o 15 % menší poškození.', cost: 1500, time: 40 },
   munice: { name: 'Silnější střelivo', desc: 'Jednotky a věže střílí o 20 % silněji.', cost: 1500, time: 40 },
   tezba: { name: 'Lepší těžba', desc: 'O 25 % víc peněz z každého nákladu.', cost: 1200, time: 30 },
+  baraz: { name: 'Raketová baráž', desc: 'Všechny tvoje bitevní vrtulníky, i ty budoucí, umí vypálit dvanáct raket na jedno místo. Znovu za 40 sekund.', cost: 1800, time: 45, only: 'unie' },
 };
 export const TECH_KEYS = Object.keys(TECHS);
+export const techsOf = (faction) => TECH_KEYS.filter((k) => !TECHS[k].only || TECHS[k].only === faction); // co frakce může zkoumat
+// Umí jednotka svou schopnost hned, nebo ji musí hráč nejdřív vyzkoumat?
+export const skillOf = (def, tech) => (def.skill && (!SKILLS[def.skill].tech || tech?.includes(SKILLS[def.skill].tech)) ? def.skill : '');
 
 export const MONEY = [5000, 10000, 20000]; // volby peněz na začátku, první je běžná
 export const ECONOMY = {

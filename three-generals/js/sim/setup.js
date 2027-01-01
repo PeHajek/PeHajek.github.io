@@ -10,13 +10,13 @@ const EMPIRE_SIZE = { beta: 0.6, lehka: 0.8, stredni: 1, tezka: 1.3 };
 
 // Seznam účastníků podle nastavení místnosti.
 export function participants(room) {
-  const list = [], used = new Set();
+  const list = [], used = new Set(room.empire.on ? ['imperium'] : []); // červenou má počítačové Impérium
   room.slots.forEach((s, i) => {
     if (s.type === 'empty') return;
     let color = FACTIONS[s.faction].color;
     if (used.has(s.faction)) color = SPARE_COLORS[i];
     used.add(s.faction);
-    list.push({ slot: i, team: s.team, faction: s.faction, color, name: s.type === 'ai' ? FACTIONS[s.faction].name : s.name, type: s.type, difficulty: s.difficulty, place: s.place ?? -1 });
+    list.push({ slot: i, team: s.team, faction: s.faction, color, name: s.type === 'ai' ? (room.empire.on && s.faction === 'imperium' ? 'Druhé Impérium' : FACTIONS[s.faction].name) : s.name, type: s.type, difficulty: s.difficulty, place: s.place ?? -1 });
   });
   if (room.empire.on) {
     list.push({ slot: EMPIRE, team: EMPIRE_TEAM, faction: 'imperium', color: FACTIONS.imperium.color,

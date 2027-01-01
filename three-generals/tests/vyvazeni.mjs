@@ -6,7 +6,7 @@ import { Bot } from '../js/sim/ai.js';
 
 const [a, c] = process.argv.slice(2), G = 80;
 if (!a) {
-  const kids = [['unie', 'dynastie'], ['unie', 'duna'], ['dynastie', 'duna']].map((p) => new Promise((r) => fork(fileURLToPath(import.meta.url), p).on('exit', r)));
+  const kids = [['unie', 'dynastie'], ['unie', 'duna'], ['dynastie', 'duna'], ['unie', 'imperium'], ['dynastie', 'imperium'], ['duna', 'imperium']].map((p) => new Promise((r) => fork(fileURLToPath(import.meta.url), p).on('exit', r)));
   const codes = await Promise.all(kids);
   process.exit(codes.some(Boolean) ? 1 : 0);
 }

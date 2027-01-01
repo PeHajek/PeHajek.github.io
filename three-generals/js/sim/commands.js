@@ -57,7 +57,7 @@ export function applyCommand(world, owners, cmd) {
   // Schopnost použije jen jedna z vybraných jednotek, druhá zůstane připravená.
   if (cmd.k === 'skill') {
     if (typeof cmd.s !== 'string' || !Object.hasOwn(SKILLS, cmd.s) || (SKILLS[cmd.s].aim && !inMap(cmd))) return false;
-    return units.some((u) => u.def.skill === cmd.s && useSkill(world, u, cmd.x, cmd.z));
+    const go = (u) => u.def.skill === cmd.s && useSkill(world, u, cmd.x, cmd.z); return SKILLS[cmd.s].all ? units.filter(go).length > 0 : units.some(go);
   }
   if (cmd.k === 'mg') return buyMg(world, units); // kulomet jednomu z vybraných Overloadů
   if (cmd.k === 'driver') { // Karel sestřelí řidiče vybraného vozidla

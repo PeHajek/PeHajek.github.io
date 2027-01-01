@@ -45,8 +45,9 @@ const SCORPION = (() => {
   return s.join('');
 })();
 const SHAPES = {
-  unie: `<path d="M32 6l5 20 9 6-9 6-5 20-5-20-9-6 9-6z" fill="currentColor"/><path d="M32 22l3.4 10L32 42l-3.4-10z" fill="#12171a"/>
-    <path d="M20 26C14 19 8 17 1 17c2 4 4 6 8 8-3 0-5 0-7-1 2 5 6 7 10 8-2 1-4 1-6 0 3 5 8 6 14 4zM44 26c6-7 12-9 19-9-2 4-4 6-8 8 3 0 5 0 7-1-2 5-6 7-10 8 2 1 4 1 6 0-3 5-8 6-14 4z" fill="#f2f6fb"/>`,
+  // křídla začínají až za horními hranami hvězdy, takže z ní nic nezakrývají
+  unie: `<path d="M32 11Q28.5 30 13 36L32 62.5L51 36Q35.5 30 32 11z" fill="currentColor"/><path d="M32 26.5L37.4 37.5L32 49.5L26.6 37.5z" fill="#12171a"/>
+    <path d="M22.8 27.4L11 3C9 8.5 9.2 14 12.4 19.6L5 13.4C5.2 17.4 6.8 20.8 10 23.8L3.6 20C5 26.4 8.8 30.8 14.6 32.8C18 31.4 20.8 29.6 22.8 27.4z" fill="#f2f6fb"/><path d="M22.8 27.4L11 3C9 8.5 9.2 14 12.4 19.6L5 13.4C5.2 17.4 6.8 20.8 10 23.8L3.6 20C5 26.4 8.8 30.8 14.6 32.8C18 31.4 20.8 29.6 22.8 27.4z" transform="matrix(-1 0 0 1 64 0)" fill="#f2f6fb"/>`,
   dynastie: `<circle cx="32" cy="32" r="30" fill="none" stroke="${GOLD}" stroke-width="2.6"/>${DRAGON.map(poly).join('')}<circle cx="43.6" cy="15" r="1.25" fill="#12171a"/>`,
   duna: SCORPION,
   imperium: `<path d="M32 3l25 14v30L32 61 7 47V17z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M14 23h36v7c-8 0-12 3-13 8l6 9H21l6-9c-1-4-4-6-9-6-2-3-4-5-4-9z" fill="currentColor"/><path d="M18 15h28v4H18z" fill="#8b9096"/>`,

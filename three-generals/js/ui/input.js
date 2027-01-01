@@ -1,6 +1,6 @@
 // Ovládání: výběr, rozkazy, skupiny a kamera. Reaguje na polohu klávesy,
 // takže nezáleží na tom, jestli je zapnutá česká nebo anglická klávesnice.
-import { UNIT_KEYS, BUILDINGS, BUILDING_KEYS, TECH_KEYS, UNITS, ROLES, ROLE_KEY, POWERS, makes, typeOf, effect, buildingText, hasTunnel, powersOf, buildable, SKILLS, TUNNEL, tunnelSize, defOf, flying, upgradeOf, buildKey, HACK, STRIKE, MEND } from '../sim/data.js';
+import { UNIT_KEYS, BUILDINGS, BUILDING_KEYS, techsOf, skillOf, UNITS, ROLES, ROLE_KEY, POWERS, makes, typeOf, effect, buildingText, hasTunnel, powersOf, buildable, SKILLS, TUNNEL, tunnelSize, defOf, flying, upgradeOf, buildKey, HACK, STRIKE, MEND } from '../sim/data.js';
 import { vehicle } from '../sim/special.js';
 import { seizable } from '../sim/elite.js';
 import { checkPlace, WHY } from '../sim/place.js';
@@ -60,11 +60,12 @@ export class Input {
   }
   // ---- Schopnosti jednotek ----
   // Vybraná jednotka se schopností; přednost má ta, která je nabitá.
-  skilled() { const l = this.selected().filter((u) => u.def.skill); return l.find((u) => !this.skillWait(u)) || l[0]; }
+  skilled() { const l = this.skills; return l.find((u) => !this.skillWait(u)) || l[0]; }
+  get skills() { return this.selected().filter((u) => skillOf(u.def, this.cw.me[u.owner]?.t)); } // i s ohledem na výzkum
   skillWait(u) { return this.cw.me[u.owner]?.sk?.[u.id]?.[0] || 0; }
   useSkill() {
     if (!this.active) return; const u = this.skilled(); if (!u) return; const S = SKILLS[u.def.skill], left = this.skillWait(u); if (u.fl & 64) return this.app.no('Jednotka je teď vyřazená výpadkem'); if (left) return this.app.no(`${S.name}: znovu za ${left} s`);
-    this.sendSkill(u);
+    if (S.aim) return this.setMode(this.mode === 'skill' ? '' : 'skill'); this.sendSkill(u);
   }
   // Overload: přikoupí kulomet jednomu z vybraných tanků, které ho ještě nemají
   get bare() { return this.selected().filter((u) => u.def.mg && !u.mg && !(u.fl & 512)); }
@@ -76,8 +77,8 @@ export class Input {
     if (!t || t.b || !vehicle(t)) return this.app.no('Klikni na nepřátelské vozidlo'); if (t.empty) return this.app.no('Tohle vozidlo už řidiče nemá');
     const l = this.snipers; this.setMode(''); if (!l.length) return; this.app.client.command({ k: 'driver', ids: l.map((u) => u.id), t: t.id }); this.view.mark(t.x, t.z, '#ff4a30'); this.app.sound.play('utok');
   }
-  sendSkill(u) { const s = u.def.skill; this.app.client.command({ k: 'skill', ids: [u.id], s }); this.app.sound.play('rozkaz'); }
-  aimRadius() { return this.mode === 'strike' ? STRIKE[this.cw.blds.get(this.myWeapon()?.id)?.f || this.faction()].aim : this.mode === 'power' ? POWERS[this.power].r : 0; }
+  sendSkill(u, g) { const s = u.def.skill, ids = SKILLS[s].all ? this.skills.filter((q) => q.def.skill === s && !this.skillWait(q)).map((q) => q.id) : [u.id]; this.app.client.command({ k: 'skill', ids, s, ...(g ? { x: g.x, z: g.z } : {}) }); this.app.sound.play('rozkaz'); }
+  aimRadius() { return this.mode === 'strike' ? STRIKE[this.cw.blds.get(this.myWeapon()?.id)?.f || this.faction()].aim : this.mode === 'power' ? POWERS[this.power].r : this.mode === 'skill' ? SKILLS[this.skilled()?.def.skill]?.r || 0 : 0; }
   poor() { this.app.no(WHY.penize); }
   // Vyrobí jednotku ve vybrané budově, jinak v té s nejkratší frontou.
   train(role) {
@@ -100,6 +101,7 @@ export class Input {
   useMode(g, foe) {
     const m = this.mode, key = this.power, c = this.app.client;
     if (m === 'power') { const f = this.cw.fog; if (POWERS[key].see && f && !f.now[cellAt(g.x, g.z)]) return this.app.no('Tohle jde použít jen na místě, kam vidíš'); this.setMode(''); c.command({ k: 'power', o: c.slot, p: key, x: g.x, z: g.z }); this.view.mark(g.x, g.z, '#ffd75a'); return; }
+    if (m === 'skill') { const u = this.skilled(); this.setMode(''); if (u) { this.sendSkill(u, g); this.view.mark(g.x, g.z, '#ffd75a'); } return; }
     if (m === 'strike') { const w = this.myWeapon(); this.setMode(''); if (w) c.command({ k: 'strike', id: w.id, x: g.x, z: g.z }); return; }
     this.setMode(''); if (m === 'mark') this.app.client.send({ k: 'mark', x: g.x, z: g.z }); else if (m === 'amove' && foe) this.attack(foe); else this.point(m, g);
   }
@@ -236,7 +238,7 @@ export class Input {
     if (!e.repeat) {
       const base = { KeyH: () => this.goHome(), KeyE: () => this.toggleMenu('build'), KeyT: () => this.toggleMenu('units'), KeyX: () => this.toggleMenu('powers'), KeyI: () => this.app.toggleSound(), KeyR: () => this.train('sberac'), KeyO: () => this.repair(), KeyU: () => this.app.saveNow(), KeyC: () => this.cycle(['kasarna', 'tovarna', 'letiste', 'pristav']), KeyV: () => this.cycle(['vyzkum']), KeyD: () => this.app.showGive(), KeyG: () => this.command('mark'), Backspace: () => this.sell(), Delete: () => this.sell() }[e.code]; if (base) { e.preventDefault(); return base(); }
       if (this.menu === 'build' && (e.code === 'KeyL' || e.code === 'KeyK')) return this.placeKey(e.code[3]); if (e.code === 'KeyJ' && this.skilled()) return this.useSkill(); if (e.code === 'KeyJ' && this.planes.length) return this.land(); if (e.code === 'KeyJ' && this.snipers.length) return this.aimDriver(); if (e.code === 'KeyK' && this.bare.length) return this.buyMg(); if (e.code === 'KeyK' && upgradeOf(this.building()?.kind)) return this.upgrade();
-      const t = ['KeyJ', 'KeyK', 'KeyL'].indexOf(e.code), lab = this.building(); if (t >= 0) { if (e.code === 'KeyJ' && lab && lab.prog >= 1 && hasTunnel(this.faction(lab.owner), lab.kind)) return this.leaveTunnel(lab); if (lab?.kind === 'vyzkum') this.app.client.command({ k: 'tech', id: lab.id, t: TECH_KEYS[t] }); return; }
+      const t = ['KeyJ', 'KeyK', 'KeyL', 'KeyB'].indexOf(e.code), lab = this.building(); if (t >= 0 && (t < 3 || lab?.kind === 'vyzkum')) { if (e.code === 'KeyJ' && lab && lab.prog >= 1 && hasTunnel(this.faction(lab.owner), lab.kind)) return this.leaveTunnel(lab); if (lab?.kind === 'vyzkum') this.app.client.command({ k: 'tech', id: lab.id, t: techsOf(this.faction(lab.owner))[t] }); return; }
     }
     if (e.code.startsWith('Arrow')) { this.keys.add(e.code); e.preventDefault(); return; }
     if (e.code === 'KeyN') return app.showHelp(); if (e.code === 'KeyB') { const u = [...this.cw.units.values()].filter((q) => this.mine(q)); this.center(this.selected().length ? this.selected() : u); return; }
@@ -279,7 +281,7 @@ export class Input {
     if (this.placing) { const g = M.in && !M.ui ? this.view.ground(M.x, M.y) : null; this.spot = g ? this.check(this.placing, g) : null; this.spotWhy = this.spot && !this.spot.ok ? WHY[this.spot.why] : ''; this.view.base.setGhost(this.faction(), this.placing, this.spot); }
     const ar = this.aimRadius(), ag = ar && M.in ? this.view.ground(M.x, M.y) : null; this.view.setAim(ag && !M.ui ? ag : null, ar);
     // Dostřel: vybraná vlastní věž, věž při umisťování a cizí věž pod kurzorem
-    const T = this.building(), R = [], S = this.sel.size === 1 && this.selected()[0]; if (S && S.def.sea && S.def.arc) R.push({ x: S.x, z: S.z, r: S.def.range, color: '#8dffa0' }); if (S && S.def.skill) R.push({ x: S.x, z: S.z, r: SKILLS[S.def.skill].r, color: '#ffd060' }); if (S && S.def.hack) R.push({ x: S.x, z: S.z, r: HACK.range, color: '#4dff86' }); if (ring(T) || shop(T)) R.push({ x: T.x, z: T.z, r: ring(T) || shop(T), color: ring(T) ? '#8dffa0' : '#5fe0ff' }); if (this.placing && this.spot && ring({ def: defOf(this.faction(), this.placing) })) R.push({ x: this.spot.x, z: this.spot.z, r: ring({ def: defOf(this.faction(), this.placing) }), color: '#8dffa0' }); if (ring(hb) && hb.id !== this.bsel) R.push({ x: hb.x, z: hb.z, r: ring(hb), color: this.foe(hb) ? '#ff5a40' : '#8dffa0' }); this.view.setReach(R);
+    const T = this.building(), R = [], S = this.sel.size === 1 && this.selected()[0]; if (S && S.def.sea && S.def.arc) R.push({ x: S.x, z: S.z, r: S.def.range, color: '#8dffa0' }); if (S && S.def.skill && !SKILLS[S.def.skill].aim) R.push({ x: S.x, z: S.z, r: SKILLS[S.def.skill].r, color: '#ffd060' }); if (S && S.def.fixer) R.push({ x: S.x, z: S.z, r: S.def.fixer.r, color: '#5dff86' }); if (S && S.def.erect) R.push({ x: S.x, z: S.z, r: S.def.range, color: '#8dffa0' }); if (S && S.def.hack) R.push({ x: S.x, z: S.z, r: HACK.range, color: '#4dff86' }); if (ring(T) || shop(T)) R.push({ x: T.x, z: T.z, r: ring(T) || shop(T), color: ring(T) ? '#8dffa0' : '#5fe0ff' }); if (this.placing && this.spot && ring({ def: defOf(this.faction(), this.placing) })) R.push({ x: this.spot.x, z: this.spot.z, r: ring({ def: defOf(this.faction(), this.placing) }), color: '#8dffa0' }); if (ring(hb) && hb.id !== this.bsel) R.push({ x: hb.x, z: hb.z, r: ring(hb), color: this.foe(hb) ? '#ff5a40' : '#8dffa0' }); this.view.setReach(R);
     const sb = this.building(), r = sb && this.cw.me[sb.owner]?.b[sb.id]?.r; this.view.base.setFlag(r ? { x: r[0], z: r[1] } : null);
     if (this.sel.size) this.canvas.style.cursor = (u && this.foe(u)) || (hb && this.foe(hb)) ? 'crosshair' : (u && this.mine(u)) || (hb && this.mine(hb)) || (M.in && !M.ui && !hb && this.wellAt(M.x, M.y)) ? 'pointer' : ''; else this.canvas.style.cursor = '';
   }

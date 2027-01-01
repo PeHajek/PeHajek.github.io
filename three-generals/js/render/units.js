@@ -65,6 +65,12 @@ export class UnitsView {
     const e = T.elements, s = -(1 - k) * 1.15; T.setPosition(this.p.x + e[4] * s, this.p.y + e[5] * s, this.p.z + e[6] * s);
   }
 
+  // Odpalovač raket: kolébka se zvedá kolem čepu na zádi, raketa po výstřelu zmizí, dokud se nenaloží další.
+  raise(u, v, d, T, col, dt) {
+    const up = (u.fl & 131072) > 0; v.rise = Math.max(0, Math.min(1, (v.rise || 0) + (up ? dt / u.def.erect : -dt / 1.5))); v.gone = Math.max(0, (v.gone || 0) - dt); const k = v.rise * v.rise * (3 - 2 * v.rise);
+    T.multiply((this.R ||= new THREE.Matrix4()).makeRotationX(-0.85 * k)); if (d.top && !v.gone && d.k < 40) { d.top.setMatrixAt(d.k, T); if (col) d.top.setColorAt(d.k, col); d.k++; }
+  }
+
   // Kulomet Overloadu: sedí na věži a otáčí se sám za svým cílem, chvíli po výstřelu se vrací k dělům.
   gunner(u, v, d, model, T, col, dt) {
     const A = v.mgA, want = A && (A.t -= dt) > 0 ? A.a : u.th, k = v.mgH ?? want; v.mgH = k + Math.atan2(Math.sin(want - k), Math.cos(want - k)) * Math.min(1, dt * 14);
@@ -122,14 +128,14 @@ export class UnitsView {
       if (!vis && v.kick === 0) continue;
       const dist = cp.distanceTo(this.sph.center), lod = dist < 52 ? 0 : dist < 92 ? 1 : dist < 130 ? 2 : 3, d = model.draw[lod], n = d.n, base = this.colors[u.owner], col = base && u.empty ? this.grey.copy(base).lerp(this.idle, 0.8) : base && v.hid > 0.02 && !sea ? this.sand.copy(base).lerp(this.sandy, v.hid * 0.65) : base;
       // korba
-      const M = this.basis(u.h, v.up), size = air ? 0.8 + 0.2 * v.fly : 1; if (size < 1) M.scale(this.sc.setScalar(size)); M.setPosition(u.x, y, u.z); // na zemi se letadla zmenší, aby se na stání vešla
-      this.p.fromArray(model.at).applyMatrix4(M); if (n < CAP) { d.hull.setMatrixAt(n, M); v.roll = (v.roll || 0) + (air ? v.fly : u.speed) * dt; d.anim.array[n] = u.def.walk ? (u.speed > 0.6 ? v.step : 0) : v.roll; }
+      const s0 = u.type === 'vrtulnik_unie' ? 0.7 : 0.8, M = this.basis(u.h, v.up), size = air ? s0 + (1 - s0) * v.fly : 1; if (size < 1) M.scale(this.sc.setScalar(size)); M.setPosition(u.x, y, u.z); // na zemi se letadla zmenší, aby se na stání vešla
+      if (sea && d.top && u.mg) (this.MH ||= new THREE.Matrix4()).copy(M); this.p.fromArray(model.at).applyMatrix4(M); if (n < CAP) { d.hull.setMatrixAt(n, M); v.roll = (v.roll || 0) + (air ? v.fly : u.speed) * dt; d.anim.array[n] = u.def.walk ? (u.speed > 0.6 ? v.step : 0) : v.roll; }
       // věž se zákluzem
       if (model.spin) v.m.fromArray(model.muzzle).applyMatrix4(M);
-      const T = this.basis(model.spin ? (v.spin = (v.spin ?? u.id) + dt * 26 * v.fly ** 2) : u.def.cargo || u.def.glide ? u.h : u.th, v.up); if (!model.spin && !u.def.glide) this.p.addScaledVector(this.f, -v.kick * (u.def.walk ? 0.12 : 0.35)); if (size < 1) T.scale(this.sc.setScalar(size)); T.setPosition(this.p.x, this.p.y, this.p.z); if (u.def.cargo) this.load(u, v, M, T, dt);
+      const T = this.basis(model.spin ? (v.spin = (v.spin ?? u.id) + dt * 26 * v.fly ** 2) : u.def.cargo || u.def.glide ? u.h : u.th, v.up); if (!model.spin && !u.def.glide) this.p.addScaledVector(this.f, -v.kick * (u.def.walk ? 0.12 : 0.35)); if (size < 1) T.scale(this.sc.setScalar(size)); T.setPosition(this.p.x, this.p.y, this.p.z); if (u.def.cargo) this.load(u, v, M, T, dt); if (u.def.erect) this.raise(u, v, d, T, col, dt);
       if (n < CAP) { d.turret.setMatrixAt(n, T); if (col) { d.hull.setColorAt(n, col); d.turret.setColorAt(n, col); } d.n++; }
       if (!model.spin) v.m.fromArray(model.muzzle).applyMatrix4(T);
-      if (d.top && u.mg && d.k < 40) this.gunner(u, v, d, model, T, col, dt);
+      if (d.top && u.mg && d.k < 40) this.gunner(u, v, d, model, sea ? this.MH : T, col, dt); // na lodi stojí kulomet na palubě, ne na věži
       if (!vis) continue;
       if (u.def.sub && subs < SUBS) { const L = model.half, i = subs++; shared.uSub.value[i].set(u.x, u.z, Math.sin(u.h), Math.cos(u.h)); shared.uSubL.value[i].set(L[0], L[1], WATER_Y - y); }
       const sel = selected?.has(u.id), hov = u.id === hover, mine = own?.has(u.owner);

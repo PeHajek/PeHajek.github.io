@@ -1,10 +1,10 @@
-// Výkon s 200 jednotkami v boji (rozlišení MacBooku Air M1). node vykon.mjs [og]
+// Výkon s 200 jednotkami v boji (rozlišení MacBooku Air M1). node vykon.mjs [og | fjord]
 import { chromium } from 'playwright-core'; import { serve } from './server.mjs';
 const web = await serve(), url = `http://localhost:${web.address().port}/three-generals/?tanky=33`;
 async function run(uncapped) {
   const b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', ...(uncapped ? ['--disable-frame-rate-limit', '--disable-gpu-vsync'] : [])] });
   const p = await (await b.newContext({ viewport: { width: 1440, height: 789 }, deviceScaleFactor: 2 })).newPage(); await p.goto(url); await p.waitForFunction(() => window.tg);
-  await p.click('#hraci1'); await p.click('[data-mode=spojenci]'); await p.click('[data-slot="2"] button:has-text("Počítač")'); await p.waitForTimeout(100); if (process.argv[2] === 'og') { await p.click('.maps button:has-text("OG")'); await p.waitForTimeout(300); } await p.click('#start'); await p.waitForTimeout(800);
+  await p.click('#hraci1'); await p.click('[data-mode=spojenci]'); await p.click('[data-slot="2"] button:has-text("Počítač")'); await p.waitForTimeout(100); if (process.argv[2]) { await p.click(`.maps button:has-text("${{ og: 'OG', fjord: 'Fjord' }[process.argv[2]]}")`); await p.waitForTimeout(300); } await p.click('#start'); await p.waitForTimeout(800);
   const r = await p.evaluate(async () => {
     tg.view.auto = false; const w = tg.server.host.battle.world, n = {}; const total = w.list.length;
     // Směs všech druhů jednotek: většina tanků se vymění za pěchotu, vozidla a vrtulníky

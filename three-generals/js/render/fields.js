@@ -36,6 +36,7 @@ export class Fields {
   skill(i, x, z) {
     const k = SKILL_KEYS[i], y = this.h(x, z), F = this.fx;
     if (k === 'vypadek') { this.pulse(x, z, SKILLS.vypadek.r, COL.vypadek, 0.8); F.light(x, y + 4, z, 900, 0.6, '#7fd0ff'); F.wave(x, z, SKILLS.vypadek.r); F.burst(26, (a, q, v) => F.add(x, y + 2, z, Math.cos(a) * (8 + q * 22), v * 6, Math.sin(a) * (8 + q * 22), 0.5 + q * 0.3, 0.5, 0.08, 0.45, 0.8, 1, 1, 1, 1.5, 5)); }
+    else if (k === 'baraz') return; // rakety je vidět samy
     else if (k === 'povel') { this.pulse(x, z, SKILLS.povel.r, COL.povel, 1.1); F.light(x, y + 5, z, 420, 0.9, '#ffc860'); F.sparkle(x, y + 3, z, [1, 0.8, 0.3], 26); }
     else { F.light(x, y + 3, z, 260, 0.8, '#ff7a3a'); F.sparkle(x, y + 3, z, [1, 0.5, 0.15], 24); }
   }

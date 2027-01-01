@@ -5,6 +5,7 @@ import { FACTIONS, PLAYABLE, DIFFICULTY, TRAITS, UNITS, MONEY, EMPIRE } from '..
 import { MAPS, peekMap } from '../sim/map.js';
 import { paintMap } from './minimap.js';
 import { money } from './hud.js';
+import { participants } from '../sim/setup.js';
 import { MODES, placeOwner, canPlace } from '../net/room.js';
 import { VERSION } from '../version.js';
 import { listSaves, savesDialog } from './saves.js';
@@ -39,14 +40,16 @@ function preview(id) {
   for (const [r, col] of [[R * 1.5, '#0b0e0f'], [R, '#d8d2c0']]) for (const d of map.wells) { const x = at(d.x), z = at(d.z); g.fillStyle = col; g.beginPath(); g.moveTo(x, z - r); g.lineTo(x + r, z); g.lineTo(x, z + r); g.lineTo(x - r, z); g.fill(); }
   return (previews[id] = c);
 }
+// Barvy, které budou mít hráči opravdu v bitvě (stejná frakce dvakrát = druhý dostane náhradní)
+const colors = (room) => Object.fromEntries(participants(room).map((p) => [p.slot, p.color]));
 // Výběr mapy a startovních míst. app.placing = koho právě umisťuju.
 function mapPicker(app, room, boss) {
-  const c = app.client, map = MAPS[room.map], seat = (w) => (w === EMPIRE ? room.empire : room.slots[w]), F = (w) => FACTIONS[w === EMPIRE ? 'imperium' : seat(w).faction];
+  const c = app.client, map = MAPS[room.map], seat = (w) => (w === EMPIRE ? room.empire : room.slots[w]), C = colors(room);
   const who = [0, 1, 2, 3, EMPIRE].filter((w) => (w === EMPIRE ? room.empire.on : seat(w).type !== 'empty')), ais = who.filter((w) => w !== EMPIRE && seat(w).type === 'ai');
   const name = (w) => (w === EMPIRE ? 'Impérium' : w === c.slot ? 'Ty' : seat(w).type === 'ai' ? 'Počítač' + (ais.length > 1 ? ' ' + (ais.indexOf(w) + 1) : '') : seat(w).name || 'Hráč ' + (w + 1)), may = (w) => canPlace(room, w, c.slot, boss);
   if (!who.includes(app.placing) || !may(app.placing)) app.placing = c.slot; const cur = app.placing, put = (p) => c.send({ k: 'place', i: cur, p });
   const spots = map.starts.map((s, p) => {
-    const o = placeOwner(room, p), mine = o === cur, col = o >= 0 ? F(o).color : '';
+    const o = placeOwner(room, p), mine = o === cur, col = o >= 0 ? C[o] : '';
     return el('button.spot', { type: 'button', class: o >= 0 ? 'taken' : '', 'data-place': p, disabled: o >= 0 && !mine, vars: { left: ((s.x + map.half) / (map.half * 2)) * 100 + '%', top: ((s.z + map.half) / (map.half * 2)) * 100 + '%', '--c': col || '#fff' }, onclick: () => put(mine ? -1 : p),
       title: mine ? 'Zrušit výběr, místo zase vybere hra' : o >= 0 ? `Místo ${p + 1}: ${name(o)}` : `Místo ${p + 1}: umístit sem (${name(cur)})` }, o >= 0 ? emblem(o === EMPIRE ? 'imperium' : seat(o).faction) : String(p + 1));
   });
@@ -56,7 +59,7 @@ function mapPicker(app, room, boss) {
       el('div', { id: 'penize-start' }, field('Peníze na začátku (stejně pro všechny)', seg('.plain', MONEY.map((n, i) => [n, money(n) + (i ? '' : ' (běžně)')]), room.money, (n) => c.send({ k: 'money', n }), !boss))),
       field('Mapa', seg('.plain', Object.entries(MAPS).map(([k, m]) => [k, m.name, m.desc]), room.map, (id) => c.send({ k: 'map', id }), !boss)),
       el('p.hint', { id: 'popis-mapy' }, map.desc),
-      el('div.f', {}, el('span', {}, 'Kde kdo začne'), el('div.whos', {}, who.map((w) => el('button', { type: 'button', on: w === cur, disabled: !may(w), 'data-who': w, vars: { '--c': F(w).color }, onclick: () => { app.placing = w; app.screen(lobbyScreen(app)); } },
+      el('div.f', {}, el('span', {}, 'Kde kdo začne'), el('div.whos', {}, who.map((w) => el('button', { type: 'button', on: w === cur, disabled: !may(w), 'data-who': w, vars: { '--c': C[w] }, onclick: () => { app.placing = w; app.screen(lobbyScreen(app)); } },
         el('b', {}, name(w)), el('span', {}, seat(w).place >= 0 ? 'místo ' + (seat(w).place + 1) : 'vybere hra'))))),
       el('p.hint', {}, boss && who.some((w) => w !== c.slot && may(w)) ? 'Vyber, koho umisťuješ, a klikni na kroužek v mapě. Druhým kliknutím výběr zrušíš.' : 'Klikni na kroužek v mapě, kde chceš mít velitelství. Druhým kliknutím výběr zrušíš.')));
 }
@@ -64,11 +67,11 @@ function mapPicker(app, room, boss) {
 export function lobbyScreen(app) {
   const c = app.client, { room, problem } = c, boss = c.isHost, solo = room.people === 1;
   const levels = Object.entries(DIFFICULTY).map(([k, d]) => [k, d.name]), usual = levels.filter(([k]) => !DIFFICULTY[k].empire);
-  const slots = room.slots.map((s, i) => {
+  const C = colors(room), slots = room.slots.map((s, i) => {
     const me = i === c.slot, f = FACTIONS[s.faction], can = me || (boss && s.type === 'ai'), edit = (ch) => (boss ? c.send({ k: 'slot', i, s: ch }) : c.send({ k: 'me', s: ch }));
     const title = s.type === 'empty' ? 'Prázdné místo' : s.type === 'ai' ? 'Počítač' : s.online ? s.name + (me ? ' (ty)' : '') : 'Čeká na hráče…';
     const types = [['human', 'Hráč'], ['ai', 'Počítač'], ['empty', 'Prázdné']].filter(([t]) => !solo || t !== 'human');
-    return el('section.slot', { class: s.type === 'empty' ? 'off' : '', vars: { '--c': s.type === 'empty' ? '#666' : f.color }, 'data-slot': i },
+    return el('section.slot', { class: s.type === 'empty' ? 'off' : '', vars: { '--c': s.type === 'empty' ? '#666' : C[i] }, 'data-slot': i },
       el('div.who', {}, s.type !== 'empty' && emblem(s.faction, 'big'), el('div', {}, el('h3', {}, title), s.type !== 'empty' && el('p', {}, f.name))),
       boss && i > 0 && !s.online && field('Kdo tu hraje', seg('.plain', types, s.type, (v) => edit({ type: v }))),
       s.type !== 'empty' && field('Frakce', seg('', PLAYABLE.map((k) => [k, el('span', { vars: { color: k === s.faction ? '#fff' : FACTIONS[k].color, display: 'grid' } }, emblem(k)), FACTIONS[k].name]), s.faction, (v) => edit({ faction: v }), !can)),
@@ -81,7 +84,7 @@ export function lobbyScreen(app) {
     el('div.who', {}, emblem('imperium', 'big'), el('div', {}, el('h3', {}, 'Impérium'), el('p', {}, emp.on ? 'Útočí na všechny' : 'V této bitvě chybí'))),
     field('Účast', seg('.plain', [[true, 'Bojuje'], [false, 'Nebojuje']], emp.on, (v) => setE({ on: v }), !boss)),
     emp.on && field('Obtížnost', seg('.plain', levels, emp.difficulty, (v) => setE({ difficulty: v }), !boss)),
-    el('div.grow', {}, el('p', {}, FACTIONS.imperium.desc + ' Vždy ho řídí počítač.'), traits('imperium'))));
+    el('div.grow', {}, el('p', {}, 'Tohle Impérium vždy řídí počítač a bojuje proti všem. Hrát za něj můžeš taky: vyber si ho nahoře jako svou frakci.'), traits('imperium'))));
   const modes = Object.entries(MODES).filter(([, m]) => m.people.includes(room.people));
   return el('main.lobby', {},
     el('header', {}, el('h2', {}, solo ? 'Příprava bitvy' : 'Místnost'),

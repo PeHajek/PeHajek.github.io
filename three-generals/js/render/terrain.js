@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { fogged, shared, SUBS } from './warfog.js';
 import { tex } from './textures.js';
 import { Plants } from './plants.js';
-import { EXT, CELL, HALF, WATER_Y, noise } from '../sim/map.js';
+import { EXT, CELL, HALF, WATER_Y, noise, onBridge } from '../sim/map.js';
 
 const cut = (v) => Math.min(1, Math.max(0, v));
 // Udusaná zem kolem budov: malá mapa, kterou čte terén i tráva.
 const WN = 300, wornData = new Uint8Array(WN * WN);
-export const ground = { uH: { value: null }, uW: { value: null }, uWorn: { value: null } };
+export const ground = { uDry: { value: 1 }, uH: { value: null }, uW: { value: null }, uWorn: { value: null } };
 let plants = null;
 export function setWorn(list) {
   plants?.clear(list);
@@ -42,24 +42,25 @@ export function buildTerrain(map) {
     const hx = heights[k + (i < VN - 1 ? 1 : 0)] - heights[k - (i > 0 ? 1 : 0)], hz = heights[Math.min(VN - 1, j + 1) * VN + i] - heights[Math.max(0, j - 1) * VN + i];
     const slope = Math.hypot(hx, hz) / 4, a = noise(x * 0.05, z * 0.05, 31), b = noise(x * 0.17, z * 0.17, 32);
     let dirt = cut((a - 0.5) * 2.6) * 0.75 + cut((b - 0.66) * 2.2), beach = shore(x, z), sand = Math.max(cut((WATER_Y + 0.8 - h) / 0.5), cut((beach + 6.5 + b * 4) / 2.2)), rock = cut((slope - 0.3) * 3.4 + (h > 7 ? (h - 7) / 12 : 0));
+    if (map.lush) dirt *= 0.4; // zelená mapa: holé hlíny je málo
     for (const s of map.starts) { const d = Math.hypot(x - s.x, z - s.z); if (d < 27) dirt = Math.max(dirt, 0.62 * cut((27 - d) / 8)); }
     for (const s of [...map.deposits, ...map.wells]) { const d = Math.hypot(x - s.x, z - s.z); if (d < 11) dirt = Math.max(dirt, cut(((grass ? 8 : 11) - d) / 4)); }
     if (grass) { // mapa OG: základny a okraje jsou písek, tráva jen kolem řeky a na ostrůvku
       const G = grass[k]; dirt *= 0.15 + 0.45 * G; sand = Math.max(sand, 1 - G); rock = Math.max(rock, cut((h - 1.5 - tops[k] * 4.5) / 1.1));
-      for (const m of map.decks) { const q = Math.max(Math.abs(x - m.x) - m.w / 2 - 1, Math.abs(z - m.z) - m.l / 2 - 0.5); if (q < 3.5) { const v = cut(1 - q / 3.5 + (b - 0.5) * 0.9); dirt = Math.max(dirt, v); sand *= 1 - v; } }
     }
+    for (const m of map.decks) { const [p, o] = onBridge(m, x, z), q = Math.max(Math.abs(p) - m.w / 2 - 1, Math.abs(o) - m.l / 2 - 0.5); if (q < 3.5) { const v = cut(1 - q / 3.5 + (b - 0.5) * 0.9); dirt = Math.max(dirt, v); sand *= 1 - v; } }
     const way = cut((5 - Math.abs(lane[k]) + (b - 0.5) * 3) / 2.4) * 0.9; dirt = Math.max(dirt, way); sand *= 1 - way * 0.75;
     dirt = cut(dirt) * (1 - rock) * (1 - sand); sand *= 1 - rock * 0.8; const v = [Math.max(0, 1 - dirt - rock - sand), dirt, rock, sand]; w.set(v, k * 4); wTex.set(v.map((q) => Math.min(255, q * 255)), k * 4);
     if (i < VN - 1 && j < VN - 1) (tiles[((j / TL) | 0) * 99 + ((i / TL) | 0)] ||= []).push(k, k + VN, k + 1, k + 1, k + VN, k + VN + 1);
   }
-  ground.uH.value?.dispose(); ground.uW.value?.dispose(); ground.uH.value = dataTex(hTex, VN, THREE.RedFormat, THREE.HalfFloatType); ground.uW.value = dataTex(wTex, VN, THREE.RGBAFormat, THREE.UnsignedByteType); ground.uWorn.value ||= dataTex(wornData, WN, THREE.RedFormat, THREE.UnsignedByteType);
+  ground.uDry.value = map.lush ? 0.38 : 1; ground.uH.value?.dispose(); ground.uW.value?.dispose(); ground.uH.value = dataTex(hTex, VN, THREE.RedFormat, THREE.HalfFloatType); ground.uW.value = dataTex(wTex, VN, THREE.RGBAFormat, THREE.UnsignedByteType); ground.uWorn.value ||= dataTex(wornData, WN, THREE.RedFormat, THREE.UnsignedByteType);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aW', new THREE.BufferAttribute(w, 4)); g.setAttribute('aR', new THREE.BufferAttribute(lane, 1)); g.setIndex(Object.values(tiles).flat()); g.computeVertexNormals();
   const m = new THREE.MeshLambertMaterial();
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, ground, shared); for (const [u, t] of [['tG', 'trava'], ['tH', 'hlina'], ['tS', 'skala'], ['tP', 'pisek'], ['tN1', 'nTH'], ['tN2', 'nSP']]) s.uniforms[u] = { value: tex[t] };
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aW; attribute float aR; varying vec4 vW; varying float vR; varying vec3 vP, vG;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=aW; vR=aR; vP=position; vG=normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec4 vW; varying float vR; varying vec3 vP, vG; uniform sampler2D tG,tH,tS,tP,tN1,tN2,uWorn; vec3 gN;`)
+      varying vec4 vW; varying float vR; varying vec3 vP, vG; uniform sampler2D tG,tH,tS,tP,tN1,tN2,uWorn; uniform float uDry; vec3 gN;`)
       .replace('#include <map_fragment>', `
         vec2 q=vP.xz; vec4 mac=texture2D(uCl,q*.011), mic=texture2D(uCl,q*.055+.37); vec4 w=vW; float worn=texture2D(uWorn,q/uMap.x+.5).r; worn=smoothstep(.25,.75,worn+(mic.b-.5)*.5+(mic.g-.5)*.4)*(1.-w.z);
         w=mix(w,vec4(0.,1.,0.,0.),worn); w+=vec4(0.,(mac.g-.5)*1.1*w.x,0.,0.); w.xy=max(w.xy,0.);
@@ -73,7 +74,7 @@ export function buildTerrain(map) {
           c=textureGrad(tS,u.xz,ex.xz,ey.xz)*an.y+textureGrad(tS,u.zy,ex.zy,ey.zy)*an.x+textureGrad(tS,u.xy,ex.xy,ey.xy)*an.z; rn=vec3(n0.x,0.,n0.y)*an.y+vec3(0.,n1.y,n1.x)*an.x+vec3(n2.x,n2.y,0.)*an.z; }
         vec4 hh=w+vec4(a.a,b.a,c.a,d.a)*.7*step(.01,w); float mx=max(max(hh.x,hh.y),max(hh.z,hh.w))-.22; hh=max(hh-mx,0.); hh/=hh.x+hh.y+hh.z+hh.w;
         // Trávník: tmavě zelený, místy zaschlý; hlína s vyjetými kolejemi; písek s tmavšími štěrkovými plochami; skála s mechem na plochých místech
-        float dry=smoothstep(.36,.70,mac.r+(mic.r-.5)*.45), fine=(mic.g-.5);
+        float dry=uDry*smoothstep(.36,.70,mac.r+(mic.r-.5)*.45), fine=(mic.g-.5);
         vec3 gr=a.rgb*(.62+a2*.9)*mix(vec3(.66,.84,.60),vec3(1.38,1.12,.78),dry)*(1.+fine*.5);
         float rut=max(smoothstep(.95,.25,abs(abs(vR)-1.65)+(mic.b-.5)*.5),0.), mid=smoothstep(3.,.5,abs(vR));
         vec3 dr=b.rgb*mix(vec3(.72,.70,.68),vec3(1.22,1.12,.98),mac.g)*(1.-worn*.25)*(1.+fine*.45)*(1.+mid*.16-rut*.38);
@@ -118,11 +119,11 @@ function addGrass(group) {
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, ground, shared, { uC });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aO; varying vec3 vT; uniform vec3 uC; uniform sampler2D uH,uW,uWorn,uCl; uniform float uTime; uniform vec3 uMap; ${HUV}`)
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute vec4 aO; varying vec3 vT; uniform vec3 uC; uniform sampler2D uH,uW,uWorn,uCl; uniform float uTime,uDry; uniform vec3 uMap; ${HUV}`)
       .replace('#include <begin_vertex>', `vec2 b=uC.xy+mod(aO.xy-uC.xy+${S / 2}.,${S}.)-${S / 2}.; vec2 hu=huv(b); float ww=texture2D(uW,hu).r, wo=texture2D(uWorn,b/uMap.x+.5).r; vec4 mac=texture2D(uCl,b*.011);
         float sc=smoothstep(.35,.8,ww+(aO.z-.5)*.5-(mac.g-.5)*.6)*step(wo,.12)*(.65+aO.w*.75)*uC.z*smoothstep(${S / 2}.,${S / 2 - 12}.,max(abs(b.x-uC.x),abs(b.y-uC.y))); float an=aO.z*6.283; vec3 q=position*sc; q.xz=mat2(cos(an),sin(an),-sin(an),cos(an))*q.xz;
         float wi=sin(uTime*1.7+b.x*.35+b.y*.22)*.5+sin(uTime*3.1+b.x*.9)*.25; q.xz+=vec2(.75,.35)*wi*q.y*q.y*.7; vec3 transformed=vec3(b.x,texture2D(uH,hu).r-.03,b.y)+q; float tip=step(.05,position.y);
-        vec3 gc=mix(vec3(.062,.088,.03),vec3(.185,.158,.07),smoothstep(.36,.70,mac.r+(aO.z-.5)*.2)); vT=gc*mix(.7,1.75,tip)*(.8+.4*aO.w); if(aO.w>.985) vT=mix(vT,aO.z>.5?vec3(.55,.42,.08):vec3(.42,.42,.36),tip);`);
+        vec3 gc=mix(vec3(.062,.088,.03),vec3(.185,.158,.07),uDry*smoothstep(.36,.70,mac.r+(aO.z-.5)*.2)); vT=gc*mix(.7,1.75,tip)*(.8+.4*aO.w); if(aO.w>.985) vT=mix(vT,aO.z>.5?vec3(.55,.42,.08):vec3(.42,.42,.36),tip);`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vT;').replace('#include <color_fragment>', 'diffuseColor.rgb=vT;').replace('#include <normal_fragment_begin>', 'vec3 normal=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); vec3 nonPerturbedNormal=normal;');
   };
   const mesh = new THREE.Mesh(g, fogged(m)); mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh);

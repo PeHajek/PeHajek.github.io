@@ -1,6 +1,6 @@
 // Jednoduchý počítačový velitel: staví základnu, těží, míchá jednotky podle soupeře a útočí ve vlnách.
 // Vidí jen to, co jeho tým. Impérium místo vln postupuje pomalu v široké řadě.
-import { BUILDINGS, UNITS, TECH_KEYS, rolesOf, POWERS, powersOf, makes, typeOf, defenseOf, upgradeOf, SKILLS, MEND, allowed, antiAir } from './data.js';
+import { EMPIRE, BUILDINGS, UNITS, techsOf, skillOf, rolesOf, POWERS, powersOf, makes, typeOf, defenseOf, upgradeOf, SKILLS, MEND, allowed, antiAir } from './data.js';
 import { useSkill, owned, buyMg } from './special.js';
 import { learn, usePower, strike, tunnels } from './traits.js';
 import { build, train, research, repair, sell, placeCheck, upgrade } from './economy.js';
@@ -9,7 +9,7 @@ import { seizable } from './elite.js';
 import { hackable } from './raiders.js';
 import { isField } from './airfield.js';
 import { WELL } from './wells.js';
-import { LAND, shore, seaDir } from './map.js';
+import { LAND, COAST, shore, seaDir } from './map.js';
 
 const LEVEL = {
   // Beta (jen Impérium): pořád chodí malé skupinky, nikdy velká armáda. pause = klid mezi výpady (s), top = nejvíc jednotek ve výpadu, most = kolik jednotek si drží
@@ -110,7 +110,7 @@ export class Bot {
     if (me.faction === 'duna') this.dig(world, me, army, blds, hq);
     const broke = this.expand(world, me, army, ref, hq) || !ref.length; // bez příjmu nejdřív šetří na rafinerii
     for (const b of blds) {
-      if (b.kind === 'vyzkum' && !b.tech) { const k = TECH_KEYS.find((q) => !me.tech.includes(q)); if (k) research(world, b, k); }
+      if (b.kind === 'vyzkum' && !b.tech) { const flock = army.filter((u) => u.def.skill === 'baraz').length, todo = techsOf(me.faction).filter((q) => !me.tech.includes(q) && (q !== 'baraz' || flock)), k = flock >= 3 && todo.includes('baraz') ? 'baraz' : todo[0]; if (k) research(world, b, k); }
     }
     // Oprava: jede na ni buldozer, proto jen když se nestaví a u budovy není nepřítel; vždy jen jedna.
     if (crew && !sites.length && me.money > 500 && !blds.some((b) => b.fix)) { const b = blds.filter((q) => q.prog >= 1 && q.hp < q.def.hp * 0.65 && !world.list.some((e) => e.team !== me.team && e.def.damage && !e.empty && D(e, q) < 40 && world.visible(me.team, e))).sort((p, q) => p.hp / p.def.hp - q.hp / q.def.hp)[0]; if (b) repair(world, b); }
@@ -122,14 +122,17 @@ export class Bot {
     // Nejsilnější jednotka frakce, když už má slušnou armádu a peníze navíc
     const top = typeOf(me.faction, 'elita'), T = UNITS[top];
     const lab = T && !broke && this.cfg.adapt && blds.some((b) => b.kind === T.needs && b.prog >= 1) && blds.find((q) => q.kind === T.from && q.prog >= 1 && q.queue.length < 2), n = lab ? owned(world, this.slot, top) : 0;
-    const hoard = lab && !n && has(own) && army.length >= 9 && t % 240 < T.cost / 15; // na první si čas od času chvíli šetří a jiné jednotky nekupuje
+    const L = UNITS[typeOf(me.faction, 'odpalovac')], lk = L && !broke && this.cfg.adapt && has('vyzkum') && army.length >= 11 ? owned(world, this.slot, typeOf(me.faction, 'odpalovac')) : 9, thrift = !lk && (t + 120) % 240 < L.cost / 15; // na odpalovač raket si šetří v jinou dobu
+    const hoard = (lab && !n && has(own) && army.length >= 9 && t % 240 < T.cost / 15) || thrift; // na první si čas od času chvíli šetří a jiné jednotky nekupuje
     if (lab && n < (this.cfg.adapt > 1 ? 2 : 1) && army.length >= (T.seize ? 8 : 9) && me.money > T.cost + (hoard ? 0 : 500) && (hoard || !saving)) train(world, lab, top);
     // Karel: jeden
     const K = me.faction === 'duna' && UNITS.karel_duna; if (K && !broke && !saving && !hoard && has(own) && this.cfg.adapt && army.length >= 8 && me.money > K.cost + 400 && blds.some((b) => b.kind === K.needs && b.prog >= 1) && owned(world, this.slot, 'karel_duna') < 1) { const b = blds.find((q) => q.kind === K.from && q.prog >= 1 && q.queue.length < 2); if (b) train(world, b, 'karel_duna'); }
     // Hacker: jeden, když je s kým ho poslat
     const H = me.faction === 'dynastie' && UNITS.hacker_dynastie; if (H && !broke && !saving && !hoard && has(own) && this.cfg.adapt && army.length >= 10 && me.money > H.cost + 700 && !owned(world, this.slot, 'hacker_dynastie')) { const b = blds.find((q) => q.kind === H.from && q.prog >= 1 && q.queue.length < 2); if (b) train(world, b, 'hacker_dynastie'); }
-    // Overloadu přikoupí kulomet, jakmile na něj má
-    const big = !broke && me.money > 1500 && army.filter((u) => u.def.mg && !u.mg && !u.mi); if (big?.length) buyMg(world, big);
+    // Odpalovač raket: nejdřív jeden, chytřejší velitel i druhý
+    if (lk < Math.min(2, this.cfg.adapt) && me.money > L.cost + (thrift ? 0 : 300) && (thrift || (!saving && !hoard))) { const b = blds.find((q) => q.kind === L.from && q.prog >= 1 && q.queue.length < 2); if (b) train(world, b, typeOf(me.faction, 'odpalovac')); }
+    // Overloadu přikoupí kulomet, jakmile na něj má; lodi Unie, když soupeř létá
+    const big = !broke && me.money > 1500 && [...army, ...(this.saw.vzduch >= 1 ? fleet : [])].filter((u) => u.def.mg && !u.mg && !u.mi); if (big?.length) buyMg(world, big);
     const ship = !broke && !saving && this.shipyard(world, me, army, fleet, blds); // na loď chvíli šetří
     if (army.length < this.cfg.most) if (broke ? me.money > BUILDINGS.zpracovna.cost + 300 || army.length < 2 : (!saving || army.length < 4) && !ship && !hoard) this.recruit(world, me, army, blds);
   }
@@ -227,12 +230,16 @@ export class Bot {
   // ---- Jednotky se schopností ----
   special(world, me, army, blds, foes, units) {
     this.elite(world, me, blds, foes, units);
-    const l = units.filter((u) => u.def.skill && !u.under && !u.cast); if (!l.length) return;
+    const l = units.filter((u) => skillOf(u.def, me.tech) && !u.under && !u.cast && !u.bz); if (!l.length) return;
     const home = blds[0], ground = army.filter((u) => !u.def.air), out = ground.filter((u) => this.strike.has(u.id)), busy = ground.filter((u) => u.target), front = busy.length >= 3 ? middle(busy) : out.length >= 4 ? middle(out) : null, forts = world.forts(me.team);
     const go = (u, p) => { const o = u.order; if (D(u, p) > 8 && (o.k === 'idle' || o.x === undefined || D(o, p) > 12)) world.order([u], { k: 'move', x: p.x, z: p.z }); };
     for (const u of l) {
       const S = SKILLS[u.def.skill], can = u.ready <= world.time;
       if (u.def.skill === 'povel') { if (can && ground.filter((q) => q.target && D(q, u) < S.r).length >= 4) useSkill(world, u); continue; } // jede s armádou
+      if (u.def.skill === 'baraz') {
+        if (!can || u.land > 0.3 || u.hp < u.def.hp * 0.4) continue; const c = cluster([...foes.filter((e) => !e.def.air && e.v < 5 && D(e, u) < S.reach + 14), ...forts.filter((b) => b.def.range && D(b, u) < S.reach + 14 && world.sees(me.team, b.x, b.z))], S.r);
+        if (c && c.v >= 1300) useSkill(world, u, c.x, c.z); continue;
+      }
       if (u.def.skill === 'vypadek') {
         const n = foes.filter((e) => !e.def.air && !e.def.sea && !e.def.walk && D(e, u) < S.r).length + forts.filter((b) => b.def.range && D(b, u) < S.r).length * 1.5;
         if (can && n >= 2.5 && (busy.some((q) => D(q, u) < 40) || u.hp < u.def.hp * 0.7)) { useSkill(world, u); continue; }
@@ -372,7 +379,7 @@ export class Bot {
     if (guns.length >= Math.min(3, Math.ceil(this.cfg.fleet / 4))) { for (const f of forts) { const p = this.berth(world, c, f); if (!p) continue; world.order(idle, { k: 'amove', x: p.x, z: p.z }); return; } }
     // Průzkum pobřeží: člun, nebo celá skupina velkých lodí, když ještě nezná žádný cíl.
     const scout = idle.filter((u) => u.def.role === 'clun').slice(0, 1), go = scout.length && !forts.length ? scout : guns.length > 1 ? idle : []; if (!go.length) return;
-    const seen = world.fog?.get(me.team).seen, R = LAND.x + 16, Q = LAND.z + 16, ring = [[R, 0], [R, Q * 0.8], [0, Q], [-R * 0.8, Q], [-R, 0], [-R, -Q * 0.8], [0, -Q], [R * 0.8, -Q]].map(([x, z]) => ({ x, z })), dark = ring.filter((p) => seen && !seen[cellAt(p.x, p.z)]);
+    const seen = world.fog?.get(me.team).seen, R = LAND.x + 16, Q = LAND.z + 16, ring = (COAST || [[R, 0], [R, Q * 0.8], [0, Q], [-R * 0.8, Q], [-R, 0], [-R, -Q * 0.8], [0, -Q], [R * 0.8, -Q]]).map(([x, z]) => ({ x, z })), dark = ring.filter((p) => seen && !seen[cellAt(p.x, p.z)]);
     const g = nearest(dark, go[0]) || ring[Math.floor(world.random() * ring.length)]; world.order(go, { k: 'amove', x: g.x, z: g.z });
   }
 
@@ -391,7 +398,7 @@ export class Bot {
     this.waves++;
     // Když je soupeřů víc, každá vlna si vylosuje, na koho půjde.
     const owners = [...new Set(forts.map((b) => b.owner))], pick = owners[Math.floor(world.random() * owners.length)];
-    if (me.faction !== 'imperium' || ready.length < 5) {
+    if (this.slot !== EMPIRE || ready.length < 5) {
       const g = this.goal(world, me, from, forts.filter((b) => b.owner === pick), foes); if (!g) return;
       for (const u of ready) this.strike.add(u.id);
       // Duna vyráží tunelem, když má věž blíž k cíli. Z věže pak jednotky pokračují samy.

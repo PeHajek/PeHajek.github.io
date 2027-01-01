@@ -2,10 +2,11 @@
 // Stejný kód používá logika hry i vykreslování, takže se nemohou rozejít.
 import { ALFA } from './mapalfa.js';
 import { OG, OG_OLD } from './mapog.js';
+import { FJORD } from './mapfjord.js';
 export { noise } from './noise.js';
 
 // Klíč mapy je i v uložených hrách, proto se nemění; hráč vidí name.
-export const MAPS = { jezero: ALFA, og: OG };
+export const MAPS = { jezero: ALFA, og: OG, fjord: FJORD };
 Object.defineProperty(MAPS, 'og16', { value: OG_OLD }); // jen pro starší uložené hry, ve výběru map se neukáže
 
 export const CELL = 2;         // velikost políčka v metrech
@@ -15,11 +16,12 @@ export let N = 200;            // počet políček na stranu
 export let HALF = 200;         // okraj herní plochy
 export let EXT = 240;          // výšky (i mořské dno) jsou známé až sem
 export let LAND = ALFA.land;   // kde zhruba končí souš
+export let COAST = null;       // body na moři, odkud je vidět pobřeží (jen když moře není kolem dokola)
 let now = ALFA; const watchers = [];
 // Zavolá fn hned a pak při každé změně velikosti mapy.
 export function onSize(fn) { watchers.push(fn); fn(); }
 function use(def) {
-  if (now === def) return; now = def; HALF = def.half; N = (HALF * 2) / CELL; EXT = def.ext; LAND = def.land; for (const fn of watchers) fn();
+  if (now === def) return; now = def; HALF = def.half; N = (HALF * 2) / CELL; EXT = def.ext; LAND = def.land; COAST = def.coast || null; for (const fn of watchers) fn();
 }
 
 // Vzdálenost od břehu (kladná = ve vodě)
@@ -31,6 +33,8 @@ export function seaDir(x, z) {
 }
 
 
+// Poloha bodu vůči mostu: [příčně, podél]. Most vede od severu k jihu, s a = 1 od západu k východu.
+export const onBridge = (b, x, z) => (b.a ? [z - b.z, x - b.x] : [x - b.x, z - b.z]);
 // Výška vozovky mostu b nad středem (dz = vzdálenost od středu mostu): stoupání, rovný střed, klesání. Podle téhle křivky se most i kreslí.
 export const arch = (b, dz) => b.h * 0.5 * (1 - Math.cos(Math.PI * Math.min(1, Math.max(0, (b.l / 2 - Math.abs(dz)) / b.r))));
 const cache = new Map();
@@ -53,7 +57,7 @@ function buildMap(id, def) {
       + heights[k + VN] * (1 - u) * v + heights[k + VN + 1] * u * v;
   };
   // Mosty: heightAt je povrch, po kterém se jezdí (vozovka), groundAt terén pod ním. Lodě plují pod mostem.
-  const deckAt = (x, z) => { for (const b of decks) if (Math.abs(x - b.x) <= b.w / 2 + 0.6 && Math.abs(z - b.z) <= b.l / 2) return arch(b, z - b.z); return -99; };
+  const deckAt = (x, z) => { for (const b of decks) { const [p, q] = onBridge(b, x, z); if (Math.abs(p) <= b.w / 2 + 0.6 && Math.abs(q) <= b.l / 2) return arch(b, q); } return -99; };
   const heightAt = decks.length ? (x, z) => Math.max(groundAt(x, z), deckAt(x, z)) : groundAt;
 
   const blocked = new Uint8Array(N * N); // neprůjezdné políčko
@@ -73,7 +77,7 @@ function buildMap(id, def) {
   // Vozovka mostu je průjezdná, zábradlí ne; na mostě ani těsně před ním se nestaví.
   const deck = decks.length ? new Uint8Array(N * N) : null;
   for (const m of decks) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const k = j * N + i, dx = Math.abs((i + 0.5) * CELL - HALF - m.x), dz = Math.abs((j + 0.5) * CELL - HALF - m.z);
+    const k = j * N + i, [dx, dz] = onBridge(m, (i + 0.5) * CELL - HALF, (j + 0.5) * CELL - HALF).map(Math.abs);
     if (dx < m.w / 2 && dz < m.l / 2) { blocked[k] = high[k] = 0; } else if (dx < m.w / 2 + 2 && dz < m.l / 2 - 5) blocked[k] = 1;
     if (dx < m.w / 2 + 4 && dz < m.l / 2 + 10) deck[k] = dx < m.w / 2 + 2 && dz < m.l / 2 ? 2 : 1;
   }
@@ -93,9 +97,9 @@ function buildMap(id, def) {
   }
   for (let k = 0; k < N * N; k++) if (!seen[k]) blocked[k] = 1;
 
-  // Moře pro lodě: hluboká voda spojená s rohem mapy (jezero uprostřed do ní nepatří).
+  // Moře pro lodě: hluboká voda spojená s rohem mapy nebo s bodem def.sea (jezero uprostřed do ní nepatří).
   const seaBlocked = new Uint8Array(N * N).fill(1), deep = (k) => { const i = k % N, j = (k / N) | 0, x = i * CELL - HALF, z = j * CELL - HALF; return i >= 2 && j >= 2 && i < N - 2 && j < N - 2 && Math.max(groundAt(x, z), groundAt(x + CELL, z), groundAt(x, z + CELL), groundAt(x + CELL, z + CELL)) < WATER_Y - 1.1; };
-  stack.push(3 * N + 3); seaBlocked[stack[0]] = 0;
+  stack.push(def.sea ? toCell(def.sea.z) * N + toCell(def.sea.x) : 3 * N + 3); seaBlocked[stack[0]] = 0;
   while (stack.length) { const k = stack.pop(); for (const n of [k + 1, k - 1, k + N, k - N]) if (seaBlocked[n] && deep(n)) { seaBlocked[n] = 0; stack.push(n); } }
 
   // Rozšířené překážky: střed tanku nesmí až ke skále.
@@ -117,7 +121,7 @@ function buildMap(id, def) {
     return true;
   };
   const onDeck = (x, z) => { const c = deck ? cellOf(x, z) : -1; return c >= 0 && deck[c] === 2; };
-  return withGrid({ id, N, HALF, EXT, heights, VN, heightAt, groundAt, topAt, high, starts, deposits, wells, decks, roads, deck, onDeck, grass, tops, shore: def.shore, cellOf, shotClear }, blocked, nav, seaBlocked, seaNav);
+  return withGrid({ id, N, HALF, EXT, heights, VN, heightAt, groundAt, topAt, high, starts, deposits, wells, decks, roads, deck, onDeck, grass, tops, lush: !!def.lush, shore: def.shore, cellOf, shotClear }, blocked, nav, seaBlocked, seaNav);
 }
 
 function inflate(N, blocked, nav, i0, j0, i1, j1) {

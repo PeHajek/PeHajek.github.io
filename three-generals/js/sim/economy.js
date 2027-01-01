@@ -50,7 +50,7 @@ export function cancel(world, b, i) {
   b.queue.splice(i, 1); world.player(b.owner).money += UNITS[q.type].cost; return true;
 }
 export function research(world, b, key) {
-  const p = world.player(b.owner), t = TECHS[key];
+  const p = world.player(b.owner), t = TECHS[key]; if (t?.only && t.only !== p.faction) return false;
   if (!t || b.kind !== 'vyzkum' || b.prog < 1 || b.tech || p.tech.includes(key) || p.money < t.cost) return false;
   if (world.blds.some((o) => o.owner === b.owner && o.tech?.key === key)) return false;
   p.money -= t.cost; b.tech = { key, t: 0 }; return true;

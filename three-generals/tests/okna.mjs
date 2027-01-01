@@ -1,19 +1,19 @@
 // Automatické testy v prohlížeči Chrome: 1, 2 a 3 okna.
 //   node okna.mjs            všechny scénáře souběžně, místní seznamovací server
-//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri | zakladna | ulozeni | mlha | velitel | sberac | more | novinky | chat | zvlastni | oklikou | vrty | opravy | ctyri | mapa)
+//   node okna.mjs dva        jen jeden scénář (jeden | dva | tri | zakladna | ulozeni | mlha | velitel | sberac | more | novinky | chat | zvlastni | oklikou | vrty | opravy | ctyri | mapa | fjord)
 //   node okna.mjs dva verejny   přes skutečný internetový server PeerJS
 import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { mkdirSync } from 'node:fs'; import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core'; import { PeerServer } from 'peer'; import { serve } from './server.mjs';
 
 const me = fileURLToPath(import.meta.url), OUT = fileURLToPath(new URL('./vystup/', import.meta.url)); mkdirSync(OUT, { recursive: true });
-const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103, zakladna: 9104, ulozeni: 9105, mlha: 9106, velitel: 9107, sberac: 9108, more: 9109, novinky: 9110, chat: 9111, zvlastni: 9112, oklikou: 9113, vrty: 9114, opravy: 9115, ctyri: 9116, mapa: 9117 };
+const [which, net] = process.argv.slice(2), PORTS = { jeden: 9101, dva: 9102, tri: 9103, zakladna: 9104, ulozeni: 9105, mlha: 9106, velitel: 9107, sberac: 9108, more: 9109, novinky: 9110, chat: 9111, zvlastni: 9112, oklikou: 9113, vrty: 9114, opravy: 9115, ctyri: 9116, mapa: 9117, fjord: 9118 };
 if (!which) { const codes = await Promise.all(Object.keys(PORTS).map((k) => new Promise((r) => fork(me, [k]).on('exit', r)))); process.exit(codes.some(Boolean) ? 1 : 0); }
 
 const pub = net === 'verejny', web = await serve(), base = `http://localhost:${web.address().port}/three-generals/`;
 if (!pub) await new Promise((r) => PeerServer({ port: PORTS[which], host: '127.0.0.1', path: '/' }, r));
 // Falešný mikrofon s povolením: jen tak Chrome nabídne spojení přes všechny sítě a okna se spojí i při zapnuté VPN. Hra sama mikrofon nepoužívá.
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--use-fake-device-for-media-stream', '--allow-loopback-in-peer-connection'] });
-const errors = [], url = (q = {}) => { const p = new URLSearchParams(['zakladna', 'ulozeni', 'mlha', 'velitel', 'sberac', 'more', 'novinky', 'chat', 'zvlastni', 'oklikou', 'vrty', 'opravy', 'ctyri', 'mapa'].includes(which) ? q : { tanky: 5, zaklad: 0, ...q }); // boj se zkouší bez základen
+const errors = [], url = (q = {}) => { const p = new URLSearchParams(['zakladna', 'ulozeni', 'mlha', 'velitel', 'sberac', 'more', 'novinky', 'chat', 'zvlastni', 'oklikou', 'vrty', 'opravy', 'ctyri', 'mapa', 'fjord'].includes(which) ? q : { tanky: 5, zaklad: 0, ...q }); // boj se zkouší bez základen
   if (!pub) p.set('signal', 'localhost:' + PORTS[which]); return base + '?' + p; };
 async function open(name, q, prep) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, permissions: ['microphone', 'camera'] }), p = await ctx.newPage(); await prep?.(p);
@@ -249,6 +249,35 @@ const S = {
       const mem1 = await a.evaluate(() => tg.view.renderer.info.memory.geometries); console.log(`        geometrií v paměti ${mem0} → ${mem1}`); assert.ok(mem1 < mem0 * 1.35 + 60, 'stará mapa se uvolnila');
     });
   },
+  // Hratelné Impérium na mapě Fjord, baráž vrtulníků, kulomet na lodi a odpalovač raket
+  async fjord() {
+    const p = await open('Petr'), ev = (f, x) => p.evaluate(f, x), W = (f, x) => ev(`(() => { const w = tg.server.host.battle.world, h = w.blds.find((b) => b.owner === 0 && b.kind === 'velitelstvi'), x = ${JSON.stringify(x ?? null)}; return (${f})(w, h, x); })()`), wait = (f, x, t = 8000) => p.waitForFunction(f, x, { timeout: t });
+    const start = async (f) => { await p.click(`[data-slot="0"] button[title="${f}"]`); await p.waitForTimeout(200); await p.click('#start'); await playing(p); await ev(() => tg.server.host.battle.bots.clear()); await rich(p, 60000); await wait(() => tg.input.purse.m > 50000); }, lobby = async () => { await ev(() => tg.client.send({ k: 'lobby' })); await p.waitForSelector('.lobby'); };
+    const pick = async (id) => { await ev((i) => { const u = tg.client.world.units.get(i) || tg.client.world.blds.get(i); tg.view.look(u.x, u.z); }, id); await p.waitForTimeout(1100); if (await ev(() => tg.input.sel.size > 0 || !!tg.input.building())) await p.keyboard.press('Escape'); await p.mouse.click(...(await ev((i) => { const u = tg.client.world.units.get(i), b = tg.client.world.blds.get(i), s = u ? tg.view.unitScreen(u) : tg.view.screen(b.x, tg.view.base.baseY(b) + 1.5, b.z); return [s.x, s.y]; }, id))); await wait((i) => tg.input.sel.has(i) || tg.input.building()?.id === i, id); };
+    await p.click('#hraci1');
+    await step('Impérium jde vybrat i proti počítačovému Impériu a barvy se nepletou', async () => {
+      await p.click('.maps button:has-text("Fjord")'); await p.click('[data-slot="0"] button[title="Impérium"]'); await wait(() => tg.client.room.map === 'fjord' && tg.client.room.slots[0].faction === 'imperium'); await p.waitForTimeout(300); await p.screenshot({ path: OUT + 'fjord-mistnost.png' });
+      await start('Impérium'); const c = await ev(() => tg.server.host.battle.world.players.map((q) => q.color)); assert.equal(new Set(c).size, c.length, c.join()); assert.equal(await ev(() => tg.view.map.id), 'fjord');
+    });
+    await step('hráč za Impérium staví elektrárnu, kasárna a vyrobí pěšáka', async () => { const [sx, sz] = await W('(w, h) => [Math.sign(-h.x), Math.sign(-h.z || 1)]'); await build(p, 'elektrarna', 2, 14 * sx, 12 * sz); await hurry(p); await done(p, 'elektrarna'); await build(p, 'kasarna', 4, 14 * sx, -12 * sz).catch(() => build(p, 'kasarna', 4, -14 * sx, 12 * sz)); await hurry(p); await done(p, 'kasarna'); const n = await units(p, 0); await p.keyboard.press('t'); await p.keyboard.press('Digit1'); await wait((n) => [...tg.client.world.units.values()].filter((u) => u.owner === 0).length > n, n, 20000); await p.waitForTimeout(600); await p.screenshot({ path: OUT + 'fjord-imperium.png' }); });
+    await lobby();
+    await step('Unie: baráž se vyzkoumá klávesou B, zamíří klikem a má odpočet', async () => {
+      await start('Unie'); const lab = await ev(async () => { const w = tg.server.host.battle.world, h = w.blds.find((b) => b.owner === 0), { checkPlace } = await import('./js/sim/place.js'); for (let r = 16; r < 44; r += 2) for (let a = 0; a < 6.28; a += 0.4) { const c = checkPlace({ map: w.map, buildings: w.blds, units: [], deposits: w.deposits, owner: 0, foe: () => false }, 'vyzkum', h.x + Math.cos(a) * r, h.z + Math.sin(a) * r); if (!['teren', 'budova', 'nalez', 'most'].includes(c.why)) return w.addBuilding('vyzkum', 0, c, true).id; } }); await p.waitForTimeout(500); await pick(lab);
+      await p.screenshot({ path: OUT + 'fjord-vyzkum.png' }); await p.keyboard.press('b'); await wait((i) => tg.server.host.battle.world.blds.find((q) => q.id === i).tech?.key === 'baraz', lab); await W('(w, h, i) => { w.blds.find((q) => q.id === i).tech.t = 1e3; }', lab); await wait(() => tg.server.host.battle.world.player(0).tech.includes('baraz'));
+      const [x, z] = await W('(w, h) => [h.x + 40, h.z + 24]'), a = await spawn(p, 'vrtulnik_unie', 0, x - 20, z), b = await spawn(p, 'vrtulnik_unie', 0, x - 20, z + 7); for (let i = 0; i < 4; i++) await spawn(p, 'tank_imperium', 4, x + (i % 2) * 4, z + (i >> 1) * 4); await p.waitForTimeout(500); await pick(a); await p.keyboard.down('Shift'); await p.mouse.click(...(await ev((i) => { const s = tg.view.unitScreen(tg.client.world.units.get(i)); return [s.x, s.y]; }, b))); await p.keyboard.up('Shift');
+      await wait(() => tg.input.sel.size === 2); await p.keyboard.press('j'); assert.equal(await ev(() => tg.input.mode), 'skill'); const c = await at(p, x + 2, z + 2); await p.mouse.move(...c); await p.waitForTimeout(150); await p.screenshot({ path: OUT + 'fjord-miri.png' }); await p.mouse.click(...c); await wait(() => tg.server.host.battle.world.shells.some((s) => s.w === 'baraz')); await p.waitForTimeout(500); await p.screenshot({ path: OUT + 'fjord-baraz.png' });
+      await wait(() => tg.server.host.battle.world.list.filter((u) => u.def.skill === 'baraz').every((u) => u.ready > tg.server.host.battle.world.time + 29), null, 6000); await wait(() => tg.server.host.battle.world.list.filter((u) => u.owner === 4 && u.type === 'tank_imperium' && u.hp < u.def.hp * 0.7).length >= 1 || tg.server.host.battle.world.wrecks.length > 0, null, 6000); await p.keyboard.press('j'); assert.notEqual(await ev(() => tg.input.mode), 'skill', 'před koncem odpočtu to znovu nejde');
+    });
+    await step('Unie: bitevní loď si přikoupí kulomet klávesou K a střílí jím na vrtulník', async () => {
+      const id = await spawn(p, 'lod_unie', 0, 0, 185); await p.waitForTimeout(500); await pick(id); const m = await W('(w) => w.player(0).money'); await p.keyboard.press('k'); await wait((i) => tg.server.host.battle.world.units.get(i).mi > 0, id); assert.ok(m - (await W('(w) => w.player(0).money')) > 400); await W('(w, h, i) => { w.units.get(i).mi = 0.05; }', id); await wait((i) => tg.client.world.units.get(i).mg, id); const v = await spawn(p, 'vrtulnik_dynastie', 4, 20, 185); await wait((v) => { const u = tg.server.host.battle.world.units.get(v); return !u || u.hp < u.def.hp; }, v, 12000); await p.waitForTimeout(300); await p.screenshot({ path: OUT + 'fjord-lod.png' });
+    });
+    await lobby();
+    await step('Duna: odpalovač zvedne raketu a třemi ranami zničí Overload', async () => {
+      await start('Duna'); const [x, z] = await W('(w, h) => [h.x + 24, h.z + 22]'), id = await spawn(p, 'odpalovac_duna', 0, x, z), t = await spawn(p, 'overload_dynastie', 4, x + 34, z + 4).catch(() => 0) || (await ev(async () => { const { UNITS } = await import('./js/sim/data.js'); return Object.keys(UNITS).find((k) => /Overload/.test(UNITS[k].name)); }).then((k) => spawn(p, k, 4, x + 34, z + 4)));
+      await W('(w, h, i) => { w.units.get(i).def = { ...w.units.get(i).def, range: 0 }; }', t); await p.waitForTimeout(500); await pick(id); let n = 0; const seen = new Set(), look = async () => { for (const k of await W('(w) => w.shells.filter((s) => s.w === "balistika").map((s) => s.t0)')) seen.add(k); }; await ev(([i, t]) => tg.client.command({ k: 'attack', ids: [i], t }), [id, t]);
+      for (; n < 320 && (await W('(w, h, t) => w.units.has(t)', t)); n++) { await look(); if (n === 22) await p.screenshot({ path: OUT + 'fjord-raketa.png' }); if (seen.size === 1 && !seen.shot) { seen.shot = 1; await p.waitForTimeout(250); await p.screenshot({ path: OUT + 'fjord-let.png' }); } await p.waitForTimeout(100); } assert.equal(seen.size, 3, 'počet raket'); await p.screenshot({ path: OUT + 'fjord-zasah.png' });
+    });
+  },
   // Moře: přístav, lodě a ponorky skutečnou myší a klávesnicí ve dvou oknech
   async more() {
     const a = await open('Petr'), code = await createRoom(a, 2), b = await open('Filip', { room: code }); await b.click('#pripojit'); await b.waitForSelector('.lobby', { timeout: 20000 });
@@ -386,7 +415,7 @@ const S = {
     const h = await home(a, 0), kx = -Math.sign(h[0]), kz = -Math.sign(h[1]), e = (v) => Math.round(v / 2) * 2, [f, k, el] = await W('(w, q) => q.map(([n, x, z]) => put(n, 0, x, z))', [['tovarna', e(h[0] + kx * 26), e(h[1])], ['kasarna', e(h[0]), e(h[1] + kz * 26)], ['elektrarna', e(h[0] + kx * 26), e(h[1] + kz * 24)]]);
     await step('poškozený tank se u továrny opraví, voják u kasáren vyléčí a je vidět, kam až to sahá', async () => {
       const [t, m] = await W('(w, [f, k, kx, kz]) => [[f, "tank_unie", kx * 8, 0], [k, "strelec_unie", 0, kz * 8]].map(([i, n, x, z]) => { const b = w.units.get(i), q = w.path.nearestFree(b.x + x, b.z + z), u = w.spawn(n, 0, q.x, q.z); u.order = { k: "idle", hold: true }; u.hp = u.def.hp * 0.2; return u.id; })', [f, k, kx, kz]); await a.waitForTimeout(3600);
-      await sel(a, [m]); await a.waitForSelector('text=Léčí se u kasáren', { timeout: 6000 }); await sel(a, [t]); await a.waitForSelector('text=Opravuje se u továrny', { timeout: 6000 }); const c = await look(a, f); await a.screenshot({ path: OUT + 'opravy-tank.png' }); await sel(a, []); await a.mouse.click(...c); await a.waitForSelector('text=se sama opravují'); assert.equal(await a.evaluate(() => tg.view.reach.filter((r) => r.visible).length), 1, 'kruh dosahu'); await a.screenshot({ path: OUT + 'opravy-kruh.png' });
+      await sel(a, [m]); await a.waitForSelector('text=Léčí se u kasáren', { timeout: 6000 }); await sel(a, [t]); await a.waitForSelector('text=Opravuje se.', { timeout: 6000 }); const c = await look(a, f); await a.screenshot({ path: OUT + 'opravy-tank.png' }); await sel(a, []); await a.mouse.click(...c); await a.waitForSelector('text=se sama opravují'); assert.equal(await a.evaluate(() => tg.view.reach.filter((r) => r.visible).length), 1, 'kruh dosahu'); await a.screenshot({ path: OUT + 'opravy-kruh.png' });
       await wait(a, (l) => l.every((i) => { const u = tg.client.world.units.get(i); return u.hp >= u.maxHp; }), [t, m], 40000); await sel(a, []);
     });
     await step('budovu opraví buldozer: tlačítkem i kliknutím, bez buldozeru hra poradí', async () => {
