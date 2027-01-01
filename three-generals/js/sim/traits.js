@@ -87,8 +87,12 @@ function emerge(w, u, at, back) {
 }
 // Hráč pustí ven všechny své schované jednotky u věže b.
 export function leaveTunnel(w, owner, b) {
-  const p = w.player(owner), l = p && inside(w, owner); if (!l?.length || b.team !== p.team || b.prog < 1 || !hasTunnel(w.player(b.owner).faction, b.kind)) return false;
-  for (const u of l) { u.in.to = b.id; u.in.at = w.time + 0.3 + D(u.in, b) / TUNNEL.speed; } return true;
+  const p = w.player(owner); if (!p || b.team !== p.team || b.prog < 1 || !hasTunnel(w.player(b.owner).faction, b.kind)) return false;
+  const all = w.nest.filter((u) => u.owner === owner), late = w.list.filter((u) => u.owner === owner && u.order.k === 'tunnel' && !u.order.t);
+  for (const u of all) if (u.in.to !== b.id) { u.in.to = b.id; u.in.at = w.time + 0.3 + D(u.in, b) / TUNNEL.speed; }
+  // Rozkaz platí i pro ty, kdo teprve vcházejí: u téhož vstupu zůstanou venku, od jiného tunelem rovnou projedou.
+  for (const u of late) if (u.order.a === b.id) { u.order = { k: 'idle' }; u.path = null; u.anchor = { x: u.x, z: u.z }; } else u.order.t = b.id;
+  return all.length + late.length > 0;
 }
 export function stepTunnels(w, dt) {
   for (const u of w.list.filter((q) => q.order.k === 'tunnel')) {

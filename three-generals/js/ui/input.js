@@ -1,6 +1,6 @@
 // Ovládání: výběr, rozkazy, skupiny a kamera. Reaguje na polohu klávesy,
 // takže nezáleží na tom, jestli je zapnutá česká nebo anglická klávesnice.
-import { UNIT_KEYS, BUILDINGS, BUILDING_KEYS, techsOf, skillOf, UNITS, ROLES, ROLE_KEY, POWERS, makes, typeOf, effect, buildingText, hasTunnel, powersOf, buildable, SKILLS, TUNNEL, tunnelSize, defOf, flying, upgradeOf, buildKey, HACK, STRIKE, MEND } from '../sim/data.js';
+import { UNIT_KEYS, BUILDINGS, BUILDING_KEYS, techsOf, skillOf, UNITS, ROLES, ROLE_KEY, POWERS, makes, typeOf, effect, buildingText, hasTunnel, powersOf, buildable, SKILLS, TUNNEL, tunnelSize, defOf, flying, upgradeOf, buildKey, HACK, STRIKE, MEND, gunOf } from '../sim/data.js';
 import { vehicle } from '../sim/special.js';
 import { seizable } from '../sim/elite.js';
 import { checkPlace, WHY } from '../sim/place.js';
@@ -150,15 +150,28 @@ export class Input {
       if (this.sel.size) this.bsel = 0; else { this.sel = had; this.bsel = hadB; } return; // prázdný rámeček výběr nezruší
     }
     // Levý klik: vlastní jednotku nebo budovu vybere, jinam pošle vybrané jednotky.
-    const x = e.clientX, y = e.clientY, now = performance.now(), busy = this.ids().length > 0, u = this.pick(x, y, (q) => this.mine(q) || (busy && (q.empty || this.foe(q))));
+    const x = e.clientX, y = e.clientY, now = performance.now(), busy = this.ids().length > 0, gun = busy ? null : this.gun, u = this.pick(x, y, (q) => this.mine(q) || (busy && (q.empty || this.foe(q))) || (gun && !q.empty && this.foe(q)));
     if (!u || !this.mine(u)) {
       const b = u ? null : this.view.pickBuilding(x, y, this.cw.blds.values()); if (busy && (u || !b || !this.mine(b) || this.siteAt(b) || this.fieldAt(b) || hasTunnel(this.faction(b.owner), b.kind))) return this.smart(x, y);
+      if (gun && (u || (b && this.foe(b)))) return this.aimGun(gun, u || b);
+      if (b && b.id === this.bsel && hasTunnel(this.faction(b.owner), b.kind) && this.hidden(b.owner).length) return this.leaveTunnel(b); // druhý klik na vybraný vstup pustí všechny ven
       if (b && this.mine(b)) this.selectBuilding(b); else if (!busy && this.hidden().length && this.tunnelAt(x, y)) this.leaveTunnel(this.tunnelAt(x, y), this.app.client.slot); /* věž spojence: vypustí jen moje jednotky */ else if (this.building()) this.smart(x, y); else if (!busy && !b && this.wellAt(x, y)) this.drill(this.wellAt(x, y)); return;
     }
     if (!d.shift) this.sel.clear(); this.bsel = 0;
     if (this.last.id === u.id && now - this.last.t < 350) { for (const q of this.cw.units.values()) if (this.mine(q) && q.type === u.type && q.view?.vis) this.sel.add(q.id); }
     else if (d.shift && this.sel.has(u.id)) this.sel.delete(u.id); else this.sel.add(u.id);
     this.last = { id: u.id, t: now };
+  }
+
+  // ---- Střílny: hráč určí cíl, na který mají střílet přednostně ----
+  get gun() { const b = this.building(); return b && b.prog >= 1 && b.def.range ? b : null; }
+  reaches(b, t) { const d = Math.hypot(t.x - b.x, t.z - b.z) - (t.b ? t.def.radius : 0); return d <= gunOf(b.def, t).range + 0.3 && d >= (b.def.min || 0); }
+  aimed(b) { const id = b && this.cw.me[b.owner]?.b[b.id]?.x, t = id && (this.cw.units.get(id) || this.cw.blds.get(id)); return t && !t.gone ? t : null; } // null i tehdy, když ho právě není vidět
+  aimGun(b, t) {
+    if (!t) { this.app.client.command({ k: 'aim', id: b.id, t: 0 }); return this.app.sound.play('rozkaz'); }
+    if (!effect(b.def, t)) return this.app.no(flying(t) ? 'Tahle střílna na letadla nestřílí' : t.def.sub ? 'Na ponorku střílny nestřílí, pošli hlídkový člun' : 'Na tenhle cíl střílna nestřílí');
+    this.app.client.command({ k: 'aim', id: b.id, t: t.id }); this.view.mark(t.x, t.z, '#ff4a30'); this.app.sound.play('utok');
+    this.app.toast(this.reaches(b, t) ? `Střílna míří přednostně na: ${t.b ? buildingText(this.faction(t.owner), t.kind).name : t.def.name}` : 'Cíl je mimo dostřel. Střílna na něj začne střílet, jakmile se přiblíží.');
   }
 
   // Rozkazy: odezva na obrazovce je okamžitá, nečeká se na síť.
@@ -193,12 +206,14 @@ export class Input {
   tunnelAt(x, y) { return this.view.pickBuilding(x, y, [...this.cw.blds.values()].filter((b) => !b.gone && b.prog >= 1 && !this.foe(b) && hasTunnel(this.faction(b.owner), b.kind))); }
   // Pošle vybrané jednotky, ať se schovají v tunelu.
   dig(b) {
-    const l = this.selected().filter((u) => !u.def.air && !u.def.sea), size = (d) => d.reduce((s, q) => s + tunnelSize(q), 0), room = TUNNEL.cap - size(this.hidden(l[0]?.owner).map((i) => UNITS[UNIT_KEYS[i]])), least = Math.min(...l.map((u) => tunnelSize(u.def))); if (!l.length) return this.app.no('Letadla a lodě se do tunelu nevejdou'); if (room < least) return this.app.no(`V tunelu je plno (10 vojáků nebo 5 vozidel). Klikni na vstup a vypusť je ven klávesou J.`);
-    this.app.client.command({ k: 'tunnel', ids: l.map((u) => u.id), t: b.id }); this.view.mark(b.x, b.z, '#22d8cc'); this.app.sound.play('rozkaz'); this.dugAt = this.mine(b) ? b.id : 0; if (size(l.map((u) => u.def)) > room) this.app.toast(`Všichni se nevejdou. V tunelu je volných míst: ${room} (voják zabere jedno, vozidlo dvě)`);
+    const l = this.selected().filter((u) => !u.def.air && !u.def.sea), size = (d) => d.reduce((s, q) => s + tunnelSize(q), 0), room = TUNNEL.cap - size(this.hidden(l[0]?.owner).map((i) => UNITS[UNIT_KEYS[i]])), least = Math.min(...l.map((u) => tunnelSize(u.def))); if (!l.length) return this.app.no('Letadla a lodě se do tunelu nevejdou'); if (room < least) { if (this.mine(b)) this.selectBuilding(b); return this.app.no('V tunelu je plno (10 vojáků nebo 5 vozidel). Klikni na vstup ještě jednou nebo stiskni J: všichni vyjedou ven.'); }
+    this.app.client.command({ k: 'tunnel', ids: l.map((u) => u.id), t: b.id }); this.view.mark(b.x, b.z, '#22d8cc'); this.app.sound.play('rozkaz'); this.dugAt = this.mine(b) ? b.id : 0; this.dugT = performance.now(); this.dugO = l[0].owner; if (size(l.map((u) => u.def)) > room) this.app.toast(`Všichni se nevejdou. V tunelu je volných míst: ${room} (voják zabere jedno, vozidlo dvě)`);
   }
   // Kdo je schovaný v tunelech: seznam čísel typů jednotek
   hidden(slot = this.app.client.slot) { return this.cw?.me[slot]?.tn || []; }
-  leaveTunnel(b, o = b.owner) { if (!this.hidden(o).length) return this.app.no('V tunelu nikdo není'); this.app.client.command({ k: 'leave', o, t: b.id }); this.view.mark(b.x, b.z + 4, '#22d8cc'); this.app.sound.play('rozkaz'); this.dugAt = 0; }
+  // Rozkaz platí pro všechny, i pro ty, kdo teprve vcházejí, proto stačí jednou.
+  leaveTunnel(b, o = b.owner) { if (!this.hidden(o).length && !this.digging(o)) return this.app.no('V tunelu nikdo není'); this.app.client.command({ k: 'leave', o, t: b.id }); this.view.mark(b.x, b.z + 4, '#22d8cc'); this.app.sound.play('rozkaz'); this.dugAt = 0; }
+  digging(o) { return performance.now() - (this.dugT || -1e9) < 30000 && this.dugO === o; } // před chvílí jsem tam někoho poslal
   // Rozkaz na místo v mapě: shromaždiště, těžba, nebo přesun
   wellAt(x, y) { let best = null, bd = Infinity; const r = Math.max(24, (3.4 * this.view.size.h) / (this.view.cam.d * 0.69)); for (const o of this.view.map.wells) { const p = this.view.screen(o.x, this.view.map.heightAt(o.x, o.z) + 1.8, o.z), d = Math.hypot(p.x - x, p.y - y); if (p.ok && d < r && d < bd) { bd = d; best = o; } } return best; }
   // Pošle pěšáky obsadit ropný vrt; ostatní vybrané jednotky je doprovodí.
@@ -273,7 +288,7 @@ export class Input {
     const notch = e.deltaMode === 1 || (!!e.wheelDeltaY && Math.abs(e.wheelDeltaY + 3 * e.deltaY) > 1), s = this.view.cam.d / 900; this.view.pan(e.deltaX * k * s, e.deltaY * k * s * 1.15, notch);
   }
   update(dt) {
-    if (!this.active) { this.hover = 0; this.pv.x = this.pv.z = 0; this.view.setAim(null); this.view.setReach([]); return; } const v = this.view.cam.d * 1.05 * dt, K = this.keys, M = this.mouse; let x = (K.has('ArrowRight') ? 1 : 0) - (K.has('ArrowLeft') ? 1 : 0), z = (K.has('ArrowDown') ? 1 : 0) - (K.has('ArrowUp') ? 1 : 0);
+    if (!this.active) { this.hover = 0; this.pv.x = this.pv.z = 0; this.view.setAim(null); this.view.setReach([]); this.view.setTarget(null); return; } const v = this.view.cam.d * 1.05 * dt, K = this.keys, M = this.mouse; let x = (K.has('ArrowRight') ? 1 : 0) - (K.has('ArrowLeft') ? 1 : 0), z = (K.has('ArrowDown') ? 1 : 0) - (K.has('ArrowUp') ? 1 : 0);
     // Posun u okraje okna; když myš okno opustí, mapa ještě chvíli jede. Nad panely stačí jen úplný okraj.
     if (this.app.prefs.okraj && (M.in || performance.now() - (M.left ?? -1e9) < 2500) && !this.drag && document.hasFocus()) { const { w, h } = this.view.size, m = M.ui ? 4 : 20; if (M.x < m) x -= 1; if (M.x > w - m) x += 1; if (M.y < m) z -= 1; if (M.y > h - m) z += 1; x = Math.sign(x); z = Math.sign(z); }
     const P = this.pv, a = Math.min(1, dt * 12); P.x += (x - P.x) * a; P.z += (z - P.z) * a; if (Math.abs(P.x) + Math.abs(P.z) > 0.01) this.view.pan(P.x * v, P.z * v); // měkký rozjezd a dojezd
@@ -281,8 +296,8 @@ export class Input {
     if (this.placing) { const g = M.in && !M.ui ? this.view.ground(M.x, M.y) : null; this.spot = g ? this.check(this.placing, g) : null; this.spotWhy = this.spot && !this.spot.ok ? WHY[this.spot.why] : ''; this.view.base.setGhost(this.faction(), this.placing, this.spot); }
     const ar = this.aimRadius(), ag = ar && M.in ? this.view.ground(M.x, M.y) : null; this.view.setAim(ag && !M.ui ? ag : null, ar);
     // Dostřel: vybraná vlastní věž, věž při umisťování a cizí věž pod kurzorem
-    const T = this.building(), R = [], S = this.sel.size === 1 && this.selected()[0]; if (S && S.def.sea && S.def.arc) R.push({ x: S.x, z: S.z, r: S.def.range, color: '#8dffa0' }); if (S && S.def.skill && !SKILLS[S.def.skill].aim) R.push({ x: S.x, z: S.z, r: SKILLS[S.def.skill].r, color: '#ffd060' }); if (S && S.def.fixer) R.push({ x: S.x, z: S.z, r: S.def.fixer.r, color: '#5dff86' }); if (S && S.def.erect) R.push({ x: S.x, z: S.z, r: S.def.range, color: '#8dffa0' }); if (S && S.def.hack) R.push({ x: S.x, z: S.z, r: HACK.range, color: '#4dff86' }); if (ring(T) || shop(T)) R.push({ x: T.x, z: T.z, r: ring(T) || shop(T), color: ring(T) ? '#8dffa0' : '#5fe0ff' }); if (this.placing && this.spot && ring({ def: defOf(this.faction(), this.placing) })) R.push({ x: this.spot.x, z: this.spot.z, r: ring({ def: defOf(this.faction(), this.placing) }), color: '#8dffa0' }); if (ring(hb) && hb.id !== this.bsel) R.push({ x: hb.x, z: hb.z, r: ring(hb), color: this.foe(hb) ? '#ff5a40' : '#8dffa0' }); this.view.setReach(R);
+    const T = this.building(), R = [], S = this.sel.size === 1 && this.selected()[0]; if (S && S.def.sea && S.def.arc) R.push({ x: S.x, z: S.z, r: S.def.range, color: '#8dffa0' }); if (S && S.def.skill && !SKILLS[S.def.skill].aim) R.push({ x: S.x, z: S.z, r: SKILLS[S.def.skill].r, color: '#ffd060' }); if (S && S.def.fixer) R.push({ x: S.x, z: S.z, r: S.def.fixer.r, color: '#5dff86' }); if (S && S.def.erect) R.push({ x: S.x, z: S.z, r: S.def.range, color: '#8dffa0' }); if (S && S.def.hack) R.push({ x: S.x, z: S.z, r: HACK.range, color: '#4dff86' }); if (ring(T) || shop(T)) R.push({ x: T.x, z: T.z, r: ring(T) || shop(T), color: ring(T) ? '#8dffa0' : '#5fe0ff' }); if (this.placing && this.spot && ring({ def: defOf(this.faction(), this.placing) })) R.push({ x: this.spot.x, z: this.spot.z, r: ring({ def: defOf(this.faction(), this.placing) }), color: '#8dffa0' }); if (ring(hb) && hb.id !== this.bsel) R.push({ x: hb.x, z: hb.z, r: ring(hb), color: this.foe(hb) ? '#ff5a40' : '#8dffa0' }); const gun = this.gun, at = gun && this.aimed(gun); this.view.setReach(R); this.view.setTarget(at && (at.b || at.view?.vis) ? { x: at.x, z: at.z, r: at.def.radius + 1.6 } : null);
     const sb = this.building(), r = sb && this.cw.me[sb.owner]?.b[sb.id]?.r; this.view.base.setFlag(r ? { x: r[0], z: r[1] } : null);
-    if (this.sel.size) this.canvas.style.cursor = (u && this.foe(u)) || (hb && this.foe(hb)) ? 'crosshair' : (u && this.mine(u)) || (hb && this.mine(hb)) || (M.in && !M.ui && !hb && this.wellAt(M.x, M.y)) ? 'pointer' : ''; else this.canvas.style.cursor = '';
+    if (this.sel.size) this.canvas.style.cursor = (u && this.foe(u)) || (hb && this.foe(hb)) ? 'crosshair' : (u && this.mine(u)) || (hb && this.mine(hb)) || (M.in && !M.ui && !hb && this.wellAt(M.x, M.y)) ? 'pointer' : ''; else this.canvas.style.cursor = gun && ((u && !u.empty && this.foe(u)) || (hb && this.foe(hb))) ? 'crosshair' : '';
   }
 }

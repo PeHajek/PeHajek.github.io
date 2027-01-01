@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 1. 1. 2027, verze hry 0.18.0 (hratelné Impérium, mapa Fjord, novinky všech frakcí; na webu od 1. 1. 2027, nahraná se svolením), větev `three-generals`.
+Aktualizováno 1. 1. 2027, verze hry 0.19.0 (tunely, volba cíle střílen, vyvážení, menu; **na webu ještě není, čeká na svolení zadavatele**), větev `three-generals`. Na webu je 0.18.0 od 1. 1. 2027.
 
 ```
 Etapa 5  [###################-]  96 %   (zbývají slabší Mac a závěrečné zkoušky, výuka je odložená)
@@ -271,8 +271,14 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 132. Počítačoví hráči používají novinky a hrají na Fjordu i za Impérium
 - [x] 133. Vyvážení hratelného Impéria
 - [x] 134. Úpravy po kontrole: lehký tank Duny svařený z náhradních dílů, znak Unie s ostrou hvězdou, raketa odpalovače podle fotky (přání hráčů)
+- [x] 135. Tunely Duny: jeden rozkaz ven platí pro všechny, rychlejší cesta, panel ukazuje, kdo jede (hlášeno hráči)
+- [x] 136. Odpalovač raket: na Overload stačí 2,25 rakety, nejvýš 3 kusy (přání hráčů)
+- [x] 137. Střílny: hráč klikne na střílnu a na nepřítele a určí tím přednostní cíl (přání hráčů)
+- [x] 138. Obří tank Impéria oslaben na 80 % životů Overloadu (přání hráčů)
+- [x] 139. Hlavní menu: jednotky na ukázku na všech mapách (hlášeno hráči)
+- [x] 140. Nové popisky frakcí s omezenými jednotkami (přání hráčů)
 
-Procenta: 96 %, pro 0.18.0 přibylo 12 úkolů a všechny jsou hotové a vyzkoušené. Dva úkoly s hudbou se škrtly. Zbývá slabší Mac, závěrečné zkoušky a odložená výuka.
+Procenta: 96 %, pro 0.19.0 přibylo 6 úkolů a všechny jsou hotové a vyzkoušené. Dva úkoly s hudbou se škrtly. Zbývá slabší Mac, závěrečné zkoušky a odložená výuka.
 
 ## Rozhodnutí
 
@@ -388,6 +394,12 @@ Procenta: 96 %, pro 0.18.0 přibylo 12 úkolů a všechny jsou hotové a vyzkou�
 - **Startovní místa:** hráč vybírá jen sobě, hostitel navíc počítačům a Impériu. Nevybraná místa rozdělí hra: soupeři daleko od sebe, spojenci vedle sebe. Na Alfě bez výběru platí původní rozdělení. Alfa má 4 místa, čtyři hráči a Impérium se vejdou jen na OG a hra to řekne.
 - **Tunel Duny:** 10 míst, voják zabere jedno a každé vozidlo dvě (deset vojáků nebo pět tanků).
 
+**Verze 0.19.0:**
+- Tunely: rozkaz „ven“ dřív platil jen pro ty, kdo už byli uvnitř, a cesta pod zemí trvala bez upozornění 6 až 12 s. Teď platí i pro ty, kdo vcházejí, a všichni jsou venku do 6 s. Druhý klik na vybraný vstup dělá totéž co J.
+- Raketa odpalovače má sílu 644 (dřív 600). Výzkum a zkušenosti ji zvednou nejvýš o 12 %, aby dvě rakety Overload nikdy nezničily.
+- Určený cíl střílny (`pref`) má přednost, kdykoli je vidět a v dostřelu. Mimo dostřel střílna střílí na ostatní a na určený cíl čeká. Dostřel se volbou nemění.
+- Obří tank: životy 1160 (dřív 1250), střelba beze změny, tedy 67 % střelby Overloadu za sekundu. V souboji jeden na jednoho zbude Overloadu 45 % životů (dřív 38 %), pět Overloadů porazí sedm obřích tanků ve 75 % případů (dřív 55 %). Overload se neměnil.
+
 ## Známé chyby a omezení
 
 - Když hostitel zavře nebo obnoví stránku, musí hru znovu otevřít přes „Pokračovat v uložené bitvě“. Může chybět nejvýš posledních 30 sekund, pokud prohlížeč spadne.
@@ -446,6 +458,8 @@ Procenta: 96 %, pro 0.18.0 přibylo 12 úkolů a všechny jsou hotové a vyzkou�
 - Verze 0.17.0, 6 bitev počítačů na nové OG: vojska jezdí přes mosty a staví lodě, 4 skončily za 12 až 28 minut, 1 nebyla do 30 minut rozhodnutá a 1 byla puštěná jen na 15 minut.
 - Verze 0.17.0 na webu od 31. 12. 2026 (se svolením): všech 96 souborů souhlasí, ostatní stránky webu fungují a všech 17 scénářů v oknech prošlo přímo z webu.
 
+- Verze 0.19.0 (zatím jen ve větvi): logika (109 zkoušek), vyvážení, síť, náhradní cesta, kvalita i skrytá karta v pořádku, všech 19 scénářů v oknech prošlo (nový `cile`). Scénář `zvlastni` nejdřív spadl, protože dělo v písku nevyjelo na nepřítele za skálou; opraveno. Fjord 60 snímků/s s 203 jednotkami, posun mapy v pořádku.
+- Verze 0.19.0, vyvážení: oslabení obřího tanku výsledky počítačů nezměnilo (ve stejných bitvách 12 ze 45 výher Impéria před i po). Impérium řízené počítačem je celkově o něco slabší: 52 ze 139 výher (0.18.0: 51 ze 115). Duna se nezměnila: 27 ze 40 (0.18.0: 26 z 39).
 - Verze 0.18.0 na webu od 1. 1. 2027 (se svolením): všech 97 souborů souhlasí, ostatní stránky webu fungují a všech 18 scénářů v oknech prošlo přímo z webu.
 - Verze 0.18.0 před nahráním: logika, vyvážení, síť (21), náhradní cesta, kvalita i skrytá karta v pořádku, prošlo všech 18 scénářů v oknech (nový `fjord`).
 - Verze 0.18.0, vyvážení Impéria: počítač s ním na střední obtížnost vyhrál 38 ze 68 bitev jeden na jednoho (Alfa i Fjord). Starší nerovnost mezi počítači zůstává: Unie na Alfě poráží Dynastii (9 z 10, u 0.17.0 10 z 10). Mezi lidmi měřené není.
@@ -656,3 +670,17 @@ Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva be
 Po kontrole obrázků (1. 1. 2027, doslova):
 
 > dobrý, jen ten tank duny mi přijde že vypadá ne moc jako lehký a slabý tank, zkus třeba design že je to starý a mnoho opravovaný tank třeba svařený z náhradních dílů, logo Unie je dobrý, ale chtěl jsem zanechat ten ostrý vzhled hvězdy, ale asi si z mého načtrtu špatně pochopil a udělal ho víc do kulata, tak jsem to nechtěl. a pak ten odpalovač raket, chtěl jsem aby ta raketa byla jak na té fotce, ale je vytočená, nevým jesli je to špatná fotka nebo chyba v designu, zkus to upravit
+
+### Přání pro 0.19.0 (1. 1. 2027, doslova)
+
+> odpalovač raket se mi zdál celkem slabý, zvýšil bych mu damage, aby overloada zničil na 2,25 střely, tedy aby ho dvě rakety nezničili, ale bylo to tomu blízko. taky bych zvednul jeho limit na 3 jednotky a ne 2.
+>
+> taky tunely duny jsou zasekané, musel jsem klikat aby vystoupili z tuneli asi pěkrát aby vyšli, tak se na to podívej kde je problém.
+>
+> pak obecně ke střílnám bych přidal možnost aby si hráč určil preferovaný cíl na který bude útočit, protože se stalo že střílna neútočila na loď, tak aby se tomu předešlo, tak abych potom co si kliknu na střílnu, tak mohl kliknout na konkrétní nepřátelskou jednotku na kterou se bude střílet.
+>
+> taky se mi zdá že ten velký tank impéria se skoro rovná overloadovi, tak se na to podívej ať je to vyrovnané, jelikož overload je limitovaný a tento tank ne. Buď ho oslab aby byl na ůrovni cca 80% overloada a pokud by oslabení bylo špatné pro vyvážení hry, tak overloada o něco vylepši.
+>
+> taky se v hlavním menu střídají mapy, což je dobře, ale chybí tam ty jednotky "na ukázku" tak je tam přidej ať se to neukazuje jen u alfy.
+>
+> a ještě jsem si všimnul že jsi vůbec nepoupravil popisky frakcí v menu, což je škoda protože se toho hodně změnilo, když se tam třeba píše o specialních jednotkách, tak upřednosti ty limitované pro jednotlivé frakce, u impéria asi nech ten tank nebo tam dej ten tank co se vytváří z trosek jiných tanků, jelikož to je specifická jednotka impéria

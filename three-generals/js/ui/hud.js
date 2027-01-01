@@ -102,7 +102,7 @@ export class Hud {
     if (S.pt !== undefined && me.pt > S.pt) this.toast('Máš nový bod velitele. Stiskni X a vyber schopnost.', 'hodnost'); S.pt = me.pt ?? S.pt;
     const low = me.d > me.s; if (low && !S.low) this.toast('Málo energie: výroba je pomalá a obrana, která bere energii, nestřílí. Postav nebo vylepši elektrárnu.', 'chyba'); S.low = low;
     // Jednotky zmizely v tunelu: vybere se věž, ať je po ruce tlačítko Vyjet ven.
-    const tn = me.tn?.length || 0, inp = this.app.input; if (tn > (S.tn || 0) && !S.tunnel) { S.tunnel = true; this.toast('Schováno v tunelu. Klikni na kterýkoli svůj vstup do tunelu a stiskni J: vyjedou ven.'); }
+    const tn = me.tn?.length || 0, inp = this.app.input; if (tn > (S.tn || 0) && !S.tunnel) { S.tunnel = true; this.toast('Schováno v tunelu. Ven je pustíš klávesou J nebo druhým klikem na kterýkoli svůj vstup.'); }
     if (tn && inp.dugAt && !inp.sel.size && !inp.bsel) { const b = w.blds.get(inp.dugAt); inp.dugAt = 0; if (b && !b.gone) inp.selectBuilding(b); } S.tn = tn;
     // Zvláštní obrana a schopnosti soupeře
     for (const b of own) if (b.def.dome && b.prog >= 1) { const was = (S.dome ||= new Map()).get(b.id); if (was && !b.st && !low && !b.stun) { this.toast('Štít je přetížený, za chvíli naskočí', 'chyba'); } S.dome.set(b.id, b.st); }
@@ -160,7 +160,7 @@ export class Hud {
     const { input } = this.app, sel = input.selected(), b = input.building(), info = b && (w.me[b.owner]?.b[b.id] || {}), me = b && w.me[b.owner];
     this.drawWork(b, info, me, w);
     // Tlačítka budovy se překreslí, jen když se změní, co jde udělat; životy a postup se jen přepisují na místě.
-    const sig = b ? 'b' + JSON.stringify([b.id, b.prog >= 1, b.lv, b.owner, info.f, info.t, info.u !== undefined, (info.q || []).length >= ECONOMY.queue, b.hp >= b.maxHp, innerWidth, me?.t, b.kind === 'zbran' && this.charge(b) > 0, me?.tn, me && this.buttons(b, me)]) : sel.map((u) => u.id + ':' + u.hp + ':' + u.fl).join() + input.mode + innerWidth + this.groupSig() + [...new Set(sel.filter((u) => u.def.mg && !u.mg).map((u) => (w.me[u.owner]?.m ?? 0) >= u.def.mg.cost))].join() + sel.map((u) => input.skillWait(u)).join() + (this.dozers(sel) ? this.stock().map((q) => q.why).join() + input.placing : '');
+    const sig = b ? 'b' + JSON.stringify([b.id, b.prog >= 1, b.lv, b.owner, info.f, info.t, !!info.x, me?.tw, info.u !== undefined, (info.q || []).length >= ECONOMY.queue, b.hp >= b.maxHp, innerWidth, me?.t, b.kind === 'zbran' && this.charge(b) > 0, me?.tn, me && this.buttons(b, me)]) : sel.map((u) => u.id + ':' + u.hp + ':' + u.fl).join() + input.mode + innerWidth + this.groupSig() + [...new Set(sel.filter((u) => u.def.mg && !u.mg).map((u) => (w.me[u.owner]?.m ?? 0) >= u.def.mg.cost))].join() + sel.map((u) => input.skillWait(u)).join() + (this.dozers(sel) ? this.stock().map((q) => q.why).join() + input.placing : '');
     if (sig !== this.sig) { this.sig = sig; this.bottom.classList.toggle('budova', !!b); if (b) this.drawBuilding(b, info, me); else this.drawUnits(w, sel); }
     if (b) { const t = this.about(b, info, me); if (this.info && this.info.textContent !== t) this.info.textContent = t; }
   }
@@ -193,6 +193,10 @@ export class Hud {
     if (b.def.range) text += `. Dostřel ${b.def.range} m` + (b.def.aa ? `, na letadla ${b.def.aa.range} m` : '');
     if (b.def.min) text += `, zblízka do ${b.def.min} m nestřílí`;
     if (b.def.range && low) text += '. Nestřílí, chybí energie!';
+    if (b.def.range && this.app.client.owners().has(b.owner)) {
+      const t = this.app.input.aimed(b); if (!info.x) text += '. Klikni na nepřítele a budova bude střílet přednostně na něj';
+      else { const n = !t ? '' : t.b ? buildingText(this.fac(t.owner), t.kind).name : t.def.name; text += !t ? '. Určený cíl teď není vidět' : `. Určený cíl: ${n}` + (this.app.input.reaches(b, t) ? '' : ` (mimo dostřel)`); }
+    }
     if (b.def.dome) text += b.st ? `. Síla štítu ${b.st} %` : low ? '. Štít nejde, chybí energie!' : b.stun ? '' : '. Štít je přetížený, za chvíli naskočí';
     if (b.def.pull) text += b.st ? '. Magnet běží' : '. Magnet nejde, chybí energie!'; if (b.def.popup && !low) text += b.st ? '. Je venku' : '. Je schovaná pod pískem'; if (b.stun) text += '. Vyřazená výpadkem!';
     return text;
@@ -227,8 +231,8 @@ export class Hud {
   // Věž s tunelem: kdo je uvnitř a tlačítko, které je pustí ven
   tunnel(b, me, parts, cmds) {
     const l = me.tn || [], n = {}; for (const i of l) n[UNIT_KEYS[i]] = (n[UNIT_KEYS[i]] || 0) + 1;
-    parts.push(el('p', { id: 'tunel' }, l.length ? `V tunelu je obsazeno ${l.reduce((s, i) => s + tunnelSize(UNITS[UNIT_KEYS[i]]), 0)} z ${TUNNEL.cap} míst: ${Object.entries(n).map(([t, k]) => `${UNITS[t].name} × ${k}`).join(', ')}. Uvnitř se pomalu uzdravují.` : 'Tunel je prázdný. Vyber vojáky nebo tanky a klikni na vstup: schovají se dovnitř a vyjedou u kteréhokoli tvého vstupu. Vejde se 10 vojáků nebo 5 vozidel (vozidlo zabere dvě místa).'));
-    cmds.push(this.button('vyjet', l.length ? `Vyjet ven (${l.length})` : 'Vyjet ven', 'J', () => this.app.input.leaveTunnel(b), { disabled: !l.length, title: 'Všichni schovaní vyjedou u tohoto vstupu' }));
+    parts.push(el('p', { id: 'tunel' }, l.length ? `${me.tw ? `Jedou ven: ${me.tw[0]}${me.tw[1] ? `, první vyjede za ${me.tw[1]} s` : ''}. ` : ''}V tunelu je obsazeno ${l.reduce((s, i) => s + tunnelSize(UNITS[UNIT_KEYS[i]]), 0)} z ${TUNNEL.cap} míst: ${Object.entries(n).map(([t, k]) => `${UNITS[t].name} × ${k}`).join(', ')}. Uvnitř se pomalu uzdravují.` : 'Tunel je prázdný. Vyber vojáky nebo tanky a klikni na vstup: schovají se dovnitř a vyjedou u kteréhokoli tvého vstupu. Vejde se 10 vojáků nebo 5 vozidel (vozidlo zabere dvě místa).'));
+    cmds.push(this.button('vyjet', me.tw ? `Jedou ven (${me.tw[0]})` : l.length ? `Vyjet ven (${l.length})` : 'Vyjet ven', 'J', () => this.app.input.leaveTunnel(b), { disabled: !l.length, on: !!me.tw, title: 'Všichni schovaní vyjedou u tohoto vstupu. Stačí jednou, i když ještě nejsou všichni uvnitř.' }));
   }
   drawBuilding(b, info, me) {
     const { app } = this, send = (c) => app.client.command({ id: b.id, ...c }), F = this.fac(b.owner), types = makes(F, b.kind), cmds = [], parts = [], q = info.q || [], done = b.prog >= 1;
@@ -236,6 +240,7 @@ export class Hud {
     if (done && b.kind === 'vyzkum') techsOf(this.fac(b.owner)).forEach((k, i) => cmds.push(this.button('tech-' + k, TECHS[k].name, me.t.includes(k) ? '✓' : 'JKLB'[i], () => send({ k: 'tech', t: k }), { cost: me.t.includes(k) ? undefined : TECHS[k].cost, disabled: !!info.t || me.t.includes(k) || me.m < TECHS[k].cost, title: TECHS[k].desc })));
     if (done && b.kind === 'zbran' && b.owner === this.me.slot) cmds.push(this.button('odpalit', 'Odpálit', '', () => app.input.commander(4), { disabled: this.charge(b) > 0 }));
     if (done && hasTunnel(F, b.kind)) this.tunnel(b, me, parts, cmds);
+    if (done && info.x) cmds.push(this.button('zrusit-cil', 'Zrušit cíl', '', () => app.input.aimGun(b, null), { title: 'Střílna si zase bude vybírat cíle sama' }));
     const up = done && upgradeOf(b.kind); if (up && b.lv === 1) cmds.push(this.button('vylepsit', info.u !== undefined ? 'Vylepšuje se' : 'Vylepšit', 'K', () => app.input.upgrade(b), { cost: up.cost, disabled: info.u !== undefined || me.m < up.cost, title: `${this.nameOf(b, 2)}: ${buildingText(b.f || F, b.kind, 2).desc}` }));
     if (done) cmds.push(this.button('opravit', info.f ? 'Neopravovat' : 'Opravit', 'O', () => app.input.repair(), { on: !!info.f, disabled: b.hp >= b.maxHp, title: 'Přijede buldozer a budovu opraví. Oprava stojí peníze.' }));
     cmds.push(this.button('zbourat', app.input.selling ? 'Opravdu?' : done ? 'Zbourat' : 'Zrušit stavbu', '⌫', () => app.input.sell(), { on: app.input.selling, title: done ? 'Vrátí část ceny' : 'Vrátí peníze za nepostavenou část' }));

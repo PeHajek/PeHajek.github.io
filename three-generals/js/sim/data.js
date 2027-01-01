@@ -7,19 +7,19 @@ export const EMPIRE_TEAM = 5; // hráči mají týmy 1 až 4
 export const FACTIONS = {
   unie: {
     name: 'Unie', leader: 'Petr', color: '#2f7de1', accent: '#f2f6fb',
-    desc: 'Málo drahých, ale velmi přesných jednotek. Silné letectvo a drony.',
+    desc: 'Dražší, ale velmi přesné jednotky. Vládne ve vzduchu a z moře střílí na velkou dálku.',
   },
   dynastie: {
     name: 'Dynastie', leader: 'Filip', color: '#2f8f4a', accent: '#d9ac3a',
-    desc: 'Těžké tanky a dělostřelectvo. Vítězí silou a počtem.',
+    desc: 'Nejsilnější tanky a dělostřelectvo. Vítězí silou a počtem.',
   },
   duna: {
     name: 'Duna', leader: 'Samuel', color: '#d6913a', accent: '#22b8ae',
-    desc: 'Rychlost, tunely a přepady. Obránci svého území.',
+    desc: 'Levné a rychlé jednotky, tunely a přepady. Soupeři krade vozidla a střílí z velké dálky.',
   },
   imperium: {
     name: 'Impérium', leader: 'Impérium', color: '#c22f35', accent: '#c22f35',
-    desc: 'Levné, ale pomalé tanky a obří kolosy. Postupuje pomalu a drtí všechno před sebou.',
+    desc: 'Levné a odolné, ale pomalé tanky. Z vraků si vyrábí další.',
   },
 };
 export const PLAYABLE = ['unie', 'dynastie', 'duna', 'imperium']; // Impérium na místě EMPIRE navíc pořád řídí počítač
@@ -198,7 +198,7 @@ Object.assign(UNITS, {
   },
   zvlastni_imperium: {
     name: 'Obří tank', desc: 'Pomalý kolos, který drtí všechno před sebou. Zastaví ho rakety a letectvo.', from: 'tovarna', needs: 'vyzkum', armor: 'tezke', weapon: 'obridelo', sight: 38,
-    cost: 1850, time: 25, hp: 1250, speed: 4.4, accel: 4, turn: 1, turretTurn: 1.1,
+    cost: 1850, time: 25, hp: 1160, speed: 4.4, accel: 4, turn: 1, turretTurn: 1.1,
     range: 30, damage: 118, reload: 3.4, shell: 70, spread: 0.6, radius: 2.7,
   },
 });
@@ -270,10 +270,10 @@ UNITS.hacker_dynastie = {
   name: 'Hacker', desc: 'Přijde blízko k cizí budově a za 10 sekund ji ovládne. Nepřítel ho nevidí, dokud nezačne hackovat nebo dokud k němu nepřijde na 5 metrů. Nemá zbraň.', from: 'kasarna', needs: 'vyzkum', max: 1, armor: 'pechota', walk: true, hack: true, cloak: 2, spot: 5, sight: 40,
   cost: 1200, time: 16, hp: 130, speed: 5.8, accel: 20, turn: 7, turretTurn: 7, range: 0, damage: 0, reload: 1, shell: 1, spread: 0, radius: 0.75,
 };
-// Odpalovač raket: erect = jak dlouho zvedá raketu (s), steady = poškození se nemění náhodou ani zálohou, tři zásahy zničí Overload
+// Odpalovač raket: erect = jak dlouho zvedá raketu (s), steady = poškození se nemění náhodou ani zálohou a výzkum se zkušenostmi přidá nejvýš 12 %, aby dva zásahy Overload nikdy nezničily (stačí na to 2,25 rakety)
 UNITS.odpalovac_duna = {
-  name: 'Odpalovač raket', desc: 'Obrovská raketa na osmikolovém voze. Tři zásahy zničí i Overload. Před výstřelem musí zastavit a raketu zvednout. Zblízka je bezbranný.', from: 'tovarna', needs: 'vyzkum', max: 2, armor: 'lehke', weapon: 'balistika', arc: true, min: 18, erect: 2.6, steady: true, sight: 36,
-  cost: 2200, time: 28, hp: 420, speed: 7.2, accel: 6, turn: 1.5, turretTurn: 1.5, range: 62, damage: 600, reload: 12, shell: 34, spread: 0, radius: 2.7,
+  name: 'Odpalovač raket', desc: 'Obrovská raketa na osmikolovém voze. Tři zásahy zničí i Overload. Před výstřelem musí zastavit a raketu zvednout. Zblízka je bezbranný.', from: 'tovarna', needs: 'vyzkum', max: 3, armor: 'lehke', weapon: 'balistika', arc: true, min: 18, erect: 2.6, steady: true, sight: 36,
+  cost: 2200, time: 28, hp: 420, speed: 7.2, accel: 6, turn: 1.5, turretTurn: 1.5, range: 62, damage: 644, reload: 12, shell: 34, spread: 0, radius: 2.7,
 };
 export const HACK = { range: 10, time: 10 }; // na jakou dálku od zdi budovy (m) a za jak dlouho (s)
 // Stíhačka: jet = pořád letí a střílí rakety dopředu
@@ -397,7 +397,7 @@ const OWN2 = {
 export const buildingText = (faction, kind, lv = 1) => (lv > 1 && (OWN2[faction]?.[kind] || OWN2[kind])) || OWN[faction]?.[kind] || BUILDINGS[kind];
 export const hasTunnel = (faction, kind) => faction === 'duna' && kind === 'vez';
 export const tunnelSize = (def) => (def.walk ? 1 : 2); // voják zabere v tunelu jedno místo, tank a každé jiné vozidlo dvě
-export const TUNNEL = { cap: 10, gap: 0.35, heal: 0.015, speed: 32 }; // kolik míst má hráč uvnitř, rozestup ve dveřích (s), léčení za sekundu, rychlost pod zemí
+export const TUNNEL = { cap: 10, gap: 0.25, heal: 0.015, speed: 90 }; // kolik míst má hráč uvnitř, rozestup ve dveřích (s), léčení za sekundu, rychlost pod zemí
 export const MEND = { r: 10, k: 0.04 }; // oprava vozidel u továrny a léčení vojáků u kasáren: dálka od zdi (m), část životů za sekundu
 export const WRECK = 15; // za jak dlouho zmizí vrak (s)
 export const SUPER = { charge: 240, warn: 9 }; // nabíjení a varování před dopadem (s)
@@ -412,11 +412,14 @@ export const STRIKE = {
 
 // Vlastnosti frakcí (co dělají, je v traits.js)
 export const TRAITS = {
-  unie: ['Jednotky získávají zkušenosti rychleji.', 'Letadla se u letiště opravují rychleji.'],
-  dynastie: ['Pět a víc jednotek pohromadě střílí rychleji.', 'Samohybná děla střílí přes skály.'],
-  duna: ['Stojící jednotky se zamaskují a první rána ze zálohy je silnější.', 'Vojáci i tanky se schovají ve vstupu do tunelu a vyjedou u jiného.', 'Vraky se mění na peníze a u vlastních budov jednotky víc vydrží.'],
-  imperium: ['Jednotky se mimo boj samy opravují.', 'Obří tank vydrží skoro nejvíc ze všech a není omezený počtem.', 'Magnetická věž přitahuje a brzdí nepřátelská vozidla.'],
+  unie: ['Letecký bombardér zničí jedním náletem i několik tanků.', 'Rušicí vůz vypne nepřátelská vozidla a věže kolem sebe.', 'Bitevní vrtulníky umí po výzkumu raketovou baráž.', 'Štítová věž zastaví střely a rakety nad základnou.', 'Jednotky rychleji získávají zkušenosti.'],
+  dynastie: ['Overload je nejsilnější tank ve hře a boří i velitelství.', 'Velitelský tank zrychlí střelbu a opravuje tanky kolem sebe.', 'Hacker ovládne cizí budovu.', 'Samohybná děla a minometná pevnost střílí přes skály.', 'Pět a víc jednotek pohromadě střílí rychleji.'],
+  duna: ['Odpalovač raket zničí třemi zásahy i Overload.', 'Karel zabije pěšáka jednou ranou a umí sestřelit řidiče.', 'Tankový pirát krade nepřátelská vozidla.', 'Vojáci i tanky projedou tunelem k jinému vstupu.', 'Stojící jednotky se zamaskují, z vraků jsou peníze.'],
+  imperium: ['Pojízdná kovárna udělá ze tří vraků nový tank.', 'Obří tank je po Overloadu nejsilnější a není omezený počtem.', 'Magnetická věž přitahuje a brzdí nepřátelská vozidla.', 'Jednotky se mimo boj samy opravují.'],
 };
+
+// Jednotky, kterých smí mít hráč jen pár najednou (bez lodí, ty mají všichni stejně): [název, nejvýš]
+export const limited = (faction) => rolesOf(faction).map((r) => UNITS[typeOf(faction, r)]).filter((d) => d.max && !d.sea).sort((a, b) => b.cost - a.cost).map((d) => [d.name, d.max]);
 
 // Zkušenosti: kolikanásobek své ceny musí jednotka zničit a co za to dostane
 export const LEVELS = [

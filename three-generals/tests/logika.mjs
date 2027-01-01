@@ -624,11 +624,32 @@ test('velitelský tank opravuje přátelské tanky do 15 m: 1 % za sekundu, nes�
   assert.ok(Math.abs(gain(near, 10) - 0.01) < 0.0011, 'jedno procento'); assert.ok(Math.abs(gain(far, 5)) < 1e-6, 'daleko nic'); assert.ok(Math.abs(gain(c, 5)) < 1e-6, 'sám sebe ne'); assert.ok(Math.abs(gain(jeep, 5)) < 1e-6, 'jen tanky');
   const c2 = put('specialista_dynastie', 0, -50, -84); assert.ok(Math.abs(gain(near, 10) - 0.01) < 0.0011, 'dva se nesčítají'); assert.ok(Math.abs(gain(c, 10) - 0.01) < 0.0011, 'druhý velitel ho opraví'); void c2; assert.equal(UNITS.specialista_dynastie.max, 2);
 });
-test('odpalovač raket: tři zásahy zničí Overload, dva ne; nejvýš dva kusy a nejdřív raketu zvedne', () => {
+test('odpalovač raket: dvě rakety Overload nezničí ani s výzkumem a elitní posádkou, třetí ano', () => {
+  const { b, w, put, p } = field('duna', 'dynastie'), L = put('odpalovac_duna', 0, -60, -110), o = put('elita_dynastie', 1, -60, -62); o.def = { ...o.def, damage: 0 }; p.tech.push('munice'); L.lvl = 3; L.xp = 1e9; w.order([L], { k: 'attack', t: o.id }); let n = 0, hp = o.hp, two = 0;
+  run(b, 60, () => { if (o.hp < hp - 1 || !w.units.has(o.id)) { n++; hp = o.hp; if (n === 2) two = o.hp / o.def.hp; } return !w.units.has(o.id); }); assert.equal(n, 3); assert.ok(two > 0 && two < 0.05, 'po dvou zbylo ' + two);
+});
+test('tunel: jeden rozkaz ven platí i pro ty, kdo teprve vcházejí', () => {
+  for (const same of [true, false]) {
+    const { b, w, put } = field('duna', 'unie', { fog: true }), a = at(w, 'vez', 0, -80, -84), z = at(w, 'vez', 0, 70, 84), l = [...Array(8)].map((_, i) => put('strelec_duna', 0, -96 + i * 4, -60)); w.order(l, { k: 'tunnel', t: a.id }); run(b, 30, () => w.nest.length >= 3); assert.ok(w.nest.length >= 3 && w.nest.length < 8);
+    const go = same ? a : z; assert.ok(applyCommand(w, me, { k: 'leave', o: 0, t: go.id })); run(b, 14); assert.equal(w.nest.length, 0, 'nikdo nezůstal uvnitř'); for (const u of l) assert.ok(w.units.has(u.id) && Math.hypot(u.x - go.x, u.z - go.z) < 30, 'je u vybraného vstupu'); run(b, 5); assert.equal(w.nest.length, 0, 'nevrací se');
+  }
+});
+test('střílna: určený cíl má přednost, mimo dostřel střílí na ostatní, zrušení a cizí rozkaz', () => {
+  const { b, w, put } = field('duna', 'dynastie'), t = at(w, 'protiletadlova', 0, -60, -90), near = put('sberac_dynastie', 1, -60, -72), far = put('tank_dynastie', 1, -60, -58), out = put('tank_dynastie', 1, -60, -20), C = (c, o = me) => applyCommand(w, o, { k: 'aim', id: t.id, ...c }), hold = (u) => { u.order = { k: 'idle', hold: true }; u.def = { ...u.def, damage: 0, speed: 0 }; u.hp = 1e6; }; [near, far, out].forEach(hold);
+  run(b, 2); const first = t.target, other = first === near.id ? far : near; assert.ok(first); assert.ok(C({ t: other.id })); run(b, 0.1); assert.equal(t.target, other.id, 'hned přejde na určený cíl'); run(b, 5); assert.equal(t.target, other.id); assert.ok(other.hp < 1e6);
+  assert.ok(C({ t: out.id })); run(b, 1); assert.ok(t.target && t.target !== out.id, 'na vzdálený nečeká'); out.x = -60; out.z = -66; run(b, 0.5); assert.equal(t.target, out.id, 'jakmile se přiblíží, má přednost');
+  const s = unpackBattle(JSON.parse(JSON.stringify(packBattle({ world: w, bots: b.bots, players: b.players })))); assert.equal(s.world.units.get(t.id).pref, out.id, 'uloží se');
+  assert.equal(C({ t: near.id }, new Set([1])), false, 'cizí střílna'); assert.equal(C({ t: t.id }), false, 'vlastní cíl'); assert.equal(C({ t: 'x' }), false); w.units.delete(out.id); w.list.splice(w.list.indexOf(out), 1); run(b, 0.5); assert.equal(t.pref, 0, 'po zničení cíle volba končí'); assert.ok(t.target);
+  assert.ok(C({ t: near.id })); assert.ok(C({ t: 0 })); assert.equal(t.pref, 0);
+});
+test('obří tank Impéria je slabší než Overload', () => {
+  const g = UNITS.zvlastni_imperium, o = UNITS.elita_dynastie; assert.ok(Math.abs(g.hp / o.hp - 0.8) < 0.01); assert.ok(g.damage / g.reload < (o.damage / o.reload) * 0.8);
+});
+test('odpalovač raket: tři zásahy zničí Overload, dva ne; nejvýš tři kusy a nejdřív raketu zvedne', () => {
   const { b, w, put } = field('duna', 'dynastie'), L = put('odpalovac_duna', 0, -60, -110), o = put('elita_dynastie', 1, -60, -62); o.def = { ...o.def, damage: 0 }; w.order([L], { k: 'attack', t: o.id }); const T = []; let hp = o.hp;
   run(b, 60, () => { if (!w.units.has(o.id) || o.hp < hp - 1) { T.push(w.time); hp = o.hp; } return !w.units.has(o.id); }); console.log(`        odpalovač: zásahy v ${T.map((t) => t.toFixed(0)).join(', ')} s`); assert.equal(T.length, 3, 'počet raket'); assert.ok(T[0] > UNITS.odpalovac_duna.erect, 'nejdřív zvedá');
   const r = put('elita_dynastie', 1, 20, -62); r.def = { ...r.def, damage: 0 }; w.player(1).tech.push('pancir'); for (let i = 0; i < 2; i++) w.damage(r, UNITS.odpalovac_duna.damage, { owner: 0, team: 1, from: 0, w: 'balistika' }); assert.ok(w.units.has(r.id), 'dvě nestačí'); w.damage(r, UNITS.odpalovac_duna.damage, { owner: 0, team: 1, from: 0, w: 'balistika' }); assert.ok(!w.units.has(r.id), 'tři stačí i na pancéřování');
-  assert.equal(UNITS.odpalovac_duna.max, 2); run(b, 3); assert.equal(L.rise, 0); const x = L.x; w.order([L], { k: 'move', x: L.x + 20, z: L.z }); run(b, 4); assert.ok(L.x > x + 8, 'jede');
+  assert.equal(UNITS.odpalovac_duna.max, 3); assert.ok(Math.abs(UNITS.elita_dynastie.hp / UNITS.odpalovac_duna.damage - 2.25) < 0.02, 'na Overload stačí 2,25 rakety'); run(b, 3); assert.equal(L.rise, 0); const x = L.x; w.order([L], { k: 'move', x: L.x + 20, z: L.z }); run(b, 4); assert.ok(L.x > x + 8, 'jede');
 });
 test('počítač za Unii použije baráž na skupinu a koupí lodi kulomet, když soupeř létá', () => {
   const b = createBattle(room([slot('human', 'duna', 1), slot('ai', 'unie', 2, 'tezka')]), { base: true, tanks: 0, fog: false }), w = b.world, h = w.blds.find((q) => q.owner === 1), p = w.player(1), X = h.x - Math.sign(h.x) * 24, Z = h.z - Math.sign(h.z) * 24; p.tech.push('baraz'); let shots = 0; const seen = new Set();

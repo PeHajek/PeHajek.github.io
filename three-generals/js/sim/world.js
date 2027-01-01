@@ -220,6 +220,7 @@ export class World {
       if (!this.hostile(u, e) || e.empty || (u.def.sniper && !e.def.walk) || !this.visible(u.team, e)) return;
       const d = dist(u, e), k = effect(u.def, e);
       const R = gunOf(u.def, e).range; if (d > r || !k || d < (u.def.min || 0) || (d > R && this.apart(u, e))) return;
+      if (u.b && !u.def.popup && !this.canShoot(u, e)) return; // věž se nehne, cíl za skálou nebo z dosahu by jen zdržoval (dělo v písku na něj ale předem vyjede)
       // Přednost mají blízké a poškozené cíle a ty, na které zbraň platí.
       let s = d - (u.def.erect ? e.def.cost / 50 : 0) + (e.hp / e.def.hp) * 5 + Math.max(0, 1 - k) * 14 + (e.def.damage || e.def.skill || e.def.seize || e.def.hack ? 0 : 12);
       if (d > R || !this.clear(u, e)) s += 25;
@@ -292,6 +293,9 @@ export class World {
   thinkTower(b, dt) {
     b.reload -= dt; b.scan -= dt;
     if ((b.def.power < 0 && this.player(b.owner).ratio < 1) || stunned(this, b) || b.blind > this.time) { b.target = 0; if (b.def.popup) popup(this, b, dt); return; } // bez energie a v písečné bouři obrana stojí
+    // Cíl určený hráčem má přednost, kdykoli na něj střílna vidí a dostřelí; jinak si vybírá sama.
+    let f = b.pref ? this.units.get(b.pref) : null; if (b.pref && (!f || f.team === b.team || f.empty)) { b.pref = 0; f = null; } if (f && !(this.visible(b.team, f) && this.canShoot(b, f))) f = null;
+    if (f) { b.target = f.id; b.scan = 0.3; }
     let t = b.target ? this.units.get(b.target) : null; if (t && (t.team === b.team || t.empty)) { t = null; b.target = 0; }
     if (b.scan <= 0) { b.scan = 0.3; if (!t || t.b || !this.canShoot(b, t)) { b.target = this.acquire(b, b.def.popup && !b.up ? b.def.popup.near : Math.max(b.def.range, b.def.aa?.range || 0)); t = this.units.get(b.target); } }
     if (b.def.popup && !popup(this, b, dt)) return;
@@ -319,10 +323,10 @@ export class World {
 
   fire(u, t, x, z, tt) {
     const g = gunOf(u.def, t); u.reload = g.reload * (0.95 + this.random() * 0.1) * (u.horde ? 0.85 : 1) * (u.slow ? 1.6 : 1) * (u.rage > this.time ? 0.65 : 1) * (u.def.sniper && !t.def.walk ? 2.6 : 1);
-    const sneak = u.def.steady ? 1 : u.amb ? u.def.popup.first : u.hid && !u.def.sub ? 1.5 : 1, vet = u.b ? 1 : LEVELS[u.lvl].damage; u.rest = 0; u.hid = 0; u.amb = 0;
+    const sneak = u.def.steady ? 1 : u.amb ? u.def.popup.first : u.hid && !u.def.sub ? 1.5 : 1, vet = u.b ? 1 : LEVELS[u.lvl].damage, mun = this.player(u.owner).tech.includes('munice') ? 1.2 : 1; u.rest = 0; u.hid = 0; u.amb = 0;
     const n = g.salvo || 1, X = x, Z = z, T = tt; for (let i = 0; i < n; i++) { tt = T + i * 0.3;
     x = X + (this.random() - 0.5) * 2 * g.spread; z = Z + (this.random() - 0.5) * 2 * g.spread;
-    this.shells.push({ at: this.time + tt, x, z, dmg: g.damage * sneak * vet * (u.def.steady ? 1 : 0.8 + this.random() * 0.4) * (this.player(u.owner).tech.includes('munice') ? 1.2 : 1), team: u.team, owner: u.owner, from: u.id, w: g.weapon, to: HOMING.has(g.weapon) ? t.id : 0, air: flying(t) ? 1 : 0, sx: u.x, sz: u.z, t0: this.time, arc: ARC.has(g.weapon) ? 1 : 0 });
+    this.shells.push({ at: this.time + tt, x, z, dmg: g.damage * (u.def.steady ? Math.min(1.12, vet * mun) : sneak * vet * (0.8 + this.random() * 0.4) * mun), team: u.team, owner: u.owner, from: u.id, w: g.weapon, to: HOMING.has(g.weapon) ? t.id : 0, air: flying(t) ? 1 : 0, sx: u.x, sz: u.z, t0: this.time, arc: ARC.has(g.weapon) ? 1 : 0 });
     this.events.push({ e: 'shot', id: u.id, x, z, tt, x0: u.x, z0: u.z, team: u.team, air: flying(t) ? 1 : 0, to: HOMING.has(g.weapon) && !t.b ? t.id : 0 }); }
   }
 

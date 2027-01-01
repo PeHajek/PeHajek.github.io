@@ -100,14 +100,15 @@ export class DeltaEncoder {
     for (const o of owners) {
       const p = world.player(o); if (!p) continue; const blds = {};
       for (const b of world.blds) {
-        if (b.owner !== o || !(b.queue.length || b.rally || b.tech || b.fix || b.lift || b.prog < 1)) continue;
-        const i = (blds[b.id] = {}); if (b.fix) i.f = 1; if (b.lift) i.u = Math.floor(b.lift.t * 10); if (b.prog < 1 || b.fix) i.w = builders(world, b).length; // kolik buldozerů na stavbě nebo opravě je nebo k ní jede
+        if (b.owner !== o || !(b.queue.length || b.rally || b.tech || b.fix || b.lift || b.pref || b.prog < 1)) continue;
+        const i = (blds[b.id] = {}); if (b.fix) i.f = 1; if (b.pref) i.x = b.pref; if (b.lift) i.u = Math.floor(b.lift.t * 10); if (b.prog < 1 || b.fix) i.w = builders(world, b).length; // kolik buldozerů na stavbě nebo opravě je nebo k ní jede
         if (b.queue.length) { i.q = b.queue.map((x) => UNIT_KEYS.indexOf(x.type)); i.p = Math.floor(b.queue[0].t * 10); }
         if (b.rally) i.r = [q(b.rally.x, 1), q(b.rally.z, 1)]; if (b.tech) { i.t = b.tech.key; i.tp = Math.floor(b.tech.t); }
       }
       const sk = {}; for (const u of world.list) if (u.owner === o) { if (u.def.skill) sk[u.id] = [Math.max(0, Math.ceil(u.ready - world.time))]; else if (u.mi) sk[u.id] = [Math.ceil(u.mi)]; else if (u.work && u.def.hack) sk[u.id] = [Math.max(0, Math.ceil(HACK.time - (u.order.g || 0)))]; }
       const tn = world.nest.filter((u) => u.owner === o).map((u) => UNIT_KEYS.indexOf(u.type)); // kdo je schovaný v tunelech
-      me[o] = { sk, tn, m: Math.floor(p.money), s: p.supply, d: p.demand, t: p.tech, c: p.cap, n: world.count(o), b: blds, pt: p.points, xp: Math.floor(p.xp), nx: RANKS[p.rank] || 0, pw: Object.fromEntries(Object.entries(p.powers).map(([k, t]) => [k, Math.max(0, Math.ceil(t - world.time))])) };
+      const way = world.nest.filter((u) => u.owner === o && u.in.to), tw = way.length ? [way.length, Math.max(0, Math.ceil(Math.min(...way.map((u) => u.in.at)) - world.time))] : undefined; // kolik jich jede ven a za kolik sekund vyjede první
+      me[o] = { sk, tn, tw, m: Math.floor(p.money), s: p.supply, d: p.demand, t: p.tech, c: p.cap, n: world.count(o), b: blds, pt: p.points, xp: Math.floor(p.xp), nx: RANKS[p.rank] || 0, pw: Object.fromEntries(Object.entries(p.powers).map(([k, t]) => [k, Math.max(0, Math.ceil(t - world.time))])) };
     }
     const j = JSON.stringify(me); if (j !== this.me) { this.me = j; out.me = me; }
   }

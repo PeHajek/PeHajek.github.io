@@ -40,7 +40,7 @@ export class View {
     this.marks = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false })); m.visible = false; m.renderOrder = 4; m.t = 9; s.add(m); return m; }); this.markI = 0;
     // Kruhy: mířená schopnost (bílý) a místa dopadu ničivých zbraní (rudé)
     const ring = (c) => { const m = new THREE.Mesh(new THREE.RingGeometry(0.965, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: c, transparent: true, depthTest: false, opacity: 0.9 })); m.visible = false; m.renderOrder = 6; m.frustumCulled = false; s.add(m); return m; };
-    this.aim = ring('#ffffff'); this.drops = Array.from({ length: 4 }, () => { const a = ring('#ff3b24'), b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 60, 6), new THREE.MeshBasicMaterial({ color: '#ff3b24', transparent: true, opacity: 0.6, depthWrite: false })); b.position.y = 30; a.add(b); return a; });
+    this.aim = ring('#ffffff'); this.goal = new THREE.Mesh(new THREE.RingGeometry(0.84, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff4a30', transparent: true, depthTest: false, opacity: 0.95 })); this.goal.visible = false; this.goal.renderOrder = 6; s.add(this.goal); this.drops = Array.from({ length: 4 }, () => { const a = ring('#ff3b24'), b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 60, 6), new THREE.MeshBasicMaterial({ color: '#ff3b24', transparent: true, opacity: 0.6, depthWrite: false })); b.position.y = 30; a.add(b); return a; });
     this.reach = [0, 1].map(() => { const N = 96, g = new THREE.BufferGeometry(), ix = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((N + 1) * 9), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((N + 1) * 12), 4)); for (let i = 0; i < N; i++) for (const r of [0, 1]) { const a = i * 3 + r; ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } g.setIndex(ix); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); m.visible = false; m.frustumCulled = false; m.renderOrder = 5; s.add(m); return m; });
     this.sound = null; this.ray = new THREE.Raycaster(); this.tmp = new THREE.Vector3(); this.wreckN = -1; this.wreckV = -1; this.auto = true;
     this.resize(); addEventListener('resize', () => this.resize());
@@ -105,6 +105,7 @@ export class View {
   }
   setAim(p, r) { this.aim.visible = !!p; if (p) { this.aim.position.set(p.x, this.map.topAt(p.x, p.z) + 0.6, p.z); this.aim.scale.set(r, 1, r); } }
   // Kruh dostřelu věže: kopíruje terén, k okraji sílí. list = [{ x, z, r, color }]
+  setTarget(o) { const m = this.goal; m.visible = !!o; if (o) { m.position.set(o.x, this.map.topAt(o.x, o.z) + 0.5, o.z); m.scale.setScalar(o.r * (1 + 0.06 * Math.sin(performance.now() / 160))); } } // určený cíl střílny
   setReach(list) {
     this.reach.forEach((m, k) => {
       const o = list[k]; m.visible = !!o; if (!o) return; const key = [o.x, o.z, o.r, o.color, this.mapId].join(); if (m.key === key) return; m.key = key;

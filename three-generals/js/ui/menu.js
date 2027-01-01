@@ -1,7 +1,7 @@
 // Úvodní obrazovka a místnost.
 import { el, btn } from './dom.js';
 import { emblem } from './emblems.js';
-import { FACTIONS, PLAYABLE, DIFFICULTY, TRAITS, UNITS, MONEY, EMPIRE } from '../sim/data.js';
+import { FACTIONS, PLAYABLE, DIFFICULTY, TRAITS, MONEY, EMPIRE, limited } from '../sim/data.js';
 import { MAPS, peekMap } from '../sim/map.js';
 import { paintMap } from './minimap.js';
 import { money } from './hud.js';
@@ -30,7 +30,7 @@ const seg = (cls, options, current, pick, disabled) => el('div.seg' + cls, {}, o
   el('button', { type: 'button', on: v === current, disabled, title: title || '', onclick: () => v !== current && pick(v) }, label)));
 const field = (label, body) => el('div.f', {}, el('span', {}, label), body);
 
-const traits = (f) => el('ul.traits', {}, TRAITS[f].map((t) => el('li', {}, t)), el('li', {}, 'Zvláštní jednotka: ' + UNITS['zvlastni_' + f].name.toLowerCase() + '.'));
+const traits = (f) => el('ul.traits', {}, TRAITS[f].map((t) => el('li', {}, t)), el('li.omezene', {}, 'Omezený počet: ' + limited(f).map(([n, k]) => `${n} (${k})`).join(', ') + '.'));
 
 // Náhled mapy se spočítá jednou a pak se jen překresluje do stránky.
 const previews = {};

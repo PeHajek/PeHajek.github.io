@@ -3,7 +3,7 @@ import { HALF } from './map.js';
 import { BUILDINGS, TECHS, UNITS, SKILLS } from './data.js';
 import { useSkill, buyMg, vehicle } from './special.js';
 import { learn, usePower, strike, leaveTunnel } from './traits.js';
-import { POWERS, hasTunnel } from './data.js';
+import { POWERS, hasTunnel, effect } from './data.js';
 import { build, work, train, cancel, research, sell, repair, upgrade } from './economy.js';
 import { boardable } from './elite.js';
 import { isField } from './airfield.js';
@@ -24,6 +24,12 @@ const BASE = {
   learn: (w, o, c) => { const p = o.has(c.o) && w.player(c.o); return !!p && learn(w, p, String(c.p)); },
   power: (w, o, c) => { const p = o.has(c.o) && w.player(c.o); return !!p && Object.hasOwn(POWERS, c.p) && inMap(c) && usePower(w, p, c.p, c.x, c.z); },
   strike: (w, o, c) => { const b = mine(w, o, c.id); return !!b && inMap(c) && strike(w, b, c.x, c.z); },
+  // Hráč určí střílně cíl, na který má střílet přednostně; t = 0 volbu zruší.
+  aim: (w, o, c) => {
+    const b = mine(w, o, c.id); if (!b || !b.def.range || b.prog < 1) return false; if (c.t === 0) { b.pref = 0; return true; }
+    const t = Number.isInteger(c.t) ? w.units.get(c.t) : null; if (!t || t.team === b.team || t.empty || !effect(b.def, t) || !(w.visible(b.team, t) || w.fog?.get(b.team)?.known.get(t.id))) return false;
+    b.pref = t.id; return true;
+  },
   // Vypustí ven všechny, kdo jsou schovaní v tunelech; vyjedou u vybrané věže.
   leave: (w, o, c) => { const b = Number.isInteger(c.t) ? w.units.get(c.t) : null; return o.has(c.o) && !!b?.b && leaveTunnel(w, c.o, b); },
   // Vzdát se smí každý jen sám za sebe (owners pak obsahuje i svěřené armády, proto první místo)
