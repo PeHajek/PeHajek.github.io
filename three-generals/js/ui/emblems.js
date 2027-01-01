@@ -45,9 +45,9 @@ const SCORPION = (() => {
   return s.join('');
 })();
 const SHAPES = {
-  // křídla začínají až za horními hranami hvězdy, takže z ní nic nezakrývají
-  unie: `<path d="M32 11Q28.5 30 13 36L32 62.5L51 36Q35.5 30 32 11z" fill="currentColor"/><path d="M32 26.5L37.4 37.5L32 49.5L26.6 37.5z" fill="#12171a"/>
-    <path d="M22.8 27.4L11 3C9 8.5 9.2 14 12.4 19.6L5 13.4C5.2 17.4 6.8 20.8 10 23.8L3.6 20C5 26.4 8.8 30.8 14.6 32.8C18 31.4 20.8 29.6 22.8 27.4z" fill="#f2f6fb"/><path d="M22.8 27.4L11 3C9 8.5 9.2 14 12.4 19.6L5 13.4C5.2 17.4 6.8 20.8 10 23.8L3.6 20C5 26.4 8.8 30.8 14.6 32.8C18 31.4 20.8 29.6 22.8 27.4z" transform="matrix(-1 0 0 1 64 0)" fill="#f2f6fb"/>`,
+  // ostrá čtyřcípá hvězda z rovných hran; křídla začínají až vedle ní, takže z ní nic nezakrývají
+  unie: `<path d="M32 4L37.6 25.4L48 32L37.6 38.6L32 62L26.4 38.6L16 32L26.4 25.4z" fill="currentColor"/><path d="M32 21L35.6 32L32 43.5L28.4 32z" fill="#12171a"/>
+    <path d="M22.2 24.8L10.4 0.4C8.4 5.9 8.6 11.4 11.8 17.0L4.4 10.8C4.6 14.8 6.2 18.2 9.4 21.2L3.0 17.4C4.4 23.8 8.2 28.2 14.0 30.2C17.4 28.8 20.2 27.0 22.2 24.8z" fill="#f2f6fb"/><path d="M22.2 24.8L10.4 0.4C8.4 5.9 8.6 11.4 11.8 17.0L4.4 10.8C4.6 14.8 6.2 18.2 9.4 21.2L3.0 17.4C4.4 23.8 8.2 28.2 14.0 30.2C17.4 28.8 20.2 27.0 22.2 24.8z" transform="matrix(-1 0 0 1 64 0)" fill="#f2f6fb"/>`,
   dynastie: `<circle cx="32" cy="32" r="30" fill="none" stroke="${GOLD}" stroke-width="2.6"/>${DRAGON.map(poly).join('')}<circle cx="43.6" cy="15" r="1.25" fill="#12171a"/>`,
   duna: SCORPION,
   imperium: `<path d="M32 3l25 14v30L32 61 7 47V17z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M14 23h36v7c-8 0-12 3-13 8l6 9H21l6-9c-1-4-4-6-9-6-2-3-4-5-4-9z" fill="currentColor"/><path d="M18 15h28v4H18z" fill="#8b9096"/>`,

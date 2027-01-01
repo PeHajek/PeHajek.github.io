@@ -270,8 +270,9 @@ Grafika byla přidána na přání hráčů a dělala se jako první.
 - [x] 131. Mapa Fjord podle náčrtu zadavatele (přání hráčů)
 - [x] 132. Počítačoví hráči používají novinky a hrají na Fjordu i za Impérium
 - [x] 133. Vyvážení hratelného Impéria
+- [x] 134. Úpravy po kontrole: lehký tank Duny svařený z náhradních dílů, znak Unie s ostrou hvězdou, raketa odpalovače podle fotky (přání hráčů)
 
-Procenta: 96 %, pro 0.18.0 přibylo 11 úkolů a všechny jsou hotové a vyzkoušené. Dva úkoly s hudbou se škrtly. Zbývá slabší Mac, závěrečné zkoušky a odložená výuka.
+Procenta: 96 %, pro 0.18.0 přibylo 12 úkolů a všechny jsou hotové a vyzkoušené. Dva úkoly s hudbou se škrtly. Zbývá slabší Mac, závěrečné zkoušky a odložená výuka.
 
 ## Rozhodnutí
 
@@ -447,7 +448,7 @@ Procenta: 96 %, pro 0.18.0 přibylo 11 úkolů a všechny jsou hotové a vyzkou�
 
 - Verze 0.18.0 (zatím jen ve větvi): logika, vyvážení, síť (21), náhradní cesta, kvalita i skrytá karta v pořádku, prošlo všech 18 scénářů v oknech (nový `fjord`).
 - Verze 0.18.0, vyvážení Impéria: počítač s ním na střední obtížnost vyhrál 38 ze 68 bitev jeden na jednoho (Alfa i Fjord). Starší nerovnost mezi počítači zůstává: Unie na Alfě poráží Dynastii (9 z 10, u 0.17.0 10 z 10). Mezi lidmi měřené není.
-- Verze 0.18.0, plynulost: bez omezení 65 snímků/s na Fjordu a OG, 67 na Alfě s asi 200 jednotkami, tedy jako 0.17.0. Běžné měření a zkouška posunu mapy vyšly jen na 30 snímků/s na všech mapách, protože Mac byl na baterii (10 %) a prohlížeč úsporně omezený. **Zopakovat v zásuvce.**
+- Verze 0.18.0, plynulost na M1 v zásuvce (1. 1. 2027): Fjord, OG i Alfa 60 snímků/s s asi 200 jednotkami, bez omezení 65, 64 a 68. Posun mapy v pořádku. Na baterii s 10 % omezil Mac prohlížeč na 30 snímků/s na všech mapách.
 
 ## Testy
 
@@ -650,3 +651,7 @@ Pomůcky v adrese: `?tanky=33` (počet tanků na hráče), `?zaklad=0` (bitva be
 > ale než to nahraju na web, ukaž mi všechny upravené modely abych je mohl zkontrolovat
 >
 > pak ještě udělej novou mapu podle mého vlastního náčrtu. dolar je místo pro drahokamy, hvezda jsou olejné vrty, ten čtverečkovaný obdelník je most, zelená bude travní terén, modrá voda, šedá jsou kamený terén, něco jako velké balvany nebo skály jako na mapě alfa. okraj nové mapy vlevo a navrchu bude designově pohoří a u té vody a vpravo tam prostě udělej neviditelnou bariéru jak je na ostatních mapách. samozřejmě chci i mapu zkontrolovat než ji dám na web. navrh na jméno mapy mi dej ty.
+
+Po kontrole obrázků (1. 1. 2027, doslova):
+
+> dobrý, jen ten tank duny mi přijde že vypadá ne moc jako lehký a slabý tank, zkus třeba design že je to starý a mnoho opravovaný tank třeba svařený z náhradních dílů, logo Unie je dobrý, ale chtěl jsem zanechat ten ostrý vzhled hvězdy, ale asi si z mého načtrtu špatně pochopil a udělal ho víc do kulata, tak jsem to nechtěl. a pak ten odpalovač raket, chtěl jsem aby ta raketa byla jak na té fotce, ale je vytočená, nevým jesli je to špatná fotka nebo chyba v designu, zkus to upravit

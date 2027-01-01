@@ -234,10 +234,15 @@ for (const f of Object.keys(LOOK)) { MODELS['dzip_' + f] = jeep(f); MODELS['prot
 // Duna: odpalovač raket. Osmikolový náklaďák s dvojitou kabinou; mezi nimi leží raketa na zvedací kolébce.
 const HULK = '#a58a5c', WORN = '#8b7148', RUST = '#6f4f2f';
 const missileBody = () => {
-  const b = new Builder(), G = '#b9bcb4', P = '#8f948c', r = 0.43;
-  turn(b, near() ? [[0.28, 0.0, BLACK], [0.33, -0.12], [0.4, 0.1], [r, 0.3], [r, 1.2], [r + 0.02, 1.22, TEAM], [r + 0.02, 1.55, TEAM], [r, 1.57], [r, 3.0], [r + 0.015, 3.02, P], [r + 0.015, 3.5, P], [r, 3.52], [r, 4.5], [r + 0.02, 4.52, TEAM], [r + 0.02, 4.72, TEAM], [r - 0.01, 4.74], [r + 0.0, 4.84, TEAM], [r - 0.02, 4.98, TEAM], [0.37, 5.2], [0.28, 5.7], [0.17, 6.2], [0.16, 6.22, TEAM], [0.07, 6.62, TEAM], [0, 6.78, TEAM]] : [[0.3, -0.1], [r, 0.3], [r, 1.2], [r, 1.2, TEAM], [r, 1.55, TEAM], [r, 1.56], [r, 4.5], [r, 4.51, TEAM], [r, 4.95, TEAM], [0.4, 4.96], [0.17, 6.2], [0.14, 6.3, TEAM], [0, 6.78, TEAM]], 0, 0.62, 0, G, { axis: 'z', seg: 22, crease: 30 });
-  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + (i * Math.PI) / 2; slab(b, [[-0.28, 0.36], [-0.34, 1.02], [0.0, 1.06], [0.62, 0.4]], 0.07, TEAM, { r: 0.04, e: 0.03, M: mat(0, 0.62, 0, 0, 0, a) }); }
-  if (near()) { for (const z of [2.2, 2.6, 3.9]) turn(b, [[r, 0], [r + 0.014, 0.01], [r + 0.014, 0.04], [r, 0.05]], 0, 0.62, z, P, { axis: 'z', seg: 22 }); tube(b, [[0.3, 0.95, 1.7], [0.3, 0.95, 4.4]], 0.045, P, { seg: 6 }); }
+  const b = new Builder(), G = '#b4b7ae', P = '#4b4e47', N = '#6f736a', r = 0.45, y = 0.64, seg = near() ? 24 : 12;
+  // trysky a zadní díl, za ním trup z tmavých a světlých plátů, pruhy v barvě hráče a dlouhá štíhlá špička
+  turn(b, near() ? [[0.2, 0.1, BLACK], [0.26, -0.3, IRON], [0.34, -0.26, IRON], [0.36, -0.1], [0.42, 0.06], [r, 0.22], [r, 0.9]] : [[0.3, -0.2, IRON], [r, 0.2], [r, 0.9]], 0, y, 0, P, { axis: 'z', seg });
+  const Z = [0.9, 1.5, 2.1, 2.7, 3.3, 3.9], dark = (z, c, s) => { const q = Math.floor(((Math.atan2(s, c) + 6.2832) / 6.2832) * 4), k = Math.floor((z - 0.9) / 0.6); return (q + k) % 2 ? G : k % 3 ? N : P; };
+  loft(b, Z.map((z) => [z, r, r, r, 2, y]), dark, { seg: near() ? 24 : undefined, sub: 1 });
+  turn(b, near() ? [[r, 3.9], [r + 0.025, 3.91, TEAM], [r + 0.025, 4.12, TEAM], [r, 4.13, G], [r, 4.24, G], [r + 0.025, 4.25, TEAM], [r + 0.025, 4.46, TEAM], [r, 4.47, P], [0.43, 4.7, P], [0.38, 5.1, G], [0.3, 5.55, P], [0.2, 6.02, N], [0.13, 6.34, N], [0.15, 6.36, TEAM], [0.15, 6.48, TEAM], [0.07, 6.52, TEAM], [0.03, 7.0, TEAM], [0, 7.04, TEAM]] : [[r, 3.9], [r, 4.46, TEAM], [0.38, 5.1, G], [0.13, 6.34, N], [0.1, 6.4, TEAM], [0, 7.0, TEAM]], 0, y, 0, P, { axis: 'z', seg });
+  // čtyři velká křídla do kříže
+  for (let i = 0; i < 4; i++) { const M = mat(0, y, 0, 0, 0, Math.PI / 4 + (i * Math.PI) / 2); slab(b, [[-0.42, 0.34], [-0.52, 0.98], [-0.42, 1.1], [0.06, 1.08], [0.98, 0.42]], 0.08, TEAM, { r: 0.04, e: 0.03, M }); if (near()) slab(b, [[-0.3, 0.38], [-0.3, 0.56], [0.5, 0.54], [0.74, 0.4]], 0.14, P, { r: 0.03, e: 0.03, M }); }
+  if (near()) { for (const z of Z) turn(b, [[r, -0.02], [r + 0.014, -0.015], [r + 0.014, 0.015], [r, 0.02]], 0, y, z, IRON, { axis: 'z', seg }); both((s) => tube(b, [[s * 0.33, y + 0.32, 1.0], [s * 0.33, y + 0.32, 3.8]], 0.035, P, { seg: 6 })); }
   return b;
 };
 MODELS.odpalovac_duna = () => {

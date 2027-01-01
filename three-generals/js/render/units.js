@@ -68,7 +68,7 @@ export class UnitsView {
   // Odpalovač raket: kolébka se zvedá kolem čepu na zádi, raketa po výstřelu zmizí, dokud se nenaloží další.
   raise(u, v, d, T, col, dt) {
     const up = (u.fl & 131072) > 0; v.rise = Math.max(0, Math.min(1, (v.rise || 0) + (up ? dt / u.def.erect : -dt / 1.5))); v.gone = Math.max(0, (v.gone || 0) - dt); const k = v.rise * v.rise * (3 - 2 * v.rise);
-    T.multiply((this.R ||= new THREE.Matrix4()).makeRotationX(-0.85 * k)); if (d.top && !v.gone && d.k < 40) { d.top.setMatrixAt(d.k, T); if (col) d.top.setColorAt(d.k, col); d.k++; }
+    T.multiply((this.R ||= new THREE.Matrix4()).makeRotationX(-0.76 * k)); if (d.top && !v.gone && d.k < 40) { d.top.setMatrixAt(d.k, T); if (col) d.top.setColorAt(d.k, col); d.k++; }
   }
 
   // Kulomet Overloadu: sedí na věži a otáčí se sám za svým cílem, chvíli po výstřelu se vrací k dělům.
@@ -132,7 +132,7 @@ export class UnitsView {
       if (sea && d.top && u.mg) (this.MH ||= new THREE.Matrix4()).copy(M); this.p.fromArray(model.at).applyMatrix4(M); if (n < CAP) { d.hull.setMatrixAt(n, M); v.roll = (v.roll || 0) + (air ? v.fly : u.speed) * dt; d.anim.array[n] = u.def.walk ? (u.speed > 0.6 ? v.step : 0) : v.roll; }
       // věž se zákluzem
       if (model.spin) v.m.fromArray(model.muzzle).applyMatrix4(M);
-      const T = this.basis(model.spin ? (v.spin = (v.spin ?? u.id) + dt * 26 * v.fly ** 2) : u.def.cargo || u.def.glide ? u.h : u.th, v.up); if (!model.spin && !u.def.glide) this.p.addScaledVector(this.f, -v.kick * (u.def.walk ? 0.12 : 0.35)); if (size < 1) T.scale(this.sc.setScalar(size)); T.setPosition(this.p.x, this.p.y, this.p.z); if (u.def.cargo) this.load(u, v, M, T, dt); if (u.def.erect) this.raise(u, v, d, T, col, dt);
+      const T = this.basis(model.spin ? (v.spin = (v.spin ?? u.id) + dt * 26 * v.fly ** 2) : u.def.cargo || u.def.glide || u.def.erect ? u.h : u.th, v.up); if (!model.spin && !u.def.glide) this.p.addScaledVector(this.f, -v.kick * (u.def.walk ? 0.12 : 0.35)); if (size < 1) T.scale(this.sc.setScalar(size)); T.setPosition(this.p.x, this.p.y, this.p.z); if (u.def.cargo) this.load(u, v, M, T, dt); if (u.def.erect) this.raise(u, v, d, T, col, dt);
       if (n < CAP) { d.turret.setMatrixAt(n, T); if (col) { d.hull.setColorAt(n, col); d.turret.setColorAt(n, col); } d.n++; }
       if (!model.spin) v.m.fromArray(model.muzzle).applyMatrix4(T);
       if (d.top && u.mg && d.k < 40) this.gunner(u, v, d, model, sea ? this.MH : T, col, dt); // na lodi stojí kulomet na palubě, ne na věži
