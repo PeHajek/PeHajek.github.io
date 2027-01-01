@@ -4,7 +4,7 @@ published: false
 
 # Three Generals – plán a stav
 
-Aktualizováno 1. 1. 2027, rozpracovaná verze hry 0.18.0 (hratelné Impérium, mapa Fjord, novinky všech frakcí; **na webu ještě není, čeká na kontrolu a svolení zadavatele**), větev `three-generals`. Na webu je 0.17.0.
+Aktualizováno 1. 1. 2027, verze hry 0.18.0 (hratelné Impérium, mapa Fjord, novinky všech frakcí; na webu od 1. 1. 2027, nahraná se svolením), větev `three-generals`.
 
 ```
 Etapa 5  [###################-]  96 %   (zbývají slabší Mac a závěrečné zkoušky, výuka je odložená)
@@ -281,7 +281,7 @@ Procenta: 96 %, pro 0.18.0 přibylo 12 úkolů a všechny jsou hotové a vyzkou�
 - **Raketová baráž (0.18.0):** výzkum 1 800 za 45 s ve výzkumném centru (klávesa B), jednou pro všechny bitevní vrtulníky. 12 raket do kruhu 7 m, další po 40 s (zadavatel chtěl aspoň 30 s). Vyber vrtulníky, J a klik.
 - **Velitelský tank Dynastie:** limit 2 už měl. Opravuje přátelské tanky (i spojencovy) do 15 m o 1 % za sekundu. Dva se nesčítají a sám sebe neopraví, druhý velitelský tank ano.
 - **Odpalovač raket Duny (0.18.0):** 2 200, nejvýš 2, potřebuje výzkumné centrum, klávesa B. Dostřel 62 m, zblízka (18 m) nestřílí, před výstřelem zastaví a 2,6 s zvedá raketu, nabíjí 12 s. Overload zničí třetí raketa.
-- **Mapa Fjord (0.18.0, jméno je návrh):** `js/sim/mapfjord.js`, 500 × 500 m, místa podle náčrtu. Snímky modelů a mapy ke kontrole leží mimo web v `CaC/kontrola-0.18.0`. Vlevo a nahoře pohoří, vpravo neviditelný okraj, most vede od západu k východu (`a: 1`). V náčrtu neměla pravá základna drahokamy, naleziště tam je přidané, aby se tam dalo hrát. Čtyři základny: čtyři hráči a Impérium najednou se vejdou jen na OG.
+- **Mapa Fjord (0.18.0):** `js/sim/mapfjord.js`, 500 × 500 m, místa podle náčrtu. Snímky modelů a mapy ke kontrole leží mimo web v `CaC/kontrola-0.18.0`. Vlevo a nahoře pohoří, vpravo neviditelný okraj, most vede od západu k východu (`a: 1`). V náčrtu neměla pravá základna drahokamy, naleziště tam je přidané, aby se tam dalo hrát. Čtyři základny: čtyři hráči a Impérium najednou se vejdou jen na OG.
 - **OG od 0.17.0:** ostrůvek má 1,9násobnou plochu, krajní mosty 96 m a prostřední 72 m (dřív všechny 64 m), startovní místa a naleziště beze změny. Hry uložené na OG ve starší verzi se otevřou na původní mapě (`og16`, ve výběru není).
 - **Rostliny (0.17.0):** `js/render/plants.js`, jen pro oko, pohyb jednotek neovlivňují. Vozidla je porazí, staveniště je odklidí.
 - **Limit jednotek zůstává 100:** plynulost s novou grafikou vyšla jako u 0.16.0. Na 70 ho snížit, jen kdyby se hra na některém Macu trhala (svolil zadavatel).
@@ -446,7 +446,8 @@ Procenta: 96 %, pro 0.18.0 přibylo 12 úkolů a všechny jsou hotové a vyzkou�
 - Verze 0.17.0, 6 bitev počítačů na nové OG: vojska jezdí přes mosty a staví lodě, 4 skončily za 12 až 28 minut, 1 nebyla do 30 minut rozhodnutá a 1 byla puštěná jen na 15 minut.
 - Verze 0.17.0 na webu od 31. 12. 2026 (se svolením): všech 96 souborů souhlasí, ostatní stránky webu fungují a všech 17 scénářů v oknech prošlo přímo z webu.
 
-- Verze 0.18.0 (zatím jen ve větvi): logika, vyvážení, síť (21), náhradní cesta, kvalita i skrytá karta v pořádku, prošlo všech 18 scénářů v oknech (nový `fjord`).
+- Verze 0.18.0 na webu od 1. 1. 2027 (se svolením): všech 97 souborů souhlasí, ostatní stránky webu fungují a všech 18 scénářů v oknech prošlo přímo z webu.
+- Verze 0.18.0 před nahráním: logika, vyvážení, síť (21), náhradní cesta, kvalita i skrytá karta v pořádku, prošlo všech 18 scénářů v oknech (nový `fjord`).
 - Verze 0.18.0, vyvážení Impéria: počítač s ním na střední obtížnost vyhrál 38 ze 68 bitev jeden na jednoho (Alfa i Fjord). Starší nerovnost mezi počítači zůstává: Unie na Alfě poráží Dynastii (9 z 10, u 0.17.0 10 z 10). Mezi lidmi měřené není.
 - Verze 0.18.0, plynulost na M1 v zásuvce (1. 1. 2027): Fjord, OG i Alfa 60 snímků/s s asi 200 jednotkami, bez omezení 65, 64 a 68. Posun mapy v pořádku. Na baterii s 10 % omezil Mac prohlížeč na 30 snímků/s na všech mapách.
 
